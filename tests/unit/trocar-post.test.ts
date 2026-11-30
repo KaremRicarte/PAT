@@ -66,6 +66,14 @@ test.each([10, 11])('%s trocas no mês → 429', async (n) => {
   expect(deps.gravar).not.toHaveBeenCalled()
 })
 
+test('conta de teste troca além do limite', async () => {
+  const deps = falsos({
+    trocasDoMes: async () => 10,
+    cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'ferramentas', teste: true }),
+  })
+  expect((await trocarPostDoCliente({ post_id: ID }, deps)).status).toBe(200)
+})
+
 test('9 trocas no mês ainda deixa trocar', async () => {
   expect((await trocarPostDoCliente({ post_id: ID }, falsos({ trocasDoMes: async () => 9 }))).status).toBe(200)
 })

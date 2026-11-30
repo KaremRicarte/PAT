@@ -2,7 +2,7 @@
 import { t } from '../textos.js'
 import { el, mostrar, aviso, filhosValidos } from '../comum.js'
 import { situacaoDoPost, diaPorExtenso, chaveFormato, rotuloOcasiao } from './situacao.js'
-import { aplicarAcao, gerarOutro, arquivosParaSalvar, trocasDoMes, LIMITE_TROCAS, rotuloDoBaixar } from './acoesPost.js'
+import { aplicarAcao, gerarOutro, arquivosParaSalvar, trocasRestantes, LIMITE_TROCAS, rotuloDoBaixar } from './acoesPost.js'
 import { entregar, baixarArquivos, modoDoAparelho, aparelhoEnvia, enviarParaRede } from './salvarArquivo.js'
 import { textoParaCopiar, linhaDoWhatsApp } from './mes.js'
 import { medidaDaArte } from '../artes/texto.js'
@@ -415,7 +415,7 @@ export function telaPost(ctx, post, aoVoltar) {
 
   // ---------- Reprovar: Gerar outro ou Só descartar ----------
   function abrirReprovar() {
-    const restam = Math.max(0, LIMITE_TROCAS - trocasDoMes(ctx.posts ?? [post]))
+    const restam = trocasRestantes(ctx.posts ?? [post], { teste: ctx.cliente?.teste })
     const ids = { titulo: 'reprovar-titulo', gerar: 'reprovar-gerar', descartar: 'reprovar-descartar' }
     const gerar = el('button', { type: 'button', 'aria-describedby': ids.gerar, disabled: restam === 0, texto: t('reprovar.gerar') })
     const descartar = el('button', { type: 'button', class: 'secundario', 'aria-describedby': ids.descartar, texto: t('reprovar.descartar') })

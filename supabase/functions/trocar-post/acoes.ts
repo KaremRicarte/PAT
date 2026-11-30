@@ -26,7 +26,7 @@ export type CamposTroca = Pick<PostGerado, 'titulo' | 'legenda' | 'hashtags' | '
 export type ProdutoTroca = Pacote['produtos'][number] & { fotos?: string[] | null, foto_path?: string | null }
 
 export type DepsTroca = DepsNaHora & {
-  cliente: () => Promise<{ id: string, situacao: string, senha_provisoria: boolean, ramo: string | null, frequencia?: string | null } | null>,
+  cliente: () => Promise<{ id: string, situacao: string, senha_provisoria: boolean, ramo: string | null, frequencia?: string | null, teste?: boolean | null } | null>,
   post: (id: string) => Promise<PostDoMes | null>,
   trocasDoMes: (mesId: string) => Promise<number>,
   negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string } | null>,
@@ -52,7 +52,8 @@ export async function trocarPostDoCliente(entrada: unknown, deps: DepsTroca): Pr
   const post = await deps.post(id)
   if (!post || post.cliente_id !== cliente.id) return NAO_ACHEI
 
-  if ((await deps.trocasDoMes(post.mes_id)) >= LIMITE_TROCAS) {
+  // conta de teste (painel do admin) troca sem limite
+  if (!cliente.teste && (await deps.trocasDoMes(post.mes_id)) >= LIMITE_TROCAS) {
     return r(429, `Você já usou as ${LIMITE_TROCAS} trocas deste mês.`)
   }
 

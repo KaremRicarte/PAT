@@ -65,7 +65,7 @@ test('ação desconhecida não deixa o post preso', async () => {
 })
 
 // ---------- Gerar outro ----------
-const { gerarOutro, nomeDoArquivo, trocasDoMes, LIMITE_TROCAS } = await import('../../app/src/cliente/acoesPost.js')
+const { gerarOutro, nomeDoArquivo, trocasDoMes, trocasRestantes, LIMITE_TROCAS } = await import('../../app/src/cliente/acoesPost.js')
 
 // supabase falso: functions.invoke resolve o que `resposta` devolver.
 function funcoes(resposta) {
@@ -115,6 +115,12 @@ test('gerarOutro não roda junto com outra ação do mesmo post', async () => {
 test('trocas usadas no mês', () => {
   expect(LIMITE_TROCAS).toBe(10)
   expect(trocasDoMes([{ trocas: 3 }, { trocas: 0 }, {}, { trocas: 7 }])).toBe(10)
+})
+
+test('trocas que restam: conta de teste não tem limite', () => {
+  expect(trocasRestantes([{ trocas: 10 }], { teste: false })).toBe(0)
+  expect(trocasRestantes([{ trocas: 10 }], { teste: true })).toBe(10)
+  expect(trocasRestantes([{ trocas: 3 }], {})).toBe(7)
 })
 
 // ---------- Nome do arquivo ----------

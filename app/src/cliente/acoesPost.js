@@ -46,6 +46,8 @@ export async function gravarMudanca({ supabase, post, mudanca, aoMudar }) {
 export const LIMITE_TROCAS = 10 // o mesmo LIMITE_TROCAS de supabase/functions/trocar-post/acoes.ts
 
 export const trocasDoMes = (posts) => posts.reduce((soma, p) => soma + (p.trocas ?? 0), 0)
+// trocas que ainda restam no mês; conta de teste (painel do admin) não tem limite
+export const trocasRestantes = (posts, { teste } = {}) => teste ? LIMITE_TROCAS : Math.max(0, LIMITE_TROCAS - trocasDoMes(posts))
 
 // Pede outro texto para o post. Não muda o post: quem chama aplica o { post } devolvido.
 // A IA escreve o texto na hora (até ~30 s; sem ela, vem um modelo): quem chama mostra "Escrevendo…" enquanto espera.
