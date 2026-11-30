@@ -4,7 +4,7 @@
 // A escolha (escolherArte) é pura e testada; o desenho usa só o ctx do canvas.
 import { t } from '../textos.js'
 import { logoBranca, logoNaCor } from './logoBranca.js'
-import { desenharIcone } from './desenho.js'
+import { desenharIcone, iconesDoFecho } from './desenho.js'
 import { corTexto } from './texto.js'
 
 // ---------- escolha da arte de cada post ----------
@@ -80,6 +80,8 @@ export const contraste = (a, b) => { const [x, y] = [luminancia(a), luminancia(b
 const escurecerAte = (cor, min) => { let c = cor; for (let k = 0; k < 30 && contraste(c, '#ffffff') < min; k++) c = misturar(c, '#000000', 0.1); return c }
 
 // A cor de destaque sobre um fundo: se não contrastar (ex.: azul sobre azul), vira um tom claro ou escuro dela.
+// a cor da marca clareada (fundo escuro) ou escurecida (fundo claro) até ter contraste para ícone (4,5:1)
+const corDoIcone = (cor, fundo) => { const alvo = luminancia(fundo) < 0.3 ? '#ffffff' : '#000000'; let c = cor; for (let k = 0; k < 20 && contraste(c, fundo) < 4.5; k++) c = misturar(c, alvo, 0.15); return c }
 const destacar = (cor, fundo) => (contraste(cor, fundo) >= 3 ? cor : luminancia(fundo) < 0.3 ? misturar(cor, '#ffffff', 0.6) : misturar(cor, '#000000', 0.5))
 
 // Os papéis das cores nas artes, venham as cores do cliente em qualquer ordem:
@@ -647,7 +649,7 @@ function internaClara(f, { tipo, texto, k }) {
   ctx.fillStyle = forte ? misturar(f.c1, '#ffffff', 0.5) : f.papel; ctx.fillRect(0, 0, W, H)
   // a forma passeia pelas páginas
   const lugares = [[0.1, 0.18, 34], [0.95, 0.55, 30], [0.08, 0.92, 28], [0.92, 0.12, 26], [0.5, 1.02, 30]]
-  const [lx, ly, lr] = tipo === 'fecho' ? [0.5, 0.5, 30] : lugares[(f.pagina - 2 + hashTexto(f.titulo)) % lugares.length]
+  const [lx, ly, lr] = tipo === 'fecho' ? [0.85, 0.9, 26] : lugares[(f.pagina - 2 + hashTexto(f.titulo)) % lugares.length]
   if (forte) {
     ctx.save(); ctx.strokeStyle = alfa(f.tinta, 0.4); ctx.lineWidth = 0.35 * u; bolha(ctx, W * lx, H * ly, lr * u, 3 + f.pagina); ctx.stroke(); ctx.restore()
   } else {
@@ -667,7 +669,7 @@ function internaClara(f, { tipo, texto, k }) {
       textoDoMeio(f, texto, x, 22 * u, H - 22 * u, mw, f.tinta, 6.6)
     }
   } else {
-    return fechoDoCarrossel(f, f.tinta, f.destaque)
+    return fechoDoCarrossel(f, f.tinta, f.destaque, f.papel)
   }
   assinar(f, f.tinta)
 }
@@ -677,27 +679,20 @@ function cabecalhoClaro(f, cor) {
   rotulo(f, marca(f), W - x, 8 * u, 2.9 * u, alfa(cor, 0.75), { alinhar: 'right' })
   ctx.fillStyle = alfa(cor, 0.25); ctx.fillRect(x, 13 * u, W - 18 * u, 0.18 * u)
 }
-// Última página: o logo (se houver), o @ (ou o nome, quando não há logo, para não repetir o nome que a logo já
-// mostra) e embaixo o convite para salvar e compartilhar, que fala do assunto do post (artes/fecho.js).
-function fechoDoCarrossel(f, cor, corFrase) {
+// Última página: os ícones de salvar e de enviar (na cor da marca, ajustada para ler no fundo da página) e embaixo
+// o convite para salvar e compartilhar, que fala do assunto do post (artes/fecho.js). O nome não entra em destaque:
+// a logo ou o @ ficam pequenos no pé, como nas outras páginas.
+function fechoDoCarrossel(f, cor, corFrase, fundo) {
   const { ctx, W, H, u } = f
-  const largura = W - 24 * u
-  let marca = null, w = 0, h = 0
-  if (f.temLogo) {
-    // a logo só com os nomes, na cor do texto da página
-    marca = logoNaCor(f.logo, cor)
-    const [lw, lh] = dimensoes(marca)
-    if (lw && lh) { const k = Math.min(0.4 * W / lw, 0.16 * H / lh); w = lw * k; h = lh * k } else marca = null
-  }
-  const nome = f.insta || (marca ? '' : f.nome)
-  const bn = nome ? montar(ctx, nome, { tam: 8.5 * u, largura: W - 18 * u, altura: 20 * u, fonte: f.leve, lh: 1.15 }) : null
-  const bf = f.fecho ? montar(ctx, f.fecho, { tam: 4.6 * u, largura, altura: 26 * u, fonte: f.corrido(600), lh: 1.35 }) : null
-  const gap = 5 * u
-  const alturas = [marca ? h : 0, bn?.h ?? 0, bf?.h ?? 0].filter(Boolean)
-  let y = (H - alturas.reduce((a, b) => a + b, 0) - gap * (alturas.length - 1)) / 2
-  if (marca) { ctx.drawImage(marca, (W - w) / 2, y, w, h); y += h + gap }
-  if (bn) { pintar(ctx, bn, 9 * u, y, cor, { alinhar: 'center', largura: W - 18 * u }); y += bn.h + gap }
+  const largura = W - 24 * u, tam = 7 * u, gap = 6 * u
+  const corIcone = corDoIcone(f.c1, fundo)
+  const bf = f.fecho ? montar(ctx, f.fecho, { tam: 4.8 * u, largura, altura: 28 * u, fonte: f.corrido(600), lh: 1.35 }) : null
+  const hIcones = tam * 1.7
+  let y = (H - hIcones - (bf ? gap + bf.h : 0)) / 2
+  iconesDoFecho(ctx, W / 2, y, tam, corIcone)
+  y += hIcones + gap
   if (bf) pintar(ctx, bf, 12 * u, y, corFrase, { alinhar: 'center', largura })
+  assinar(f, cor, { centro: true })
 }
 
 function internaEscura(f, { tipo, texto, k }) {
@@ -727,7 +722,7 @@ function internaEscura(f, { tipo, texto, k }) {
     pintar(ctx, b, x, (H - b.h) / 2 - 4 * u, tx); return pe(tx)
   }
   fundoEscuroSuave(f); marcar(f.claro)
-  fechoDoCarrossel(f, f.claro, alfa(f.claro, 0.85))
+  fechoDoCarrossel(f, f.claro, alfa(f.claro, 0.85), misturar(f.c2, f.c1, 0.25)) // o tom do degradê na altura dos ícones
 }
 
 function internaArco(f, { tipo, texto, k }) {
@@ -775,13 +770,13 @@ function internaArco(f, { tipo, texto, k }) {
     const w = 44 * u
     ctx.fillStyle = f.c1; arco(ctx, (W - w) / 2, H * 0.22, w, H * 0.4); ctx.fill()
     ctx.fillStyle = luz; circulo(ctx, W / 2 + w / 2 - 2 * u, H * 0.23, 4.5 * u); ctx.fill()
-    const b = montar(ctx, f.insta || f.nome, { tam: 7.4 * u, largura: W - 18 * u, altura: 16 * u, fonte: f.forte })
-    pintar(ctx, b, 9 * u, H * 0.68, luz, { alinhar: 'center', largura: W - 18 * u })
-    // o convite para salvar e compartilhar, sobre o assunto do post
-    const bf = f.fecho ? montar(ctx, f.fecho, { tam: 4.2 * u, largura: W - 24 * u, altura: H * 0.86 - H * 0.68 - b.h - 4 * u, fonte: f.corrido(500), lh: 1.35 }) : null
-    if (bf) pintar(ctx, bf, 12 * u, H * 0.68 + b.h + 4 * u, alfa(luz, 0.85), { alinhar: 'center', largura: W - 24 * u })
-    if (f.temLogo) logoEm(f)
-    return
+    // os ícones de salvar e de enviar e o convite para salvar e compartilhar, sobre o assunto do post
+    const tam = 6.4 * u
+    iconesDoFecho(ctx, W / 2, H * 0.66, tam, corDoIcone(f.c1, f.c2))
+    const topo = H * 0.66 + tam * 1.7 + 4 * u
+    const bf = f.fecho ? montar(ctx, f.fecho, { tam: 4.4 * u, largura: W - 24 * u, altura: H - 14 * u - topo, fonte: f.corrido(500), lh: 1.35 }) : null
+    if (bf) pintar(ctx, bf, 12 * u, topo, luz, { alinhar: 'center', largura: W - 24 * u })
+    return assinar(f, luz, { centro: true })
   }
   assinar(f, luz)
 }
@@ -797,7 +792,7 @@ function internaLimpa(f, { tipo, texto, k }) {
   if (tipo === 'meio' && k === 0 && f.foto) return meioComFoto(f, texto, f.papel, f.tinta)
   if (tipo === 'fecho') {
     ctx.fillStyle = f.papel; ctx.fillRect(0, 0, W, H)
-    return fechoDoCarrossel(f, f.tinta, f.destaque)
+    return fechoDoCarrossel(f, f.tinta, f.destaque, f.papel)
   }
   const noConvite = tipo === 'convite'
   const fundo = noConvite ? f.c1 : f.papel

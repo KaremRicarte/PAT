@@ -235,6 +235,9 @@ const ICONES = {
   transfer: 'M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h12v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-8l-2.08-5.99zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 11l1.5-4.5h11L19 11H5z',
   data: 'M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11z',
   refeicao: 'M20 3H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 5h-2V5h2v3zM2 19h18v2H2z',
+  // fecho do carrossel: salvar (marcador) e enviar (aviãozinho de papel)
+  salvar: 'M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2zm0 15-5-2.18L7 18V5h10v13z',
+  enviar: 'M2.01 21 23 12 2.01 3 2 10l15 2-15 2z',
   whats: 'M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.2-.8-2.7-1.1-4.4-3.9-4.5-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9.9-2.2c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.3z',
 }
 const VERDE = '#25D366'
@@ -252,6 +255,18 @@ export function desenharIcone(ctx, nome, x, y, tam, cor) {
     ctx.beginPath(); ctx.arc(x + tam / 2, y + tam / 2, tam / 3, 0, Math.PI * 2); ctx.fill()
   }
   ctx.restore()
+}
+
+// Fecho do carrossel: os ícones de salvar e de enviar, cada um num círculo vazado, centrados em cx. Devolve a altura.
+export function iconesDoFecho(ctx, cx, y, tam, cor) {
+  const r = tam * 0.85, gap = tam * 0.9
+  for (const [i, nome] of ['salvar', 'enviar'].entries()) {
+    const ox = cx + (i === 0 ? -1 : 1) * (r + gap / 2)
+    ctx.save(); ctx.strokeStyle = cor; ctx.lineWidth = Math.max(1, tam * 0.06)
+    ctx.beginPath(); ctx.arc(ox, y + r, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore()
+    desenharIcone(ctx, nome, ox - tam / 2 + (nome === 'enviar' ? tam * 0.06 : 0), y + r - tam / 2, tam, cor)
+  }
+  return r * 2
 }
 
 // Pílula com texto (e ícone opcional) centralizado ou à esquerda.
@@ -496,6 +511,8 @@ export function assinar(f, assinatura, logo, cor, corDaLogo = null) {
 
 // Fecho do carrossel: o logo grande e o nome no centro (o endSig do v1).
 function fecho(f, assinatura, logo, alternativa, frase) {
+  // os ícones de salvar e de enviar e o convite (artes/fecho.js); a logo ou o @ ficam pequenos no pé
+  if (frase) return fechoComIcones(f, assinatura, logo, frase)
   const { ctx, W, H, u, look, mw } = f
   let lw = 0, lh = 0
   // a logo só com os nomes, na cor do texto da página (como a marca d'água, mas grande)
@@ -515,6 +532,17 @@ function fecho(f, assinatura, logo, alternativa, frase) {
   if (lw) { ctx.drawImage(marca, (W - lw) / 2, y, lw, lh); y += lh + gap }
   if (bloco) { pintarTexto({ ...f, alinhar: 'center', mw }, bloco, y, f.b2i); y += bloco.h }
   if (conv) pintarTexto({ ...f, alinhar: 'center', mw }, conv, y + gapF, f.b2i)
+}
+
+function fechoComIcones(f, assinatura, logo, frase) {
+  const { ctx, W, H, u } = f
+  const tam = 7 * u, gap = 6 * u
+  const conv = montarTexto({ ...f, alinhar: 'center' }, frase, 5 * u, 28 * u, { peso: 600, entrelinha: 1.35 })
+  let y = (H - tam * 1.7 - gap - conv.h) / 2
+  iconesDoFecho(ctx, W / 2, y, tam, f.corOk ? f.b1 : f.b2i)
+  y += tam * 1.7 + gap
+  pintarTexto({ ...f, alinhar: 'center' }, conv, y, f.b2i)
+  assinar(f, assinatura, logo, f.b2i)
 }
 
 // ---------- composições ----------
