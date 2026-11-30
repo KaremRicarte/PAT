@@ -9,6 +9,7 @@ import { estadoDoNegocio, nomesDasRedes } from './perguntas.js'
 import { salvarItens, itensParaSalvar } from './negocio.js'
 import { depoisDeSalvar } from './refazer.js'
 import { rotuloEstrategia } from './mes.js'
+import { nomeDoMes } from '../../../supabase/functions/_shared/modelos/calendario.ts'
 
 // '4 itens · 1 sem foto' / '1 item'.
 export function resumoServicos(produtos, ramo, fotosInfo) {
@@ -32,7 +33,23 @@ export function cartaoEsteMes(ctx, mes) {
       el('span', { class: 'valor', texto: rotuloEstrategia(mes.estrategia, ramo) }),
       el('small', { class: 'muted', texto: t('este.estrategia.fixa') }))),
     linha(ramo.itens, resumoServicos(ctx.produtos ?? [], ramo, ctx.fotosInfo), editar),
-    el('p', { class: 'muted', texto: t('este.redes', { redes: nomesDasRedes(mes.redes) }) }))
+    el('p', { class: 'muted', texto: t('este.redes', { redes: nomesDasRedes(mes.redes) }) }),
+    ctx.cliente?.teste ? botaoRecomecar(ctx, mes) : null)
+}
+
+// Só nas contas de teste (chave no painel do admin): apaga o mês para gerar de novo. O servidor confere a chave.
+function botaoRecomecar(ctx, mes) {
+  const erro = el('p', { class: 'erro', role: 'alert', hidden: true, texto: t('este.recomecar.erro') })
+  const botao = el('button', { type: 'button', class: 'secundario', texto: t('este.recomecar') })
+  botao.addEventListener('click', async () => {
+    if (!confirm(t('este.recomecar.confirma', { mes: nomeDoMes(mes.ano_mes) }))) return
+    botao.disabled = true
+    erro.hidden = true
+    const { data, error } = await ctx.supabase.rpc('recomecar_mes', { p_ano_mes: mes.ano_mes })
+    if (error || data !== true) { botao.disabled = false; erro.hidden = false; return }
+    await ctx.atualizar()
+  })
+  return el('div', { class: 'recomecar' }, botao, erro)
 }
 
 // Só os serviços: o mesmo passo do quiz, com 'Salvar'. Depois pergunta se refaz os posts, se os itens mudaram.

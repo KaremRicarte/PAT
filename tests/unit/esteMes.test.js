@@ -15,3 +15,11 @@ test('resumo dos serviços: quantidade e quantos estão sem foto', () => {
   expect(resumoServicos([com], RAMOS.beleza)).toBe('1 item')
   expect(resumoServicos([], RAMOS.beleza)).toBe('0 itens')
 })
+
+test('conta de teste: textos de recomeçar o mês', async () => {
+  const { t } = await import('../../app/src/textos.js')
+  expect(t('este.recomecar')).toBe('Recomeçar o mês')
+  expect(t('este.recomecar.confirma', { mes: 'dezembro' }))
+    .toBe('Apagar os posts de dezembro e gerar de novo? Suas fotos, itens e Meu negócio continuam.')
+  expect(t('este.recomecar.erro')).toBe('Não deu para recomeçar o mês. Tente de novo.')
+})

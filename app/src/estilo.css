@@ -405,3 +405,6 @@ a.botao:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .refazer-foto .botoes { display: flex; flex-direction: column; gap: 8px; }
 .refazer-foto .aviso-foto { margin: 0 0 8px; }
 dialog.dialogo .acoes.coluna { display: flex; flex-direction: column; gap: 10px; }
+
+/* conta de teste: Recomeçar o mês, no fim do cartão Este mês */
+.este-mes .recomecar { margin-top: 12px; }
