@@ -108,6 +108,7 @@ test('pecasDaArte: legenda de 5 parágrafos', () => {
     ocasiao: null,
     enquete: false,
     preco: null, assinatura: { texto: '@ana', logo: true },
+    fecho: expect.stringMatching(/^(Salve|Guarde)/),
   })
 })
 

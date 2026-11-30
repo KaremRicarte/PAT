@@ -7,6 +7,7 @@ import { indiceDoRevezamento } from '../../../supabase/functions/_shared/modelos
 import { pacoteAtivo, noitesDoPacote, textoDasRefeicoes } from '../../../supabase/functions/_shared/modelos/pacote.ts'
 import { formatarWhatsApp } from '../contato.js'
 import { palavraDoFundo } from '../artes/tipografica.js'
+import { fraseDoFecho } from '../artes/fecho.js'
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
@@ -216,6 +217,8 @@ export function pecasDaArte(post, negocio, ramo, produtos = []) {
     convite,
     // carrossel: o texto da legenda dividido em páginas (artes/texto.js)
     blocos: blocosDoCarrossel(post.legenda),
+    // última página do carrossel: salvar e compartilhar, falando do assunto do post (artes/fecho.js)
+    fecho: fraseDoFecho(post, ramo?.id),
     // data especial do post: as cores e a faixa da data na arte (artes/temas.js)
     ocasiao: post.ocasiao ?? null,
     preco: precoDaArte(post, ramo),

@@ -494,7 +494,7 @@ export function assinar(f, assinatura, logo, cor, corDaLogo = null) {
 }
 
 // Fecho do carrossel: o logo grande e o nome no centro (o endSig do v1).
-function fecho(f, assinatura, logo, alternativa) {
+function fecho(f, assinatura, logo, alternativa, frase) {
   const { ctx, W, H, u, look, mw } = f
   let lw = 0, lh = 0
   // a logo só com os nomes, na cor do texto da página (como a marca d'água, mas grande)
@@ -507,9 +507,13 @@ function fecho(f, assinatura, logo, alternativa) {
   const tam = lw ? 5.5 * u : 9 * u
   const bloco = texto ? montarTexto({ ...f, alinhar: 'center' }, texto, tam, 30 * u, { fonte: look.fd, peso: look.dw, entrelinha: 1.2 }) : null
   const gap = lw && bloco ? 4 * u : 0
-  let y = (H - lh - gap - (bloco?.h ?? 0)) / 2
+  // embaixo, o convite para salvar e compartilhar, sobre o assunto do post (artes/fecho.js)
+  const conv = frase ? montarTexto({ ...f, alinhar: 'center' }, frase, 4.6 * u, 24 * u, { peso: 600, entrelinha: 1.35 }) : null
+  const gapF = conv ? 5 * u : 0
+  let y = (H - lh - gap - (bloco?.h ?? 0) - gapF - (conv?.h ?? 0)) / 2
   if (lw) { ctx.drawImage(marca, (W - lw) / 2, y, lw, lh); y += lh + gap }
-  if (bloco) pintarTexto({ ...f, alinhar: 'center', mw }, bloco, y, f.b2i)
+  if (bloco) { pintarTexto({ ...f, alinhar: 'center', mw }, bloco, y, f.b2i); y += bloco.h }
+  if (conv) pintarTexto({ ...f, alinhar: 'center', mw }, conv, y + gapF, f.b2i)
 }
 
 // ---------- composições ----------
@@ -600,7 +604,7 @@ function paginaDoCarrossel(f, { pecas, foto, logo, pagina }) {
   } else {
     fundoLiso(f); enfeiteSuave(f)
     rotulo(f, '5/5', 9 * u, f.b2i)
-    fecho(f, pecas.assinatura, logo, pecas.rotulo)
+    fecho(f, pecas.assinatura, logo, pecas.rotulo, pecas.fecho)
     faixa(f)
   }
 }
