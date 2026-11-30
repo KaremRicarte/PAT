@@ -21,6 +21,7 @@ export const FAMILIA = Object.freeze([
   { id: 'pedra', tom: 'claro' },
   { id: 'cartao', tom: 'escuro' },
   { id: 'janela', tom: 'claro' },
+  { id: 'vitrine', tom: 'misto' },
 ].map(Object.freeze))
 
 // Sorteio com semente (o mesmo post tem sempre a mesma arte).
@@ -600,7 +601,60 @@ function janela(f) {
   assinar(f, f.tinta)
 }
 
-const CAPAS = { papel, arco: arcoCapa, bilhete, cor: corCheia, pergunta, horizonte, ondas, pedra, cartao, janela }
+// Vitrine (inspirada em anúncio de agência): a foto de borda a borda; um painel escuro translúcido com cantos
+// arredondados e o título em duas cores (o fim na cor da marca); no carrossel, um botão na cor da marca chamando
+// para arrastar; no Turismo, uma coluna de ícones da viagem na lateral. Sem foto, um degradê da marca.
+function vitrine(f) {
+  const { ctx, W, H, u } = f, vertical = H > W * 1.5
+  if (f.foto) {
+    cobrirEm(ctx, f.foto, 0, 0, W, H)
+    const g = ctx.createLinearGradient(0, 0, W, 0)
+    g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(0.7, 'rgba(0,0,0,0)')
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+  } else {
+    const g = ctx.createLinearGradient(0, 0, W, H)
+    g.addColorStop(0, misturar(f.c1, '#ffffff', 0.25)); g.addColorStop(1, f.c1)
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); grao(ctx, 0, 0, W, H, 0.05, 9)
+  }
+  const painel = misturar(f.c2, '#000000', 0.55), tinta = '#ffffff'
+  const destaque = corDoIcone(f.c1, painel)
+  // com a coluna de ícones (Turismo), o painel para antes dela
+  const px = 6 * u, pw = Math.min((vertical ? 0.88 : 0.66) * W, f.palavra ? W - px - 22 * u : W), pad = 6 * u
+  // o título e a frase de apoio, medidos para o painel ter a altura certa
+  const b = montar(ctx, f.titulo, { tam: (vertical ? 10 : 8.4) * u, largura: pw - pad * 2, altura: H * 0.42, fonte: f.forte, lh: 1.08, italicoFinal: 3 })
+  const apoio = f.tipo === 'car' ? '' : f.apoio
+  const a = montar(ctx, apoio, { min: 0.8, tam: 3.6 * u, largura: pw - pad * 2, altura: 16 * u, fonte: f.corrido(500), lh: 1.4 })
+  const ph = pad * 2 + b.h + (a.h ? 7 * u + a.h : 0)
+  const botao = f.tipo === 'car'
+  const py = Math.max(16 * u, (H - ph - (botao ? 16 * u : 0)) / 2)
+  ctx.save(); ctx.fillStyle = alfa(painel, 0.86); retangulo(ctx, px, py, pw, ph, 4 * u); ctx.fill(); ctx.restore()
+  pintar(ctx, b, px + pad, py + pad, tinta, { corItalico: destaque })
+  if (a.h) {
+    const ly = py + pad + b.h + 3.5 * u
+    ctx.fillStyle = alfa(tinta, 0.3); ctx.fillRect(px + pad, ly, pw - pad * 2, 0.2 * u)
+    pintar(ctx, a, px + pad, ly + 3.5 * u, alfa(tinta, 0.9))
+  }
+  // carrossel: o botão na cor da marca, embaixo do painel
+  if (botao) {
+    const texto = f.apoio, tam = 3.6 * u
+    ctx.save(); ctx.font = `700 ${tam}px ${f.voz.fb}`
+    const bw = ctx.measureText(texto).width + 12 * u, bh = 10 * u, by = py + ph + 4 * u
+    ctx.fillStyle = f.c1; retangulo(ctx, px, by, bw, bh, bh / 2); ctx.fill()
+    ctx.fillStyle = corTexto(f.c1); ctx.textBaseline = 'middle'; ctx.textAlign = 'center'
+    ctx.fillText(texto, px + bw / 2, by + bh / 2 + 0.2 * u); ctx.restore()
+  }
+  // Turismo: a coluna de ícones da viagem na lateral direita
+  if (f.palavra) {
+    const icones = ['aviao', 'hotel', 'refeicao', 'data'], t = 4.8 * u, cw = 9 * u, ch = icones.length * 8.5 * u + 3 * u
+    const cx = W - 5 * u - cw, cy = (H - ch) / 2
+    ctx.save(); ctx.fillStyle = alfa(painel, 0.86); retangulo(ctx, cx, cy, cw, ch, cw / 2); ctx.fill(); ctx.restore()
+    icones.forEach((nome, i) => desenharIcone(ctx, nome, cx + (cw - t) / 2, cy + 3 * u + i * 8.5 * u, t, destaque))
+  }
+  rotulo(f, marca(f), px, 8 * u, 2.8 * u, 'rgba(255,255,255,.9)')
+  assinar(f, '#ffffff')
+}
+
+const CAPAS = { papel, arco: arcoCapa, bilhete, cor: corCheia, pergunta, horizonte, ondas, pedra, cartao, janela, vitrine }
 
 // ---------- páginas de dentro do carrossel: o texto da legenda, uma ideia por página ----------
 // Sequência: capa, gancho, um bloco do meio por página, convite e o fecho (artes/texto.js, blocosDoCarrossel).
