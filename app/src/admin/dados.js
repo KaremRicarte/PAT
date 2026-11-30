@@ -7,7 +7,7 @@ import { linhaNovaDoNegocio, caminhoDoLogo } from './negocio.js'
 export async function listarClientes() {
   const [c, n] = await Promise.all([
     supabase.from('clientes')
-      .select('id, nome, email, telefone, idioma, ramo, redes, frequencia, situacao, senha_provisoria')
+      .select('id, nome, email, telefone, idioma, ramo, redes, frequencia, situacao, senha_provisoria, teste')
       .order('nome'),
     supabase.from('negocios').select('cliente_id, nome, insta, logo_path'),
   ])
@@ -70,6 +70,26 @@ export async function definirRamo(id, ramo) {
 export async function definirFrequencia(id, frequencia) {
   const { error } = await supabase.from('clientes').update({ frequencia }).eq('id', id)
   return error ? { erro: t('erro.geral') } : {}
+}
+
+// Conta de teste: IA e trocas sem limite e "Recomeçar o mês" no app.
+export async function definirTeste(id, teste) {
+  const { error } = await supabase.from('clientes').update({ teste }).eq('id', id)
+  return error ? { erro: t('erro.geral') } : {}
+}
+
+// Linhas de uso_ia do mês corrente (horário de São Paulo); o admin lê uso_ia pela política uso_ia_ler.
+export async function carregarUsoDoMes(agora = new Date()) {
+  const sp = new Date(agora.getTime() - 3 * 3600 * 1000) // São Paulo é UTC-3 (sem horário de verão)
+  const inicio = `${sp.toISOString().slice(0, 7)}-01T00:00:00-03:00`
+  const linhas = []
+  for (let de = 0; ; de += 1000) { // o PostgREST devolve no máximo 1000 por vez
+    const { data, error } = await supabase.from('uso_ia').select('cliente_id, custo_usd')
+      .gte('criado_em', inicio).order('id').range(de, de + 999)
+    if (error) throw error
+    linhas.push(...data)
+    if (data.length < 1000) return linhas
+  }
 }
 
 export async function definirRedes(id, redes) {

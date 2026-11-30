@@ -259,6 +259,7 @@ button.pequeno { padding: 8px 14px; font-size: 14px; }
 .selo.bom { background: var(--escuro); color: var(--escuro-ink); }
 .selo.ruim { background: var(--bad-soft); color: var(--bad); }
 .selo.neutro { background: var(--sunk); color: var(--muted); }
+.selo.teste { background: var(--pri); color: var(--pri-ink); margin-left: 8px; }
 table.clientes { width: 100%; border-collapse: collapse; }
 table.clientes th { text-align: left; font-size: 13px; font-weight: 700; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); }
 table.clientes td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }

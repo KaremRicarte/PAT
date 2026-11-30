@@ -1,6 +1,7 @@
 import { t } from '../textos.js'
 import { el, logo, campo, mostrar, aoEnviar, botaoSair } from '../comum.js'
-import { listarClientes, criarCliente, redefinirSenha, definirSituacao, definirRamo, definirRedes, definirFrequencia, salvarNegocioDoAdmin } from './dados.js'
+import { listarClientes, criarCliente, redefinirSenha, definirSituacao, definirRamo, definirRedes, definirFrequencia, definirTeste, carregarUsoDoMes, salvarNegocioDoAdmin } from './dados.js'
+import { resumoDoUso, textoDoUso } from './uso.js'
 import { validarNegocio } from './negocio.js'
 import { reduzirFoto, LOGO_MAX } from '../cliente/negocio.js'
 import { FREQUENCIAS } from '../../../supabase/functions/_shared/modelos/tipos.ts'
@@ -57,7 +58,12 @@ export async function telaPainel(supabase) {
       return
     }
     if (!clientes.length) return lista.replaceChildren(el('p', { class: 'muted', texto: t('admin.vazio') }))
-    lista.replaceChildren(tabela(clientes, aviso, recarregar))
+    // o uso da IA é extra: se não carregar, a lista aparece com "—"
+    let uso = null
+    try { uso = resumoDoUso(await carregarUsoDoMes(), clientes) } catch (e) { console.error(e) }
+    lista.replaceChildren(
+      uso ? el('p', { class: 'muted', texto: t('admin.uso.totais', { reais: textoDoUso(uso.reais), testes: textoDoUso(uso.testes) }) }) : null,
+      tabela(clientes, aviso, recarregar, uso))
   }
   await recarregar()
 }
@@ -148,16 +154,16 @@ function formNovo(aviso, recarregar) {
   return form
 }
 
-function tabela(clientes, aviso, recarregar) {
-  const cab = [t('admin.nome'), t('admin.negocio'), t('admin.email'), t('admin.telefone'), t('admin.ramo'), t('admin.redes'), t('admin.frequencia'), t('admin.idioma'), t('admin.situacao'), '']
+function tabela(clientes, aviso, recarregar, uso) {
+  const cab = [t('admin.nome'), t('admin.negocio'), t('admin.email'), t('admin.telefone'), t('admin.ramo'), t('admin.redes'), t('admin.frequencia'), t('admin.idioma'), t('admin.situacao'), t('admin.uso'), t('admin.teste'), '']
   return el('table', { class: 'clientes' },
     el('thead', {}, el('tr', {}, cab.map(c => el('th', { scope: 'col', texto: c })))),
-    el('tbody', {}, clientes.map(c => linha(c, aviso, recarregar))))
+    el('tbody', {}, clientes.map(c => linha(c, aviso, recarregar, uso))))
 }
 
 const REDES = ['instagram', 'facebook', 'tiktok', 'whatsapp']
 
-function linha(c, aviso, recarregar) {
+function linha(c, aviso, recarregar, uso) {
   const bloqueado = c.situacao === 'bloqueado'
 
   const redefinir = el('button', { type: 'button', class: 'secundario pequeno', texto: t('admin.redefinir') })
@@ -230,13 +236,26 @@ function linha(c, aviso, recarregar) {
     await recarregar()
   })
 
+  // conta de teste: IA e trocas sem limite, e "Recomeçar o mês" no app
+  const teste = el('input', { type: 'checkbox', checked: Boolean(c.teste), 'aria-label': t('admin.teste') + ': ' + c.nome })
+  teste.addEventListener('change', async () => {
+    if (!confirm(t(teste.checked ? 'admin.teste.liga' : 'admin.teste.desliga', { nome: c.nome }))) { teste.checked = !teste.checked; return }
+    teste.disabled = true
+    const r = await definirTeste(c.id, teste.checked)
+    teste.disabled = false
+    if (r.erro) { teste.checked = !teste.checked; return aviso.replaceChildren(el('p', { class: 'erro', role: 'alert', texto: r.erro })) }
+    aviso.replaceChildren()
+    await recarregar()
+  })
+
   const alterarNegocio = el('button', { type: 'button', class: 'secundario pequeno', texto: t('admin.negocio.alterar') })
   alterarNegocio.addEventListener('click', () => janelaNegocio(c, recarregar))
   const n = c.negocio
 
   const celula = (rotulo, ...filhos) => el('td', { 'data-rotulo': rotulo }, ...filhos)
   return el('tr', {},
-    celula(t('admin.nome'), el('strong', { texto: c.nome })),
+    celula(t('admin.nome'), el('strong', { texto: c.nome }),
+      c.teste ? el('span', { class: 'selo teste', texto: t('admin.teste.etiqueta') }) : null),
     celula(t('admin.negocio'),
       n ? el('strong', { texto: n.nome }) : el('span', { class: 'selo ruim', texto: t('admin.negocio.falta') }),
       n?.insta ? el('div', { class: 'muted', texto: n.insta }) : null,
@@ -252,5 +271,7 @@ function linha(c, aviso, recarregar) {
     celula(t('admin.situacao'),
       el('span', { class: bloqueado ? 'selo ruim' : 'selo bom', texto: bloqueado ? t('admin.bloqueado') : t('admin.ativo') }),
       c.senha_provisoria ? el('span', { class: 'selo neutro', texto: t('admin.provisoria') }) : null),
+    celula(t('admin.uso'), uso ? textoDoUso(uso.porCliente.get(c.id) ?? { usos: 0, usd: 0 }) : '—'),
+    celula(t('admin.teste'), el('label', { class: 'rede-caixa' }, teste, ' ', t('admin.teste'))),
     el('td', { class: 'acoes-linha' }, redefinir, alternar))
 }
