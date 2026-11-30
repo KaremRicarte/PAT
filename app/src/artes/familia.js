@@ -647,7 +647,7 @@ function internaClara(f, { tipo, texto, k }) {
   ctx.fillStyle = forte ? misturar(f.c1, '#ffffff', 0.5) : f.papel; ctx.fillRect(0, 0, W, H)
   // a forma passeia pelas páginas
   const lugares = [[0.1, 0.18, 34], [0.95, 0.55, 30], [0.08, 0.92, 28], [0.92, 0.12, 26], [0.5, 1.02, 30]]
-  const [lx, ly, lr] = tipo === 'fecho' ? [0.5, 0.5, 30] : lugares[(f.pagina - 2) % lugares.length]
+  const [lx, ly, lr] = tipo === 'fecho' ? [0.5, 0.5, 30] : lugares[(f.pagina - 2 + hashTexto(f.titulo)) % lugares.length]
   if (forte) {
     ctx.save(); ctx.strokeStyle = alfa(f.tinta, 0.4); ctx.lineWidth = 0.35 * u; bolha(ctx, W * lx, H * ly, lr * u, 3 + f.pagina); ctx.stroke(); ctx.restore()
   } else {
@@ -786,9 +786,12 @@ function internaArco(f, { tipo, texto, k }) {
   assinar(f, luz)
 }
 
-// Turismo: página de dentro do carrossel sem formas abstratas. No alto, o número da página e a rota pontilhada com o
-// aviãozinho; ao fundo, a palavra-tema da capa bem clarinha; o texto da página em destaque. O convite vai na cor da
-// marca; a primeira página do meio com foto mostra a foto (que combina com o texto).
+// Turismo: página de dentro do carrossel sem formas abstratas. O desenho varia de página para página e de post para
+// post (número grande, faixa ao lado do texto, cartão, rota com o aviãozinho), para o carrossel não ficar repetido.
+// O convite vai na cor da marca; a primeira página do meio com foto mostra a foto (que combina com o texto).
+const LIMPAS = ['numero', 'faixa', 'cartao', 'rota']
+export const desenhoDaLimpa = (titulo, pagina) => LIMPAS[(hashTexto(titulo ?? '') + pagina) % LIMPAS.length]
+
 function internaLimpa(f, { tipo, texto, k }) {
   const { ctx, W, H, u } = f, x = 9 * u, mw = W - 18 * u
   if (tipo === 'meio' && k === 0 && f.foto) return meioComFoto(f, texto, f.papel, f.tinta)
@@ -798,29 +801,48 @@ function internaLimpa(f, { tipo, texto, k }) {
   }
   const noConvite = tipo === 'convite'
   const fundo = noConvite ? f.c1 : f.papel
-  const tinta = noConvite ? corTexto(f.c1) : f.tinta
+  const tintaFundo = noConvite ? corTexto(f.c1) : f.tinta
   ctx.fillStyle = fundo; ctx.fillRect(0, 0, W, H)
-  // a palavra-tema da capa, grande e clarinha, no pé da página
-  ctx.save()
-  ctx.font = `900 ${24 * u}px ${f.voz.fd}`; ctx.textBaseline = 'top'; ctx.textAlign = 'left'
-  ctx.globalAlpha = 0.12; ctx.fillStyle = tinta
-  ctx.fillText(f.palavra, x, H - 40 * u, mw)
-  ctx.restore()
-  // número da página e a rota com o aviãozinho
-  rotulo(f, marca(f), x, 8 * u, 2.8 * u, alfa(tinta, 0.75))
-  ctx.save()
-  ctx.strokeStyle = alfa(tinta, 0.45); ctx.lineWidth = 0.4 * u; ctx.setLineDash?.([1.4 * u, 1.4 * u])
-  ctx.beginPath(); ctx.moveTo(W * 0.42, 9 * u); ctx.bezierCurveTo(W * 0.6, 6 * u, W * 0.72, 12 * u, W - 16 * u, 8 * u); ctx.stroke()
-  ctx.restore()
-  desenharIcone(ctx, 'aviao', W - 14 * u, 4.5 * u, 6 * u, tinta)
-  if (tipo === 'gancho') {
-    const b = montar(ctx, texto, { tam: 11 * u, largura: mw, altura: H * 0.5, fonte: f.forte, lh: 1.1, italicoFinal: 2 })
-    pintar(ctx, b, x, Math.max(18 * u, (H - b.h) / 2 - 6 * u), tinta, { corItalico: f.destaque })
-  } else if (noConvite) {
-    const b = montar(ctx, texto, { tam: 8.6 * u, largura: mw, altura: H * 0.46, fonte: f.forte, lh: 1.14 })
-    pintar(ctx, b, x, Math.max(18 * u, (H - b.h) / 2 - 6 * u), tinta)
+  const desenho = desenhoDaLimpa(f.titulo, f.pagina)
+  // o texto da página: montado para caber entre topo e pe, centrado na altura
+  const bloco = (largura, topo, pe) => tipo === 'gancho'
+    ? montar(ctx, texto, { tam: 11 * u, largura, altura: Math.min(H * 0.55, pe - topo), fonte: f.forte, lh: 1.1, italicoFinal: 2 })
+    : noConvite
+      ? montar(ctx, texto, { tam: 8.6 * u, largura, altura: Math.min(H * 0.5, pe - topo), fonte: f.forte, lh: 1.14 })
+      : montar(ctx, texto, { tam: 7.6 * u, largura, altura: pe - topo, fonte: f.corrido(400), lh: 1.42 })
+  const noMeio = (b, topo, pe) => topo + (pe - topo - b.h) / 2
+  const tinta = tintaFundo
+  if (desenho === 'numero') {
+    // o número da página bem grande e clarinho no alto; o texto embaixo dele
+    rotulo(f, marca(f), W - x, 8 * u, 2.8 * u, alfa(tinta, 0.75), { alinhar: 'right' })
+    ctx.save(); ctx.font = `900 ${30 * u}px ${f.voz.fd}`; ctx.textBaseline = 'top'; ctx.textAlign = 'left'
+    ctx.fillStyle = alfa(tinta, 0.14); ctx.fillText(String(f.pagina).padStart(2, '0'), x - 1.5 * u, 6 * u); ctx.restore()
+    const b = bloco(mw, 40 * u, H - 20 * u)
+    pintar(ctx, b, x, noMeio(b, 40 * u, H - 20 * u), tinta, { corItalico: f.destaque })
+  } else if (desenho === 'faixa') {
+    // uma faixa vertical na cor de destaque acompanha o texto
+    rotulo(f, marca(f), x, 8 * u, 2.8 * u, alfa(tinta, 0.75))
+    const recuo = 6 * u, b = bloco(mw - recuo, 20 * u, H - 22 * u), y = noMeio(b, 20 * u, H - 22 * u)
+    ctx.fillStyle = noConvite ? alfa(tinta, 0.6) : f.destaque; ctx.fillRect(x, y, 1.3 * u, b.h)
+    pintar(ctx, b, x + recuo, y, tinta, { corItalico: f.destaque })
+  } else if (desenho === 'cartao') {
+    // o texto num cartão claro sobre a cor da página
+    rotulo(f, marca(f), x, 8 * u, 2.8 * u, alfa(tinta, 0.75))
+    const cx = 7 * u, cy = 15 * u, cw = W - 14 * u, ch = H - 32 * u, pad = 7 * u
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.12)'; ctx.shadowBlur = 4 * u; ctx.shadowOffsetY = 1 * u
+    ctx.fillStyle = misturar(f.papel, '#ffffff', 0.8); retangulo(ctx, cx, cy, cw, ch, 3 * u); ctx.fill(); ctx.restore()
+    const b = bloco(cw - pad * 2, cy + pad, cy + ch - pad)
+    pintar(ctx, b, cx + pad, noMeio(b, cy + pad, cy + ch - pad), f.tinta, { corItalico: f.destaque })
   } else {
-    textoDoMeio(f, texto, x, 20 * u, H - 44 * u, mw, tinta, 7.6)
+    // a rota pontilhada com o aviãozinho no alto
+    rotulo(f, marca(f), x, 8 * u, 2.8 * u, alfa(tinta, 0.75))
+    ctx.save()
+    ctx.strokeStyle = alfa(tinta, 0.45); ctx.lineWidth = 0.4 * u; ctx.setLineDash?.([1.4 * u, 1.4 * u])
+    ctx.beginPath(); ctx.moveTo(W * 0.42, 9 * u); ctx.bezierCurveTo(W * 0.6, 6 * u, W * 0.72, 12 * u, W - 16 * u, 8 * u); ctx.stroke()
+    ctx.restore()
+    desenharIcone(ctx, 'aviao', W - 14 * u, 4.5 * u, 6 * u, tinta)
+    const b = bloco(mw, 18 * u, H - 22 * u)
+    pintar(ctx, b, x, noMeio(b, 18 * u, H - 22 * u), tinta, { corItalico: f.destaque })
   }
   assinar(f, tinta)
 }

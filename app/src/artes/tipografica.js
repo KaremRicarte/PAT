@@ -92,7 +92,8 @@ export function arteTipografica(f, { pecas, logo, rotuloTexto }) {
   }
   ctx.restore()
 
-  rota(f, 8 * u, forte)
+  // a rota com o aviãozinho só em parte das capas (num post a cada três, mais ou menos), para não virar carimbo
+  if (hashTexto(`${pecas.titulo ?? ''}|rota`) % 3 === 0) rota(f, 8 * u, forte)
   if (rotuloTexto) comCor(ctx, forte, () => { ctx.font = `700 ${3 * u}px ${look.fd}`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(rotuloTexto, margem, 3 * u, W * 0.5) })
 
   // o balão com o título

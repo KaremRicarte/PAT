@@ -103,3 +103,12 @@ describe('montar respeita a quebra de linha (itens de lista)', () => {
     expect(b.linhas.map((l) => l.map((t) => t.p).join(' '))).toEqual(['1. Um', '2. Dois'])
   })
 })
+
+import { desenhoDaLimpa } from '../../app/src/artes/familia.js'
+
+test('Turismo: o desenho das páginas de dentro varia entre páginas e entre posts (o avião não aparece em todas)', () => {
+  const titulos = ['Mala pronta', 'Gramado no Natal', 'Seguro viagem', 'Passeio de trilha', 'Porto de Galinhas']
+  for (const t of titulos) for (let p = 2; p < 8; p++) expect(desenhoDaLimpa(t, p)).not.toBe(desenhoDaLimpa(t, p + 1))
+  const naSegunda = new Set(titulos.map((t) => desenhoDaLimpa(t, 2)))
+  expect(naSegunda.size).toBeGreaterThan(1)
+})
