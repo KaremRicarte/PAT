@@ -24,7 +24,7 @@ test('cliente não liga a própria chave de teste', async () => {
   expect(data.teste).toBe(false)
 })
 
-test('contador da IA zera para conta de teste e volta ao desligar', async () => {
+test('contador da IA zera para conta de teste e, ao desligar, recomeça do zero', async () => {
   const a = await novoCliente(), adm = await novaAdmin(), s = servico()
   const linha = { cliente_id: a.id, tipo: 'post', tokens_entrada: 1, tokens_saida: 1, custo_usd: 0.01 }
   expect((await s.from('uso_ia').insert([linha, linha, linha, { ...linha, tipo: 'gerada' }])).error).toBeNull()
@@ -33,7 +33,10 @@ test('contador da IA zera para conta de teste e volta ao desligar', async () => 
   await adm.db.from('clientes').update({ teste: true }).eq('id', a.id)
   expect(await conta()).toEqual([0, 0])
   await adm.db.from('clientes').update({ teste: false }).eq('id', a.id)
-  expect(await conta()).toEqual([3, 1])
+  // ao desligar, o uso feito no teste não conta: a conta volta como um cliente real que ainda não usou nada
+  expect(await conta()).toEqual([0, 0])
+  expect((await s.from('uso_ia').insert(linha)).error).toBeNull()
+  expect(await conta()).toEqual([1, 0])
   await s.from('uso_ia').delete().eq('cliente_id', a.id)
 })
 
