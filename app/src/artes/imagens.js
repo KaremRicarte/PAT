@@ -112,7 +112,7 @@ async function prepararArte(supabase, post, { negocio, produtos, ramo, fotosInfo
     esperarFontes(look),
   ])
   pecas.assinatura = assinaturaDaArte(pecas.assinatura, Boolean(logo), negocio.nome)
-  pecas.rotulo = nomeNoAlto(pecas.rotulo, pecas.assinatura, negocio.nome)
+  pecas.rotulo = nomeNoAlto(pecas.rotulo, pecas.assinatura)
   // a arte da família deste post, entre os posts do mês (sem repetir as vizinhas)
   const arte = escolherArte(post, posts ?? []).id
   return {
@@ -196,7 +196,7 @@ async function prepararVideo(supabase, post, { negocio, produtos, ramo, fotosInf
     ...paths.map((p) => carregarImagem(supabase, p)),
   ])
   pecas.assinatura = assinaturaDaArte(pecas.assinatura, Boolean(logo), negocio.nome)
-  pecas.rotulo = nomeNoAlto(pecas.rotulo, pecas.assinatura, negocio.nome)
+  pecas.rotulo = nomeNoAlto(pecas.rotulo, pecas.assinatura)
   return { soltar, opcoes: { pecas, look, cores: coresDaData({ cor1: negocio.cor1, cor2: negocio.cor2 }, post.ocasiao), logo, fotos: fotos.filter(Boolean) } }
 }
 

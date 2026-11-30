@@ -223,7 +223,7 @@ export function pecasDaArte(post, negocio, ramo, produtos = []) {
     ocasiao: post.ocasiao ?? null,
     preco: precoDaArte(post, ramo),
     assinatura: {
-      texto: modo !== 'logo' && insta ? insta : null,
+      texto: (modo === 'insta' || modo === 'ambos') && insta ? insta : null,
       logo: modo === 'logo' || modo === 'ambos',
     },
     // pacote de viagem (Turismo): só quando há cartão, para as outras artes ficarem iguais

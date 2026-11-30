@@ -11,7 +11,7 @@ import { normalizarWhatsApp, formatarWhatsApp } from '../contato.js'
 import { lerPacote, voltaAntesDaIda } from '../../../supabase/functions/_shared/modelos/pacote.ts'
 
 const HORARIOS = [['07:00', 'manha'], ['12:00', 'almoco'], ['19:00', 'noite']]
-const ASSINATURAS = ['ambos', 'logo', 'insta']
+const ASSINATURAS = ['ambos', 'logo', 'insta', 'nada']
 
 // Nome, Instagram e logo são da administração: aparecem só para leitura (ver identidadeDoNegocio).
 export const PERGUNTAS_FIXAS = ['marca', 'tom', 'horario', 'cores']

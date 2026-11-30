@@ -67,12 +67,12 @@ test('encaixarTexto: diminui a letra até caber e, no limite, corta com reticên
   for (const l of r3.linhas) expect(l.length * 9 / 10).toBeLessThanOrEqual(20)
 })
 
-test('assinaturaDaArte: @ do Instagram com arroba; sem logo nem @, entra o nome do negócio', () => {
+test('assinaturaDaArte: @ do Instagram com arroba; sem logo nem @, fica sem assinatura (sem o nome)', () => {
   expect(assinaturaDaArte({ texto: 'loja.x', logo: true }, true, 'Loja X')).toEqual({ texto: '@loja.x', logo: true })
   expect(assinaturaDaArte({ texto: '@loja.x', logo: false }, true, 'Loja X')).toEqual({ texto: '@loja.x', logo: false })
   expect(assinaturaDaArte({ texto: null, logo: true }, true, 'Loja X')).toEqual({ texto: null, logo: true })
-  expect(assinaturaDaArte({ texto: null, logo: true }, false, 'Loja X')).toEqual({ texto: 'Loja X', logo: false })
-  expect(assinaturaDaArte({ texto: null, logo: false }, true, 'Loja X')).toEqual({ texto: 'Loja X', logo: false })
+  expect(assinaturaDaArte({ texto: null, logo: true }, false, 'Loja X')).toEqual({ texto: null, logo: false })
+  expect(assinaturaDaArte({ texto: null, logo: false }, true, 'Loja X')).toEqual({ texto: null, logo: false })
 })
 
 // Canvas de mentira: guarda cada texto pintado com a caixa que ele ocupa.

@@ -348,6 +348,7 @@ const pt = {
   'quiz.assinatura.ambos': 'Logo e @',
   'quiz.assinatura.logo': 'Só a logo',
   'quiz.assinatura.insta': 'Só o @',
+  'quiz.assinatura.nada': 'Sem assinatura',
   'quiz.whatsapp': 'WhatsApp da empresa (opcional)',
   'quiz.whatsapp.dica': 'Aparece nas artes de pacote e nas legendas, para o cliente chamar você.',
   'quiz.whatsapp.erro': 'Digite o WhatsApp com DDD, só números. Ex.: 83 99999-0000',

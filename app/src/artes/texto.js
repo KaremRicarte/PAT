@@ -80,16 +80,15 @@ export function medidaDaArte(post) {
 }
 
 // Assinatura que vai na arte (o `sig` do v1): o @ sempre com arroba; logo só se carregou;
-// sem logo e sem @, entra o nome do negócio.
-// O nome do negócio aparece uma vez só na arte: com a logo (que já traz o nome) ou com o nome já na assinatura,
-// o nome no alto da arte sai.
-export const nomeNoAlto = (rotulo, assinatura, nome) =>
-  assinatura?.logo || (nome && assinatura?.texto === nome) ? '' : rotulo
+// sem logo e sem @, a arte fica sem assinatura (o nome do negócio não entra no lugar).
+// O nome do negócio no alto da arte: só quando a assinatura é o @ sem a logo. Com a logo (que já traz o nome),
+// o nome sai para não repetir; sem logo e sem @, a arte não leva nome nenhum.
+export const nomeNoAlto = (rotulo, assinatura) => (!assinatura?.logo && assinatura?.texto ? rotulo : '')
 
 export function assinaturaDaArte(assinatura, temLogo, nome) {
   const h = String(assinatura?.texto ?? '').trim().replace(/^@+/, '')
   const logo = Boolean(assinatura?.logo && temLogo)
-  const texto = h ? `@${h}` : logo ? null : (nome || null)
+  const texto = h ? `@${h}` : null
   return { texto, logo }
 }
 
