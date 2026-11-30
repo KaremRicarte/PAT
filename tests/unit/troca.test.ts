@@ -114,8 +114,8 @@ test('advocacia: troca nunca tem preço nem promoção', () => {
 // Impressão digital da saída de gerarMes: o mês gerado não pode mudar sem querer.
 // Refeita de propósito nos posts de preço (promoção/vitrine, preco_de/preco_por em todo post).
 const ETAPA2: Record<string, string> = {
-  // um conteúdo por dia em todas as redes, segunda a sexta (2026-11-19)
-  vender: 'e374c49a93a17e3f', crescer: 'f609be8214319380', credibilidade: 'f86357a055e37c06', tempo: '1641e7a5d92c9d2a',
+  // um conteúdo por dia em todas as redes, segunda a sexta; Facebook em imagem única e convite do Status (2026-11-30)
+  vender: 'e61ba373e0187565', crescer: '6c41466e1b3efaa1', credibilidade: 'c60a04e1d18b2e43', tempo: 'af3e5dc1af50e091',
 }
 const digital = (posts: PostGerado[]) => createHash('sha256').update(JSON.stringify(posts)).digest('hex').slice(0, 16)
 

@@ -167,6 +167,9 @@ type Partes = {
 type Enquete = { pergunta: string, opcoes: [string, string] }
 const SEM_PRECO = { preco: '', preco_de: null, preco_por: null }
 
+// Status do WhatsApp: quem vê já é contato; o convite puxa a conversa.
+export const CONVITE_STATUS = 'Me chama aqui que eu te passo os detalhes.'
+
 export function gerarMes(p: Pacote): PostGerado[] {
   const ramo = RAMOS[p.ramo]
   if (!ramo) throw new Error(`ramo desconhecido: ${p.ramo}`)
@@ -326,7 +329,8 @@ export function gerarMes(p: Pacote): PostGerado[] {
     const base = { ...comum, formato: partes.formato, titulo: partes.titulo, roteiro: partes.roteiro }
     out.push({ ...base, rede: 'instagram', tipo: 'feed', hashtags: tagsIG(partes.pilar),
       legenda: paragrafos(partes.gancho, partes.meio, partes.preco, conv, siga) })
-    out.push({ ...base, rede: 'facebook', tipo: 'feed', hashtags: tagsFB,
+    // o Facebook pede imagem única (o público lê a legenda e desliza menos); o carrossel fica no Instagram
+    out.push({ ...base, formato: 'arte', rede: 'facebook', tipo: 'feed', hashtags: tagsFB,
       legenda: paragrafos(partes.gancho, partes.meio, partes.descricao, partes.preco, conv, siga,
         `${nome}${insta ? ` · Instagram ${insta}` : ''}`) })
 
@@ -337,7 +341,7 @@ export function gerarMes(p: Pacote): PostGerado[] {
       hashtags: [], roteiro: `Como montar: a pergunta na arte e o adesivo de enquete com "${q.opcoes[0]}" e "${q.opcoes[1]}".` })
 
     out.push({ ...comum, rede: 'whatsapp', tipo: 'status', formato: 'texto', titulo: partes.titulo,
-      legenda: paragrafos(partes.gancho, partes.preco, conv), hashtags: [], roteiro: null })
+      legenda: paragrafos(partes.gancho, partes.preco, CONVITE_STATUS), hashtags: [], roteiro: null })
 
     if (listas.has(data)) {
       out.push({ ...comum, rede: 'whatsapp', tipo: 'lista', formato: 'texto', titulo: limitar(`Mensagem para a lista: ${partes.titulo}`),
