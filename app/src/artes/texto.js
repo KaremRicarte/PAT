@@ -73,7 +73,8 @@ export function medidaDaArte(post) {
     case 'feed': return { W: 1080, H: 1350, paginas: post.formato !== 'carrossel' ? 1 : post.preco_por != null ? 5 : paginasDoCarrossel(post.legenda) }
     case 'stories':
     case 'status': return { W: 1080, H: 1920, paginas: 1 }
-    case 'video': return { W: 720, H: 1280, paginas: 1 }
+    // capa do vídeo: 9:16 no tamanho que TikTok/Reels pedem (o vídeo montado usa W_VIDEO×H_VIDEO, em video.js)
+    case 'video': return { W: 1080, H: 1920, paginas: 1 }
     default: return null
   }
 }

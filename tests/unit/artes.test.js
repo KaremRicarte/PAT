@@ -43,8 +43,9 @@ test('medidaDaArte para cada tipo de post', () => {
   expect(medidaDaArte({ tipo: 'feed', formato: 'carrossel', preco_por: 99, legenda: 'a' })).toEqual({ W: 1080, H: 1350, paginas: 5 })
   expect(medidaDaArte({ tipo: 'stories', formato: 'arte' })).toEqual({ W: 1080, H: 1920, paginas: 1 })
   expect(medidaDaArte({ tipo: 'status', formato: 'arte' })).toEqual({ W: 1080, H: 1920, paginas: 1 })
-  expect(medidaDaArte({ tipo: 'video', formato: 'gravar' })).toEqual({ W: 720, H: 1280, paginas: 1 })
-  expect(medidaDaArte({ tipo: 'video', formato: 'montagem' })).toEqual({ W: 720, H: 1280, paginas: 1 })
+  // capa do vídeo no tamanho que TikTok/Reels pedem (o vídeo montado continua em W_VIDEO×H_VIDEO)
+  expect(medidaDaArte({ tipo: 'video', formato: 'gravar' })).toEqual({ W: 1080, H: 1920, paginas: 1 })
+  expect(medidaDaArte({ tipo: 'video', formato: 'montagem' })).toEqual({ W: 1080, H: 1920, paginas: 1 })
   expect(medidaDaArte({ tipo: 'lista', formato: 'texto' })).toBeNull()
 })
 
