@@ -300,7 +300,7 @@ function folha(ctx, { pecas, cores, logo, foto, estilo, W, H, tipo, pagina, pagi
 // No alto: o número da página no carrossel; nas outras artes, o nome do negócio.
 const marca = (f) => (f.tipo === 'car' ? `${String(f.pagina).padStart(2, '0')} — ${String(f.total).padStart(2, '0')}` : f.nome)
 
-// Assinatura padrão: o @ (ou o nome) à esquerda; à direita, o logo ou o nome pequeno.
+// Assinatura padrão: o @ (ou o nome) à esquerda; à direita, o logo. O nome não se repete (já vai no alto).
 function assinar(f, cor, { centro = false } = {}) {
   const { W, H, u } = f
   const principal = f.insta || (f.temLogo ? null : f.nome)
@@ -312,7 +312,6 @@ function assinar(f, cor, { centro = false } = {}) {
   }
   rotulo(f, principal, 9 * u, H - 9.5 * u, 3.3 * u, cor, { espacamento: 0.02, peso: 600, maxW: W * 0.5 })
   if (f.temLogo) logoEm(f)
-  else if (f.insta && f.tipo !== 'car') rotulo(f, f.nome, W - 9 * u, H - 9.3 * u, 2.6 * u, alfa(cor, 0.7), { alinhar: 'right', maxW: W * 0.36 })
 }
 // A logo como marca d'água: pequena e transparente, no canto de baixo à direita.
 function logoEm(f) {

@@ -30,3 +30,12 @@ test('a forma da frase varia entre posts e é sempre a mesma para o mesmo post',
 test('nunca a frase antiga e repetitiva', () => {
   expect(fraseDoFecho({ titulo: 'Qualquer', legenda: '' }, 'beleza')).not.toMatch(/ver de novo depois/)
 })
+
+import { nomeNoAlto } from '../../app/src/artes/texto.js'
+
+test('o nome do negócio aparece uma vez só: com logo ou com o nome na assinatura, sai do alto', () => {
+  expect(nomeNoAlto('MALIBU TURISMO', { texto: null, logo: true }, 'Malibu Turismo')).toBe('')
+  expect(nomeNoAlto('MALIBU TURISMO', { texto: '@malibu', logo: true }, 'Malibu Turismo')).toBe('')
+  expect(nomeNoAlto('MALIBU TURISMO', { texto: 'Malibu Turismo', logo: false }, 'Malibu Turismo')).toBe('')
+  expect(nomeNoAlto('MALIBU TURISMO', { texto: '@malibu', logo: false }, 'Malibu Turismo')).toBe('MALIBU TURISMO')
+})

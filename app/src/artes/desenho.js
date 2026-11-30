@@ -65,6 +65,7 @@ export function rotulo(f, texto, y, cor, { realce = true } = {}) {
   const { ctx, u, x, mw, look } = f
   if (realce && f.estilo === 'sobrio' && f.corOk) cor = f.b1 // advocacia: rótulo na cor principal, como num papel timbrado
   const txt = String(texto ?? '').toUpperCase()
+  if (!txt) return
   ctx.save()
   let tam = 4.4 * u
   const fonte = () => { ctx.font = `800 ${tam}px ${look.fb}`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${tam * 0.06}px` }
@@ -571,10 +572,10 @@ function paginaDoCarrossel(f, { pecas, foto, logo, pagina }) {
   const { u, H } = f
   const topo = 17 * u, fundo = H - 20 * u
   if (pagina === 1 && pecas.pacote) {
-    arteDoPacote(f, { pecas, foto, logo, rotuloTexto: `1/5 · ${pecas.rotulo}` })
+    arteDoPacote(f, { pecas, foto, logo, rotuloTexto: pecas.rotulo ? `1/5 · ${pecas.rotulo}` : '1/5' })
   } else if (pagina === 1) {
     const tinta = fundoComFoto(f, foto)
-    rotulo(f, `1/5 · ${pecas.rotulo}`, 9 * u, tinta)
+    rotulo(f, pecas.rotulo ? `1/5 · ${pecas.rotulo}` : '1/5', 9 * u, tinta)
     const apoio = montarTexto(f, t('arte.arraste'), 5 * u, 10 * u)
     const reserva = pecas.preco ? medirSelo(f, pecas.preco).h + 3 * u : 0
     const tit = montarTitulo(f, pecas.titulo, 9.5 * u, fundo - topo - apoio.h - 4 * u - reserva)

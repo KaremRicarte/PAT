@@ -1,7 +1,7 @@
 // Liga o desenho aos dados: carrega foto e logo do Storage, espera as fontes e gera os PNGs.
 import { pecasDaArte, fotoDoPost, fotosDoPost } from '../cliente/situacao.js'
 import { lookDoRamo, fontesDoLook } from './looks.js'
-import { medidaDaArte, assinaturaDaArte } from './texto.js'
+import { medidaDaArte, assinaturaDaArte, nomeNoAlto } from './texto.js'
 import { desenharArte } from './desenho.js'
 import { escolherArte } from './familia.js'
 import { coresDaData } from './temas.js'
@@ -112,6 +112,7 @@ async function prepararArte(supabase, post, { negocio, produtos, ramo, fotosInfo
     esperarFontes(look),
   ])
   pecas.assinatura = assinaturaDaArte(pecas.assinatura, Boolean(logo), negocio.nome)
+  pecas.rotulo = nomeNoAlto(pecas.rotulo, pecas.assinatura, negocio.nome)
   // a arte da família deste post, entre os posts do mês (sem repetir as vizinhas)
   const arte = escolherArte(post, posts ?? []).id
   return {
@@ -195,6 +196,7 @@ async function prepararVideo(supabase, post, { negocio, produtos, ramo, fotosInf
     ...paths.map((p) => carregarImagem(supabase, p)),
   ])
   pecas.assinatura = assinaturaDaArte(pecas.assinatura, Boolean(logo), negocio.nome)
+  pecas.rotulo = nomeNoAlto(pecas.rotulo, pecas.assinatura, negocio.nome)
   return { soltar, opcoes: { pecas, look, cores: coresDaData({ cor1: negocio.cor1, cor2: negocio.cor2 }, post.ocasiao), logo, fotos: fotos.filter(Boolean) } }
 }
 
