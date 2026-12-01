@@ -12,7 +12,8 @@ const linhas: Record<string, unknown>[] = JSON.parse(readFileSync(new URL('../..
 // a mesma regra de turismo-temas.test.ts (preço e promoção)
 const PROMOCAO = /R\$|(?<!\p{L})(promo(ção|ções|cional|cionais|s)?|descontos?|off)(?!\p{L})|black friday/iu
 
-// id → [título, formato] da lista da Karem ("Malibu" → {loja}; a 43 ganhou título genérico, sem {prod})
+// id → [título, formato] da lista da Karem ("Malibu" → {loja}; a 43 ganhou título genérico, sem {prod};
+// 44 e 49 sem palavra de promoção ou de oferta; a 58 perdeu o "Ofertas e")
 const LISTA: Record<string, [string, string]> = {
   '001': ['5 praias brasileiras que parecem internacionais', 'carrossel'],
   '002': ['Lugares que você precisa conhecer pelo menos uma vez na vida', 'reels'],
@@ -57,20 +58,70 @@ const LISTA: Record<string, [string, string]> = {
   '041': ['Curiosidades sobre destinos turísticos', 'reels'],
   '042': ['Como evitar perrengues durante a viagem', 'carrossel'],
   '043': ['O que entra no valor de uma viagem', 'carrossel'],
+  '044': ['Pacotes da semana: escolha o seu', 'estatico'],
+  '045': ['Pacotes de férias em família', 'carrossel'],
+  '046': ['Pacotes para viagens românticas', 'carrossel'],
+  '047': ['Vantagens de reservar sua viagem antecipadamente', 'carrossel'],
+  '048': ['Pacotes para feriados prolongados', 'estatico'],
+  '049': ['Viagens internacionais para tirar do papel', 'carrossel'],
+  '050': ['Divulgação de viagens personalizadas', 'reels'],
+  '051': ['Oportunidades de viagens de última hora', 'stories'],
+  '052': ['Pacotes especiais de Natal', 'estatico'],
+  '053': ['Pacotes especiais de Réveillon', 'estatico'],
+  '054': ['Pacotes para férias escolares', 'carrossel'],
+  '055': ['Divulgação de pacotes para cruzeiros', 'carrossel'],
+  '056': ['Apresentação de experiências turísticas exclusivas disponíveis para reserva', 'reels'],
+  '057': ['Seu próximo destino: apresentação de um pacote turístico', 'estatico'],
+  '058': ['Oportunidades da semana', 'stories'],
+  '059': ['Praia ou montanha?', 'stories_enquete'],
+  '060': ['Adivinhe o destino pela foto', 'stories_quiz'],
+  '061': ['Se ganhasse uma passagem hoje, para onde iria?', 'estatico'],
+  '062': ['Batalha de destinos: Maldivas ou Caribe?', 'stories_enquete'],
+  '063': ['Bingo do viajante: quantas experiências você já viveu?', 'stories'],
+  '064': ['Qual é a sua personalidade de viajante?', 'carrossel'],
+  '065': ['Marque a pessoa com quem gostaria de viajar', 'estatico'],
+  '066': ['Complete a frase: minha próxima viagem será para...', 'estatico'],
+  '067': ['Quais são suas metas de viagem para o próximo ano?', 'stories'],
+  '068': ['Qual é o seu destino dos sonhos?', 'stories_perguntas'],
+  '069': ['Qual experiência turística você escolheria?', 'stories_enquete'],
+  '070': ['Você prefere uma viagem romântica ou uma aventura?', 'stories_enquete'],
+  '071': ['Fotos reais de clientes aproveitando suas viagens', 'carrossel'],
+  '072': ['Bastidores da agência de turismo', 'reels'],
+  '073': ['Como preparamos uma viagem personalizada', 'reels'],
+  '074': ['Por que contratar uma agência de turismo?', 'carrossel'],
+  '075': ['Histórias de sucesso dos clientes', 'carrossel'],
+  '076': ['Como ajudamos nossos clientes a realizarem o sonho de viajar', 'reels'],
+  '077': ['Depoimentos de clientes satisfeitos', 'estatico'],
+  '078': ['Retrospectiva dos destinos visitados pelos clientes', 'reels'],
+  '079': ['Apresentação dos profissionais da agência', 'reels'],
+  '080': ['Demonstração do processo de planejamento de uma viagem', 'carrossel'],
 }
 const DESTINOS: Record<string, string> = {
   '008': 'Porto Seguro', '034': 'Porto Seguro', '035': 'Porto Seguro',
   '009': 'Portugal', '010': 'Portugal', '036': 'Portugal',
   '011': 'Caldas Novas', '037': 'Caldas Novas',
   '031': 'Gramado', '032': 'Gramado', '033': 'Gramado',
+  // só para quem vende cruzeiro (algum pacote com "cruzeiro" no nome ou na descrição)
+  '055': 'Cruzeiro',
 }
 const EPOCAS: Record<string, number[]> = {
   '012': [11, 12], '013': [11, 12], '014': [12, 1, 6, 7], '017': [12, 1], '039': [11, 12, 1, 2], '040': [12, 1],
+  '052': [11, 12], '053': [11, 12], '054': [12, 1, 6, 7], '067': [12, 1],
 }
+// as que pedem fotos ou depoimentos reais dos clientes
+const PEDE_MATERIAL = ['071', '075', '077', '078']
 const QUADROS = [
   'Embarque com {loja}', '{loja} Experience', 'Além do Óbvio',
   'Passaporte de Dicas', 'Na Mala com {loja}', 'Quanto Custa Viajar?', 'Minuto do Viajante', 'Viajar sem Perrengue',
+  'Seu Próximo Destino', '{loja} pelo Mundo',
 ]
+const categoriaDe = (n: number) => n <= 20 ? 'Inspiração e desejo' : n <= 43 ? 'Dicas e informação'
+  : n <= 58 ? 'Vendas e ofertas' : n <= 70 ? 'Engajamento' : 'Autoridade e confiança'
+// os quadros que cada categoria nova pode usar (a lista da Karem)
+const QUADRO_DA_CATEGORIA: Record<string, string[]> = {
+  'Vendas e ofertas': ['Seu Próximo Destino'], 'Engajamento': [], 'Autoridade e confiança': ['{loja} pelo Mundo'],
+}
+const semAspas = (s: string) => s.replace(/^"|"$/g, '').trim().toLowerCase()
 const num = (l: Record<string, unknown>) => String(l.id).replace('turismo-', '')
 const ideias = linhas.map(lerIdeia)
 
@@ -102,8 +153,41 @@ describe('catálogo de ideias do Turismo', () => {
       expect(i.destino, n).toBe(DESTINOS[n] ?? null)
       expect(i.sazonalidade, n).toEqual(EPOCAS[n] ?? null)
       if (i.quadro) expect(QUADROS, n).toContain(i.quadro)
-      expect(i.categoria, n).toBe(Number(n) <= 20 ? 'Inspiração e desejo' : 'Dicas e informação')
+      expect(i.categoria, n).toBe(categoriaDe(Number(n)))
+      if (i.quadro && QUADRO_DA_CATEGORIA[i.categoria]) expect(QUADRO_DA_CATEGORIA[i.categoria], n).toContain(i.quadro)
+      expect(i.pede_material, n).toBe(PEDE_MATERIAL.includes(n))
     }
+  })
+
+  it('as ideias que pedem material mandam usar o material real do cliente, com autorização', () => {
+    for (const l of linhas.filter((l) => PEDE_MATERIAL.includes(num(l)))) {
+      const i = lerIdeia(l)!
+      expect(i.conteudo, num(l)).toMatch(/(?<!\p{L})rea(l|is)(?!\p{L})/iu)
+      expect(i.conteudo, num(l)).toMatch(/autoriza/i)
+    }
+  })
+
+  it('ideias de Stories: o gancho é a pergunta da arte e há enquete quando o formato é enquete', () => {
+    for (const l of linhas) {
+      const i = lerIdeia(l)!, n = num(l)
+      if (!i.formato.startsWith('stories')) {
+        expect(i.enquete, n).toBeNull()
+        continue
+      }
+      expect(i.gancho.trim().endsWith('?'), n).toBe(true)
+      expect(i.gancho.length, n).toBeLessThanOrEqual(90)
+      if (i.formato === 'stories_enquete') expect(i.enquete, n).not.toBeNull()
+    }
+  })
+
+  it('nenhum gancho se repete, nem com os temas e itens do ramo', () => {
+    const doRamo = [
+      ...RAMOS.turismo.aprox.map((a) => a.f[0]?.[1] ?? ''),
+      ...RAMOS.turismo.lib.flatMap((it) => [it.gancho, it.dorG]),
+    ].map(semAspas)
+    const ganchos = linhas.map((l) => semAspas(String(l.gancho)))
+    expect(new Set(ganchos).size).toBe(ganchos.length)
+    for (const [k, g] of ganchos.entries()) expect(doRamo, String(linhas[k].id)).not.toContain(g)
   })
 
   it('o quadro não repete o começo do título', () => {
