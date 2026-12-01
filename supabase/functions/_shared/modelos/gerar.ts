@@ -168,8 +168,9 @@ type Partes = {
   preco: string, preco_de: number | null, preco_por: number | null,
   // a enquete do story do dia (pergunta curta e duas opções para o adesivo de enquete)
   enquete: Enquete,
-  // dia de uma ideia do banco: o id e o quadro que não coube no título (vai na 1ª linha da legenda)
-  ideia_id?: string, quadro?: string,
+  // dia de uma ideia do banco: o id, o quadro que não coube no título (vai na 1ª linha da legenda)
+  // e o conteúdo da ideia (as cenas do vídeo para gravar)
+  ideia_id?: string, quadro?: string, conteudo?: string,
 }
 type Enquete = { pergunta: string, opcoes: [string, string] }
 const SEM_PRECO = { preco: '', preco_de: null, preco_por: null }
@@ -258,7 +259,7 @@ export function gerarMes(p: Pacote): PostGerado[] {
   // Dia de ideia: o quadro entra no título ("Quadro · Título") se couber em 90; senão vai na 1ª linha da legenda.
   // A ideia estática sai em arte única.
   const daIdeia = (partes: Partes, a: AproxDeIdeia, it: Item): Partes => {
-    const extra: Partial<Partes> = { ideia_id: a.id, formato: a.estatico ? 'arte' : 'carrossel' }
+    const extra: Partial<Partes> = { ideia_id: a.id, formato: a.estatico ? 'arte' : 'carrossel', conteudo: campo(a, 1, it) }
     if (a.quadro) {
       const quadro = trocar(a.quadro, it), comQuadro = `${quadro} · ${trocar(a.t, it)}`
       if (comQuadro.length <= 90) extra.titulo = comQuadro
@@ -340,14 +341,22 @@ export function gerarMes(p: Pacote): PostGerado[] {
   }
   const semanasComStory = new Set<string>()
   let proximaStory = 0
-  const enqueteDaIdeia = (i: Ideia, partes: Partes): Enquete & { conteudo: string } => {
+  const enqueteDaIdeia = (i: Ideia, partes: Partes): Enquete & { conteudo: string, formato: Ideia['formato'] } => {
     const it = itens.find((x) => x.pr.id === partes.produto_id)?.it ?? itens[0].it
     const gancho = unq(trocar(i.gancho, it))
     return {
       pergunta: gancho.trim().endsWith('?') ? gancho : trocar(i.titulo, it),
       opcoes: i.enquete ? [trocar(i.enquete[0], it), trocar(i.enquete[1], it)] : ['Quero', 'Agora não'],
-      conteudo: unq(trocar(i.conteudo, it)),
+      conteudo: unq(trocar(i.conteudo, it)), formato: i.formato,
     }
+  }
+  // A figurinha do story, pelo formato da ideia: enquete, quiz ou caixa de perguntas; o story simples fica só com o conteúdo.
+  const roteiroDoStory = (q: Enquete & { conteudo: string, formato?: Ideia['formato'] }) => {
+    if (!q.conteudo) return `Como montar: a pergunta na arte e o adesivo de enquete com "${q.opcoes[0]}" e "${q.opcoes[1]}".`
+    if (q.formato === 'stories_quiz') return `Como montar: ${q.conteudo} A pergunta na arte e o adesivo de quiz.`
+    if (q.formato === 'stories_perguntas') return `Como montar: ${q.conteudo} A pergunta na arte e a caixa de perguntas.`
+    if (q.formato === 'stories') return `Como montar: ${q.conteudo}`
+    return `Como montar: ${q.conteudo} A pergunta na arte e o adesivo de enquete com "${q.opcoes[0]}" e "${q.opcoes[1]}".`
   }
 
   // ---- Um conteúdo por dia de post (a pauta), adaptado para cada rede ----
@@ -394,8 +403,9 @@ export function gerarMes(p: Pacote): PostGerado[] {
     const q = doStory ? enqueteDaIdeia(doStory, partes) : { ...enqueteDoDia(partes, ocasiao), conteudo: '' }
     out.push({ ...comum, rede: 'instagram', tipo: 'stories', formato: 'arte', titulo: limitar(q.pergunta),
       legenda: paragrafos(q.pergunta, partes.preco, `Enquete: ${q.opcoes[0]} / ${q.opcoes[1]}`),
-      hashtags: [], roteiro: `Como montar: ${q.conteudo ? `${q.conteudo} A` : 'a'} pergunta na arte e o adesivo de enquete com "${q.opcoes[0]}" e "${q.opcoes[1]}".`,
-      ...(doStory ? { ideia_id: doStory.id } : {}) })
+      hashtags: [], roteiro: roteiroDoStory(q),
+      // story com ideia de Stories: o assunto é a ideia, não o item do dia
+      ...(doStory ? { ideia_id: doStory.id, produto_id: null } : {}) })
 
     out.push({ ...comum, rede: 'whatsapp', tipo: 'status', formato: 'texto', titulo: partes.titulo,
       legenda: paragrafos(partes.gancho, partes.preco, CONVITE_STATUS), hashtags: [], roteiro: null })
@@ -412,7 +422,8 @@ export function gerarMes(p: Pacote): PostGerado[] {
         legenda: paragrafos(partes.gancho, partes.preco, conv), hashtags: tagsIG(partes.pilar),
         roteiro: (item
           ? [`1. Abertura (texto na tela): ${partes.gancho}`, `2. Fotos de ${item.pr.nome}: ${item.it.demo}`, `3. Fechamento: ${conv}`]
-          : [`1. Abertura: ${partes.gancho}`, `2. Conteúdo: ${partes.meio}`, `3. Fechamento: ${conv}`]).join('\n') })
+          // dia de ideia: as cenas vêm do conteúdo da ideia
+          : [`1. Abertura: ${partes.gancho}`, `2. Conteúdo: ${partes.ideia_id && partes.conteudo ? partes.conteudo : partes.meio}`, `3. Fechamento: ${conv}`]).join('\n') })
     }
   })
 

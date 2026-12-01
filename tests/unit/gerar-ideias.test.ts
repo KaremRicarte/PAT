@@ -133,6 +133,49 @@ describe('gerarMes com ideias', () => {
     for (const p of feedIG(posts)) expect(p.ideia_id === undefined || !ids.has(p.ideia_id)).toBe(true)
   })
 
+  it('dia de ideia: o vídeo para gravar do TikTok usa o conteúdo da ideia como roteiro', () => {
+    const cenas = (k: number) => `Cena 1: texto na tela "Lugar ${k}". Cenas seguintes, uma por lugar, com imagem e o nome escrito.`
+    const ideias = Array.from({ length: 12 }, (_, k) => ideia({ formato: 'reels', conteudo: cenas(k) }))
+    const posts = gerarMes(pacote({ ideias }))
+    const videos = posts.filter((p) => p.rede === 'tiktok' && p.ideia_id)
+    expect(videos.length).toBeGreaterThan(0)
+    for (const v of videos) {
+      const i = ideias.find((x) => x.id === v.ideia_id)!
+      expect(v.formato).toBe('gravar')
+      expect(v.roteiro).toContain(i.conteudo)
+      expect(v.roteiro).not.toContain(i.conexao)
+    }
+    // dia sem ideia: o vídeo para gravar segue com o meio do tema, como antes
+    const semIdeia = gerarMes(pacote()).filter((p) => p.rede === 'tiktok' && p.formato === 'gravar')
+    expect(semIdeia.length).toBeGreaterThan(0)
+    for (const v of semIdeia) expect(v.roteiro).toMatch(/^1\. Abertura: .*\n2\. Conteúdo: .*\n3\. Fechamento: /)
+  })
+
+  it('story com ideia de Stories não leva o item do dia (produto_id null)', () => {
+    const stories = Array.from({ length: 4 }, () => ideia({ formato: 'stories_enquete', enquete: ['Sim', 'Não'] }))
+    const posts = gerarMes(pacote({ ideias: stories }))
+    const comIdeia = posts.filter((p) => p.tipo === 'stories' && p.ideia_id)
+    expect(comIdeia.length).toBeGreaterThan(0)
+    for (const p of comIdeia) {
+      expect(p.produto_id).toBeNull()
+      // os outros posts do dia continuam com o item
+      expect(posts.find((x) => x.data === p.data && x.rede === 'instagram' && x.tipo === 'feed')!.produto_id).not.toBeNull()
+    }
+    // story sem ideia num dia de demonstração continua com o item
+    expect(gerarMes(pacote()).filter((p) => p.tipo === 'stories' && p.pilar === 'demo').some((p) => p.produto_id)).toBe(true)
+  })
+
+  it('story com ideia: a instrução da figurinha segue o formato da ideia', () => {
+    const roteiro = (formato: Ideia['formato']) => {
+      const i = ideia({ formato, enquete: ['Sim', 'Não'], conteudo: 'Arte com a foto.' })
+      return gerarMes(pacote({ ideias: [i] })).find((p) => p.ideia_id === i.id)!.roteiro
+    }
+    expect(roteiro('stories_enquete')).toBe('Como montar: Arte com a foto. A pergunta na arte e o adesivo de enquete com "Sim" e "Não".')
+    expect(roteiro('stories_quiz')).toBe('Como montar: Arte com a foto. A pergunta na arte e o adesivo de quiz.')
+    expect(roteiro('stories_perguntas')).toBe('Como montar: Arte com a foto. A pergunta na arte e a caixa de perguntas.')
+    expect(roteiro('stories')).toBe('Como montar: Arte com a foto.')
+  })
+
   it('só 1 ideia de feed: os outros dias de tema usam os temas do ramo', () => {
     const i = ideia()
     const aprox = feedIG(gerarMes(pacote({ ideias: [i] }))).filter((p) => p.pilar === 'aprox')

@@ -216,6 +216,13 @@ describe('catálogo de ideias do Turismo', () => {
     }
   })
 
+  it('ideias de Stories não pedem "story de abertura" (a figurinha do roteiro sai pelo formato da ideia)', () => {
+    for (const l of linhas) {
+      if (!String(l.formato).startsWith('stories')) continue
+      expect(String(l.conteudo), String(l.id)).not.toMatch(/story de abertura/i)
+    }
+  })
+
   it('nenhum texto tem Malibu, preço, promoção ou undefined', () => {
     for (const l of linhas) {
       const textos = JSON.stringify(l)
