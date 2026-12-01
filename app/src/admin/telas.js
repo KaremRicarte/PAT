@@ -1,7 +1,8 @@
 import { t } from '../textos.js'
 import { el, logo, campo, mostrar, aoEnviar, botaoSair } from '../comum.js'
-import { listarClientes, criarCliente, redefinirSenha, definirSituacao, definirRamo, definirRedes, definirFrequencia, definirTeste, definirCota, carregarConfigIA, carregarUsoDoMes, salvarNegocioDoAdmin } from './dados.js'
-import { resumoDoUso, textoDoUso, fatorBrl, situacaoDaCota } from './uso.js'
+import { listarClientes, criarCliente, redefinirSenha, definirSituacao, definirRamo, definirRedes, definirFrequencia, definirTeste, definirCota, carregarConfigIA, carregarUsoDoMes, salvarNegocioDoAdmin, iaParada, recolocarNaFila, gastoAnthropicDesde, salvarConfigIA, informarSaldo } from './dados.js'
+import { resumoDoUso, textoDoUso, fatorBrl, situacaoDaCota, virgula } from './uso.js'
+import { resumoDoCredito, gastosDoMes, diasDoMes, dataHora } from './credito.js'
 import { validarNegocio } from './negocio.js'
 import { reduzirFoto, LOGO_MAX } from '../cliente/negocio.js'
 import { FREQUENCIAS } from '../../../supabase/functions/_shared/modelos/tipos.ts'
@@ -32,6 +33,9 @@ function quadroSenha(senha) {
 export async function telaPainel(supabase) {
   const aviso = el('div', { class: 'aviso' })
   const lista = el('div', { class: 'lista' })
+  const faixa = el('div')
+  const credito = el('div')
+  const configuracoes = el('div')
   const formulario = formNovo(aviso, recarregar)
   formulario.hidden = true
 
@@ -46,7 +50,7 @@ export async function telaPainel(supabase) {
   mostrar(
     el('header', { class: 'topo' }, logo(), botaoSair(supabase)),
     el('div', { class: 'titulo' }, el('h1', { texto: t('admin.titulo') }), botaoNovo),
-    formulario, aviso, lista, areaBanco(),
+    faixa, formulario, aviso, credito, lista, configuracoes, areaBanco(),
   )
 
   async function recarregar() {
@@ -59,14 +63,116 @@ export async function telaPainel(supabase) {
     }
     if (!clientes.length) return lista.replaceChildren(el('p', { class: 'muted', texto: t('admin.vazio') }))
     // o uso da IA é extra: se não carregar, a lista aparece com "—"
-    let uso = null, config = null
+    let uso = null, config = null, linhas = null
     try { config = await carregarConfigIA() } catch (e) { console.error(e) }
-    try { uso = resumoDoUso(await carregarUsoDoMes(), clientes, fatorBrl(config?.cotacao ?? null, config?.acrescimo ?? 0)) } catch (e) { console.error(e) }
+    try {
+      linhas = await carregarUsoDoMes()
+      uso = resumoDoUso(linhas, clientes, fatorBrl(config?.cotacao ?? null, config?.acrescimo ?? 0))
+    } catch (e) { console.error(e) }
+    montarBlocosDeIA({ faixa, credito, configuracoes, clientes, uso, config, linhas, aviso, recarregar })
     lista.replaceChildren(
       uso ? el('p', { class: 'muted', texto: t('admin.uso.totais', { reais: textoDoUso(uso.reais), testes: textoDoUso(uso.testes) }) }) : null,
       tabela(clientes, aviso, recarregar, uso, config))
   }
   await recarregar()
+}
+
+// Faixa "IA parada", quadro "Crédito da IA" e "Configurações da IA". Cada bloco some se o que ele precisa não carregar.
+async function montarBlocosDeIA({ faixa, credito, configuracoes, clientes, uso, config, linhas, aviso, recarregar }) {
+  faixa.replaceChildren(); credito.replaceChildren(); configuracoes.replaceChildren()
+  if (config) configuracoes.replaceChildren(blocoConfig(config, aviso, recarregar))
+  const [parada, quadro] = await Promise.all([
+    iaParada().catch((e) => { console.error(e); return null }),
+    uso && linhas && config ? quadroDeCredito({ clientes, uso, config, linhas, aviso, recarregar }).catch((e) => { console.error(e); return null }) : null,
+  ])
+  if (parada) faixa.replaceChildren(faixaIaParada(parada))
+  if (quadro) credito.replaceChildren(quadro)
+}
+
+function faixaIaParada(p) {
+  const msg = el('span', { texto: `${t('admin.parada', { quando: dataHora(p.desde), n: p.posts })} ${t(p.credito ? 'admin.parada.credito' : 'admin.parada.chave')}` })
+  const botao = el('button', { type: 'button', texto: t('admin.parada.recolocar') })
+  const faixa = el('div', { class: 'faixa-ia', role: 'alert' }, msg, botao)
+  botao.addEventListener('click', async () => {
+    if (!confirm(t('admin.parada.confirma'))) return
+    botao.disabled = true
+    try {
+      const n = await recolocarNaFila()
+      faixa.replaceChildren(el('span', { texto: t('admin.parada.feito', { n }) }))
+    } catch (e) {
+      console.error(e)
+      botao.disabled = false
+      msg.textContent = t('erro.geral')
+    }
+  })
+  return faixa
+}
+
+async function quadroDeCredito({ clientes, uso, config, linhas, aviso, recarregar }) {
+  const fator = fatorBrl(config.cotacao, config.acrescimo)
+  const gastos = gastosDoMes(linhas, clientes)
+  const gastoDesdeSaldoUsd = config.saldoUsd != null && config.saldoEm ? await gastoAnthropicDesde(config.saldoEm) : 0
+  const r = resumoDoCredito({
+    clientes, porCliente: uso.porCliente, gastoMesUsd: gastos.total, gastoTestesEBancoUsd: gastos.testesEBanco,
+    fator, saldoUsd: config.saldoUsd, gastoDesdeSaldoUsd, ...diasDoMes(),
+  })
+  const usd = (n) => `US$ ${virgula(n)}`
+  const linha = (rotulo, valor) => el('div', { class: 'linha-credito' }, el('span', { class: 'muted', texto: rotulo }), el('strong', { texto: valor }))
+  const saldoTexto = r.saldoEstimadoUsd == null ? '—' : `${usd(r.saldoEstimadoUsd)} (${t('admin.credito.saldo.em', { quando: dataHora(config.saldoEm) })})`
+  const situacao = r.faltaUsd == null
+    ? el('p', { class: 'muted', texto: t('admin.credito.sem') })
+    : el('p', { class: 'situacao-credito ' + (r.faltaUsd > 0 ? 'falta' : 'ok'), texto: r.faltaUsd > 0 ? t('admin.credito.falta', { valor: virgula(r.faltaUsd) }) : t('admin.credito.cobre') })
+
+  const campo = el('input', { type: 'number', step: '0.01', min: '0', 'aria-label': t('admin.credito.saldo.campo'), placeholder: t('admin.credito.saldo.campo') })
+  const salvar = el('button', { type: 'submit', texto: t('admin.credito.salvar') })
+  const form = el('form', { class: 'saldo-form' }, campo, salvar)
+  form.hidden = true
+  const abrir = el('button', { type: 'button', class: 'secundario', texto: t('admin.credito.informar') })
+  abrir.addEventListener('click', () => { form.hidden = !form.hidden; if (!form.hidden) campo.focus() })
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault()
+    const valor = Number(campo.value)
+    if (campo.value === '' || !(valor >= 0)) return
+    salvar.disabled = true
+    const res = await informarSaldo(valor)
+    salvar.disabled = false
+    if (res.erro) return aviso.replaceChildren(el('p', { class: 'erro', role: 'alert', texto: res.erro }))
+    aviso.replaceChildren()
+    await recarregar()
+  })
+
+  return el('section', { class: 'quadro-credito' },
+    el('h2', { texto: t('admin.credito.titulo') }),
+    linha(t('admin.credito.cotas'), `R$ ${virgula(r.cotasBrl)} · ${usd(r.cotasUsd)}`),
+    linha(t('admin.credito.gasto'), usd(r.gastoMesUsd)),
+    linha(t('admin.credito.podem'), usd(r.aindaPodemUsd)),
+    linha(t('admin.credito.saldo'), saldoTexto),
+    linha(t('admin.credito.reserva'), usd(r.reservaUsd)),
+    situacao, abrir, form)
+}
+
+function blocoConfig(config, aviso, recarregar) {
+  const acrescimo = el('input', { type: 'number', step: '0.1', min: '0', value: String(config.acrescimo) })
+  const cotaPadrao = el('input', { type: 'number', step: '0.01', min: '0', value: String(config.cotaPadrao) })
+  const salvar = el('button', { type: 'submit', texto: t('admin.config.salvar') })
+  const rotulo = (texto, input) => el('label', { class: 'cota-campo' }, el('span', { class: 'muted', texto }), input)
+  const form = el('form', { class: 'config-ia' }, rotulo(t('admin.config.acrescimo'), acrescimo), rotulo(t('admin.config.cota'), cotaPadrao), salvar)
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault()
+    const a = Number(acrescimo.value), c = Number(cotaPadrao.value)
+    if (acrescimo.value === '' || cotaPadrao.value === '' || !(a >= 0) || !(c >= 0)) return
+    salvar.disabled = true
+    const r = await salvarConfigIA({ acrescimo: a, cotaPadrao: c })
+    salvar.disabled = false
+    if (r.erro) return aviso.replaceChildren(el('p', { class: 'erro', role: 'alert', texto: r.erro }))
+    aviso.replaceChildren(el('p', { class: 'muted', texto: t('admin.config.salvo') }))
+    await recarregar()
+  })
+  const [, mes, dia] = (config.cotacaoDia ?? '').split('-')
+  const cotacao = config.cotacao == null
+    ? t('admin.config.semcotacao')
+    : t('admin.config.cotacao', { valor: virgula(config.cotacao), dia: `${dia}/${mes}` })
+  return el('section', { class: 'quadro-credito' }, el('h2', { texto: t('admin.config.titulo') }), form, el('p', { class: 'muted', texto: cotacao }))
 }
 
 // <select> de ramo; a lista vem do registro de ramos.

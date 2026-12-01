@@ -24,7 +24,8 @@ export function resumoDoUso(linhas, clientes, fator = fatorBrl(null, 0)) {
   return { porCliente, reais, testes }
 }
 
-const virgula = (n) => n.toFixed(2).replace('.', ',')
+// 5.5 -> "5,50"
+export const virgula = (n) => n.toFixed(2).replace('.', ',')
 
 // "US$ 1,84 · R$ 10,72"
 export const textoDoUso = ({ usd, brl }) => `US$ ${virgula(usd)} · R$ ${virgula(brl)}`

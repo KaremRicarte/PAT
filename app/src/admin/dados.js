@@ -119,6 +119,42 @@ export async function carregarUsoDoMes(agora = new Date()) {
   }
 }
 
+// Salva o acréscimo do cartão (%) e a cota padrão (R$) para cliente novo.
+export async function salvarConfigIA({ acrescimo, cotaPadrao }) {
+  const { data, error } = await supabase.from('config_ia')
+    .update({ acrescimo_cartao_pct: acrescimo, cota_padrao_brl: cotaPadrao }).eq('id', 1).select('id')
+  return error || !data?.length ? { erro: t('erro.geral') } : {}
+}
+
+// Saldo da Anthropic em US$, com a data e a hora de agora.
+export async function informarSaldo(usd) {
+  const { data, error } = await supabase.from('config_ia')
+    .update({ saldo_informado_usd: usd, saldo_informado_em: new Date().toISOString() }).eq('id', 1).select('id')
+  return error || !data?.length ? { erro: t('erro.geral') } : {}
+}
+
+// Faixa "IA parada": { desde, credito, posts } ou null quando a IA está bem.
+export async function iaParada() {
+  const { data, error } = await supabase.rpc('ia_parada')
+  if (error) throw error
+  const l = data?.[0]
+  return l ? { desde: l.desde, credito: Boolean(l.credito), posts: Number(l.posts) } : null
+}
+
+// Põe de volta na fila os posts que desistiram da IA; devolve quantos foram.
+export async function recolocarNaFila() {
+  const { data, error } = await supabase.rpc('recolocar_na_fila')
+  if (error) throw error
+  return Number(data) || 0
+}
+
+// Gasto da Anthropic (sem imagens geradas) em US$ desde um instante; o numeric chega como texto.
+export async function gastoAnthropicDesde(desde) {
+  const { data, error } = await supabase.rpc('gasto_anthropic_desde', { p_desde: desde })
+  if (error) throw error
+  return Number(data) || 0
+}
+
 export async function definirRedes(id, redes) {
   const { error } = await supabase.from('clientes').update({ redes }).eq('id', id)
   return error ? { erro: t('erro.geral') } : {}

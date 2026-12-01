@@ -427,3 +427,16 @@ dialog.janela-cota .cota-bom { font-weight: 700; margin: 0 0 12px; }
 dialog.janela-cota button { background: var(--escuro); color: var(--escuro-ink); }
 dialog.janela-cota .link-cota { display: block; margin-top: 14px; text-align: center; color: var(--ink); font-weight: 600; }
 .selo-cota { display: inline-block; background: var(--menta); color: var(--ink); font-size: 13px; font-weight: 700; border-radius: 999px; padding: 2px 12px; margin: 8px 0 0; }
+
+/* Painel: faixa "IA parada", quadro de crédito e configurações da IA */
+.faixa-ia { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: var(--bad-soft); color: var(--bad); font-weight: 700; border-radius: 12px; padding: 12px 16px; margin: 0 0 16px; }
+.faixa-ia button { background: var(--escuro); color: var(--escuro-ink); }
+.quadro-credito { background: var(--sunk); border-radius: 12px; padding: 16px; margin: 16px 0; }
+.quadro-credito h2 { margin: 0 0 8px; }
+.linha-credito { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 4px 0; }
+.situacao-credito { font-weight: 700; border-radius: 999px; display: inline-block; padding: 2px 12px; margin: 8px 0; }
+.situacao-credito.ok { background: var(--pri); color: var(--pri-ink); }
+.situacao-credito.falta { background: #FFE9A8; color: #5C4300; }
+.saldo-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.saldo-form[hidden] { display: none; }
+.config-ia { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
