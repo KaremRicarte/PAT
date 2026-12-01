@@ -1,4 +1,4 @@
-import { dataPorExtenso, escreverPost, falhaDaConta, manterQuadro, motivoDoErroHttp, type ChamarIA, type EntradaPost } from '../../supabase/functions/_shared/ia/escrever.ts'
+import { dataPorExtenso, escreverPost, falhaDaConta, manterQuadro, manterQuadroNaLegenda, motivoDoErroHttp, type ChamarIA, type EntradaPost } from '../../supabase/functions/_shared/ia/escrever.ts'
 import { INSTRUCOES_POST } from '../../supabase/functions/_shared/ia/instrucoes.ts'
 import { custoUsd } from '../../supabase/functions/_shared/ia/custo.ts'
 
@@ -328,5 +328,23 @@ describe('manterQuadro (post de ideia com quadro)', () => {
   })
   test('título de antes sem quadro: fica o título da IA', () => {
     expect(manterQuadro('7 erros', 'Outro título')).toBe('Outro título')
+  })
+})
+
+describe('manterQuadroNaLegenda (quadro que não coube no título, na 1ª linha da legenda)', () => {
+  const antes = 'Na Mala com Agência Sol Nascente\nGancho do post.\n\nMeio do post.\n\nConvite.'
+  test('a IA tirou a linha do quadro: volta para a 1ª linha', () => {
+    expect(manterQuadroNaLegenda(antes, 'Outro gancho.\n\nOutro meio.')).toBe('Na Mala com Agência Sol Nascente\nOutro gancho.\n\nOutro meio.')
+  })
+  test('quadro com "?" no nome também volta', () => {
+    expect(manterQuadroNaLegenda('Quanto Custa Viajar?\nGancho.\n\nMeio.', 'Novo.')).toBe('Quanto Custa Viajar?\nNovo.')
+  })
+  test('a IA manteve a linha: fica igual', () => {
+    const daIA = 'Na Mala com Agência Sol Nascente\nOutro gancho.'
+    expect(manterQuadroNaLegenda(antes, daIA)).toBe(daIA)
+  })
+  test('legenda de antes sem a linha do quadro (só parágrafos): fica a da IA', () => {
+    expect(manterQuadroNaLegenda('Gancho.\n\nMeio.\n\nConvite.', 'Novo.')).toBe('Novo.')
+    expect(manterQuadroNaLegenda('Uma linha só', 'Novo.')).toBe('Novo.')
   })
 })

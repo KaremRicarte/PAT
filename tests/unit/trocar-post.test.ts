@@ -426,6 +426,15 @@ test('mês sem ideias: nem lê os outros posts do mês', async () => {
   expect(deps.postsDoMes).not.toHaveBeenCalled()
 })
 
+test('"Gerar outro" com a IA: o quadro que não coube no título volta para a 1ª linha da legenda', async () => {
+  const nome = 'Agência de Viagens e Turismo Sol Nascente do Litoral Norte SP'.slice(0, 60)
+  const { deps } = comIA(() => ok({ ...TEXTO_IA, hashtags: ['#viagem'] }), comIdeias({ negocio: async () => ({ ...SOL, nome }) }))
+  expect((await trocarPostDoCliente({ post_id: ID }, deps)).status).toBe(200)
+  const campos = gravado(deps)
+  expect(campos.origem).toBe('ia')
+  expect(campos.legenda.startsWith(`Na Mala com ${nome}\n${TEXTO_IA.gancho}`)).toBe(true)
+})
+
 test('ideias do mês que não são lidas (linha inválida) ficam de fora sem erro', async () => {
   const deps = falsos({ ideiasDoMes: async () => [{ id: 'x' }, null] })
   expect((await trocarPostDoCliente({ post_id: ID }, deps)).status).toBe(200)

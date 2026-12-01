@@ -94,6 +94,13 @@ test('post de ideia com quadro: o título reescrito mantém o quadro na frente',
   expect(r.corpo).toMatchObject({ post: { titulo: `Bastidores do Studio Lia · ${TEXTO_IA.titulo}` } })
 })
 
+test('post de ideia com o quadro na 1ª linha da legenda: a legenda reescrita volta a abrir com ele', async () => {
+  const { deps, gravar } = montar({}, { post: async () => ({ ...POST, legenda: 'Bastidores do Studio Lia\nTexto antigo.', ideia_id: 'i1' }) })
+  await reescreverPostDoCliente({ post_id: ID }, deps)
+  const [, campos] = gravar.mock.calls[0] as unknown as [PostParaReescrever, Record<string, string>]
+  expect(campos.legenda.startsWith(`Bastidores do Studio Lia\n${TEXTO_IA.gancho}`)).toBe(true)
+})
+
 test('foto enviada para o post (mesmo caminho a cada envio): a descrição guardada não vale, vai só a imagem', async () => {
   const { deps, pedidos } = montar()
   expect((await reescreverPostDoCliente({ post_id: ID }, deps)).status).toBe(200)

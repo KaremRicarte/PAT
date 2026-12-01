@@ -283,6 +283,16 @@ describe('post de ideia com quadro', () => {
     expect(await melhorarUmPost(m.deps, post({ titulo: 'Bastidores do Studio Lia · Por que fazer escova?', ideia_id: 'i1' }))).toBe('pronto')
     expect(m.gravados[0].campos.titulo).toBe(`Bastidores do Studio Lia · ${TEXTO_IA.titulo}`)
   })
+  test('quadro na 1ª linha da legenda: a legenda da IA volta a abrir com ele', async () => {
+    const m = montar({ info })
+    await melhorarUmPost(m.deps, post({ legenda: 'Bastidores do Studio Lia\nGancho.\n\nMeio.', ideia_id: 'i1' }))
+    expect(m.gravados[0].campos.legenda.startsWith(`Bastidores do Studio Lia\n${TEXTO_IA.gancho}`)).toBe(true)
+  })
+  test('post sem ideia: a legenda da IA fica como veio', async () => {
+    const m = montar({ info })
+    await melhorarUmPost(m.deps, post({ legenda: 'Bastidores do Studio Lia\nGancho.\n\nMeio.' }))
+    expect(m.gravados[0].campos.legenda.startsWith(TEXTO_IA.gancho)).toBe(true)
+  })
   test('post sem ideia: o título da IA fica como veio, mesmo com " · " no título de antes', async () => {
     const m = montar({ info })
     await melhorarUmPost(m.deps, post({ titulo: 'Bastidores · Por que fazer escova?' }))

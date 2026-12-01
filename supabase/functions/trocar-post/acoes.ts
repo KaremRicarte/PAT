@@ -12,7 +12,7 @@ import { fotoDoLugar, type FotosInfo } from '../_shared/ia/imagens.ts'
 import { escreverNaHora, type DepsNaHora, type InfoFoto } from '../_shared/ia/naHora.ts'
 import { textosDoItem } from '../_shared/modelos/pacote.ts'
 import { lerIdeia, type Ideia } from '../_shared/modelos/ideias.ts'
-import { manterQuadro } from '../_shared/ia/escrever.ts'
+import { manterQuadro, manterQuadroNaLegenda } from '../_shared/ia/escrever.ts'
 
 export type PostDoMes = {
   id: string, mes_id: string, data: string, rede: string, tipo: string, formato: string, horario: string,
@@ -110,8 +110,9 @@ export async function trocarPostDoCliente(entrada: unknown, deps: DepsTroca): Pr
   const campos: CamposTroca = daIA
     ? {
       ...modelo, ...daIA.campos, foto_path: daIA.fotoPath, origem: 'ia', ia_estado: 'pronto',
-      // post de ideia com quadro: o título da IA mantém o quadro na frente
+      // post de ideia com quadro: o título da IA mantém o quadro na frente (ou, se não coube, na 1ª linha da legenda)
       titulo: novo.ideia_id ? manterQuadro(novo.titulo, daIA.campos.titulo) : daIA.campos.titulo,
+      legenda: novo.ideia_id ? manterQuadroNaLegenda(novo.legenda, daIA.campos.legenda) : daIA.campos.legenda,
     }
     : modelo
   await deps.gravar(post.id, campos)

@@ -6,7 +6,7 @@ import type { Resposta } from '../admin-clientes/acoes.ts'
 import type { Estrategia, Pilar, Rede, Tom } from '../_shared/modelos/tipos.ts'
 import type { Ocasiao, PostGerado } from '../_shared/modelos/gerar.ts'
 import { ramoValido } from '../_shared/modelos/ramos/index.ts'
-import { manterQuadro, type CamposDaIA } from '../_shared/ia/escrever.ts'
+import { manterQuadro, manterQuadroNaLegenda, type CamposDaIA } from '../_shared/ia/escrever.ts'
 import { daPastaDoCliente, fotoEnviadaParaOPost, fotosDoProduto } from '../_shared/ia/entrada.ts'
 import { fotoDoLugar, type FotosInfo } from '../_shared/ia/imagens.ts'
 import { escreverNaHora, type DepsNaHora, type InfoFoto } from '../_shared/ia/naHora.ts'
@@ -85,7 +85,10 @@ export async function reescreverPostDoCliente(entrada: unknown, deps: DepsReescr
       foto,
     })
     if (!escrito) return SEM_MUDANCA
-    const campos: CamposDaIA = post.ideia_id ? { ...escrito.campos, titulo: manterQuadro(post.titulo, escrito.campos.titulo) } : escrito.campos
+    // post de ideia: o quadro fica no título ou, se não coube nele, na 1ª linha da legenda
+    const campos: CamposDaIA = post.ideia_id
+      ? { ...escrito.campos, titulo: manterQuadro(post.titulo, escrito.campos.titulo), legenda: manterQuadroNaLegenda(post.legenda, escrito.campos.legenda) }
+      : escrito.campos
     if (!(await deps.gravar(post, campos))) return SEM_MUDANCA
     return { status: 200, corpo: { post: { id: post.id, ...campos, origem: 'ia', ia_estado: 'pronto' } } }
   } catch (e) {

@@ -65,6 +65,17 @@ export function manterQuadro(tituloAntes: string, tituloIA: string): string {
   return junto.length <= 90 ? junto : tituloIA
 }
 
+// Post de uma ideia com quadro que não coube no título: o quadro abre a legenda numa linha própria (seguida de uma
+// quebra só, não de linha em branco: os parágrafos da legenda são separados por linha em branco). Se a legenda que
+// a IA escreveu perdeu essa linha, ela volta para o começo. Quem chama só usa em post com ideia_id.
+export function manterQuadroNaLegenda(legendaAntes: string, legendaIA: string): string {
+  const m = /^([^\n]+)\n(?!\n)/.exec(legendaAntes)
+  const quadro = m?.[1].trim()
+  if (!quadro || quadro.length > 100) return legendaIA
+  if (legendaIA.split('\n')[0].trim() === quadro) return legendaIA
+  return `${quadro}\n${legendaIA}`
+}
+
 // O que a IA devolve (resposta estruturada). A legenda é montada aqui, para o preço e a assinatura saírem exatos.
 export const ESQUEMA_POST = {
   type: 'object',

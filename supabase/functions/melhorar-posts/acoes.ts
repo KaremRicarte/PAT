@@ -4,7 +4,7 @@
 import type { Estrategia, Pilar, Rede, Tom } from '../_shared/modelos/tipos.ts'
 import type { Ocasiao, PostGerado } from '../_shared/modelos/gerar.ts'
 import { RAMOS, ramoValido } from '../_shared/modelos/ramos/index.ts'
-import { escreverPost, manterQuadro, type CamposDaIA, type ChamarIA, type ConteudoIA } from '../_shared/ia/escrever.ts'
+import { escreverPost, manterQuadro, manterQuadroNaLegenda, type CamposDaIA, type ChamarIA, type ConteudoIA } from '../_shared/ia/escrever.ts'
 import { caminhoSeguro, fotoIlustrativa, fotosDoProduto, montarEntradaPost, SEM_DESCRICAO } from '../_shared/ia/entrada.ts'
 import { criarPalavras } from '../_shared/ia/palavras.ts'
 import { descreverFoto } from '../_shared/ia/descrever.ts'
@@ -315,8 +315,10 @@ async function melhorarComPrazo(
   if (!escrito) return desistir()
 
   // post de ideia com quadro ("Na Mala com Sol · …"): o título da IA mantém o quadro na frente
+  // e o quadro que não coube no título continua abrindo a legenda
   const titulo = post.ideia_id ? manterQuadro(post.titulo, escrito.post.titulo) : escrito.post.titulo
-  const pegou = await deps.gravar(post, { ...escrito.post, titulo, foto_path: fotoPath, origem: 'ia', ia_estado: 'pronto' })
+  const legenda = post.ideia_id ? manterQuadroNaLegenda(post.legenda, escrito.post.legenda) : escrito.post.legenda
+  const pegou = await deps.gravar(post, { ...escrito.post, titulo, legenda, foto_path: fotoPath, origem: 'ia', ia_estado: 'pronto' })
   if (pegou) {
     // a foto do item entrou no post: fica marcada como usada agora, para o revezamento dos próximos posts
     if (fotoDoItem && fotoPath === fotoDoItem) {
