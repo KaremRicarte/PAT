@@ -81,10 +81,10 @@ export async function definirTeste(id, teste) {
   return error ? { erro: t('erro.geral') } : {}
 }
 
-// Cota de IA do cliente em R$ por mês (cria a linha se ainda não existe).
+// Cota de IA do cliente em R$ por mês (a linha existe para todo cliente; 0 linhas alteradas é erro).
 export async function definirCota(id, cota) {
-  const { error } = await supabase.from('cotas_ia').upsert({ cliente_id: id, cota_brl: cota })
-  return error ? { erro: t('erro.geral') } : {}
+  const { data, error } = await supabase.from('cotas_ia').update({ cota_brl: cota }).eq('cliente_id', id).select('cliente_id')
+  return error || !data?.length ? { erro: t('erro.geral') } : {}
 }
 
 // Config da IA (acréscimo do cartão, cota padrão, saldo) e a cotação mais recente do dólar.
