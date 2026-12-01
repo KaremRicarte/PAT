@@ -66,6 +66,19 @@ test('story do dia é uma enquete sobre o assunto do dia', () => {
   expect(demo.titulo).toMatch(/Gramado/)
 })
 
+test('pergunta do story nunca cola "faz sentido" no título (nem "título?: ...")', () => {
+  for (const ramo of Object.keys(RAMOS)) {
+    for (const estrategia of ESTRATEGIAS) {
+      const posts = gerarMes(ramo === 'turismo' ? turismo({ estrategia }) : base({ ramo, estrategia }))
+      for (const st of posts.filter((p) => p.tipo === 'stories')) {
+        expect(st.titulo).not.toMatch(/\?:/)
+        expect(st.titulo).not.toMatch(/.: faz sentido para você\?$/)
+        expect(st.titulo.trim().endsWith('?')).toBe(true)
+      }
+    }
+  }
+})
+
 test('posts em ordem de data, com ordem sequencial a partir de 0', () => {
   const posts = gerarMes(base())
   expect(posts.map((p) => p.ordem)).toEqual(posts.map((_, i) => i))

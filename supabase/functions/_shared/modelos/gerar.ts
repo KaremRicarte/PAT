@@ -211,10 +211,14 @@ export function gerarMes(p: Pacote): PostGerado[] {
     produto_id: pr.id, descricao: pr.descricao, conviteProprio: null, ...preco,
     enquete: { pergunta: `Você já conhece ${nomeItem(it)}?`, opcoes: ['Já conheço', 'Quero conhecer'] },
   })
-  // a enquete de um tema de aproximação: a do próprio tema (se tiver 2 opções) ou "faz sentido?"
+  // a enquete de um tema de aproximação: a do próprio tema (se tiver 2 opções) ou "faz sentido?".
+  // A pergunta é a abertura do tema, ou o título (se já for pergunta), ou uma pergunta própria:
+  // colar "faz sentido" no título saía estranho ("Conheça ...: faz sentido para você?", "Título?: ...").
   const enqueteDoTema = (a: Aprox, it: Item): Enquete => {
     const abre = campo(a, 0, it), titulo = limitar(trocar(a.t, it), 70)
-    const pergunta = abre.trim().endsWith('?') ? abre : `${titulo}: faz sentido para você?`
+    const pergunta = abre.trim().endsWith('?') ? abre
+      : titulo.trim().endsWith('?') ? titulo
+      : 'Esse assunto faz sentido para você?'
     return a.poll && a.poll.length >= 2 ? { pergunta, opcoes: [a.poll[0], a.poll[1]] } : { pergunta, opcoes: ['Faz sentido', 'Quero saber mais'] }
   }
   const montar = (pilar: Pilar): Partes => {

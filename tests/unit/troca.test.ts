@@ -83,7 +83,7 @@ describe.each(Object.entries(PACOTES))('%s', (nome, p) => {
         atual = { ...original, ...novo }
       }
     }
-  })
+  }, 20000) // gera o mês 3× por post: passa dos 5 s com a suíte inteira rodando junto
 })
 
 afterAll(() => console.log('trocas sem texto novo (n=1):', JSON.stringify(SEM_TEXTO_NOVO)))
@@ -115,7 +115,8 @@ test('advocacia: troca nunca tem preço nem promoção', () => {
 // Refeita de propósito nos posts de preço (promoção/vitrine, preco_de/preco_por em todo post).
 const ETAPA2: Record<string, string> = {
   // um conteúdo por dia em todas as redes, segunda a sexta; Facebook em imagem única e convite do Status (2026-11-30)
-  vender: 'e61ba373e0187565', crescer: '6c41466e1b3efaa1', credibilidade: 'c60a04e1d18b2e43', tempo: 'af3e5dc1af50e091',
+  // pergunta do story sem "título: faz sentido para você?" (2026-12-01)
+  vender: 'af042a5f44d7195e', crescer: 'd4eb93ded3cbeb31', credibilidade: '2cb3791a8f61a093', tempo: '0f182404ebc291b3',
 }
 const digital = (posts: PostGerado[]) => createHash('sha256').update(JSON.stringify(posts)).digest('hex').slice(0, 16)
 
