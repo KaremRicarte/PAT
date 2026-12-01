@@ -57,13 +57,27 @@ const PREFERIDAS: Record<Estrategia, string[]> = {
 
 const porId = (a: Ideia, b: Ideia) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
-// Intercala as categorias (uma ideia de cada por vez), na ordem de preferência da estratégia.
-function intercalar(ideias: Ideia[], estrategia: Estrategia): Ideia[] {
-  const ordem = [...PREFERIDAS[estrategia], ...CATEGORIAS.filter(c => !PREFERIDAS[estrategia].includes(c))]
-  const fora = [...new Set(ideias.map(i => i.categoria))].filter(c => !(ordem as string[]).includes(c)).sort()
-  const filas = [...ordem, ...fora].map(c => ideias.filter(i => i.categoria === c).sort(porId)).filter(f => f.length > 0)
+// Uma ideia de cada categoria por vez, na ordem dada.
+function rodizio(ideias: Ideia[], categorias: string[]): Ideia[] {
+  const filas = categorias.map(c => ideias.filter(i => i.categoria === c).sort(porId)).filter(f => f.length > 0)
   const saida: Ideia[] = []
   for (let r = 0; filas.some(f => r < f.length); r++) for (const f of filas) if (r < f.length) saida.push(f[r])
+  return saida
+}
+
+// A categoria da estratégia fica com uma vaga sim, outra não (preferida, outra, preferida, outra...) enquanto tiver
+// ideias; no crescer, Engajamento e Inspiração se alternam nas vagas preferidas. As outras categorias se alternam
+// na ordem de CATEGORIAS (as fora da lista, em ordem alfabética, no fim) e completam o resto.
+function intercalar(ideias: Ideia[], estrategia: Estrategia): Ideia[] {
+  const preferidas = PREFERIDAS[estrategia]
+  const outras = CATEGORIAS.filter(c => !preferidas.includes(c))
+  const fora = [...new Set(ideias.map(i => i.categoria))].filter(c => !(CATEGORIAS as readonly string[]).includes(c)).sort()
+  const p = rodizio(ideias, preferidas), o = rodizio(ideias, [...outras, ...fora])
+  const saida: Ideia[] = []
+  for (let k = 0; k < Math.max(p.length, o.length); k++) {
+    if (k < p.length) saida.push(p[k])
+    if (k < o.length) saida.push(o[k])
+  }
   return saida
 }
 

@@ -52,12 +52,22 @@ describe('escolherIdeias', () => {
     const cat = (id: string) => ideias.find(i => i.id === id)!.categoria
     const pri = (estrategia: 'vender' | 'crescer' | 'credibilidade' | 'tempo') => escolherIdeias({ ...base, estrategia, ideias }).map(cat)
     expect(pri('vender')[0]).toBe('Vendas e ofertas')
-    expect(pri('crescer').slice(0, 2)).toEqual(['Engajamento', 'Inspiração e desejo'])
+    expect([pri('crescer')[0], pri('crescer')[2]]).toEqual(['Engajamento', 'Inspiração e desejo'])
     expect(pri('credibilidade')[0]).toBe('Autoridade e confiança')
     expect(pri('tempo')[0]).toBe('Dicas e informação')
     const v = pri('vender')
-    expect(new Set(v.slice(0, 5)).size).toBe(5)
     expect(v[0]).not.toBe(v[1])
+  })
+  it('a categoria da estratégia fica com uma vaga sim, outra não; as outras se alternam na ordem de CATEGORIAS', () => {
+    const ideias = CATEGORIAS.flatMap(cat => [ideia({ categoria: cat }), ideia({ categoria: cat }), ideia({ categoria: cat })])
+    const cat = (id: string) => ideias.find(i => i.id === id)!.categoria
+    const pri = (estrategia: 'vender' | 'crescer' | 'credibilidade' | 'tempo') => escolherIdeias({ ...base, estrategia, ideias }).map(cat)
+    const [I, D, V, E, A] = CATEGORIAS
+    // vender: V, outra, V, outra, V, outra; depois as outras intercaladas
+    expect(pri('vender')).toEqual([V, I, V, D, V, E, A, I, D, E, A, I, D, E, A])
+    expect(pri('tempo')).toEqual([D, I, D, V, D, E, A, I, V, E, A, I, V, E, A])
+    // crescer: Engajamento e Inspiração se alternam nas vagas preferidas
+    expect(pri('crescer')).toEqual([E, D, I, V, E, A, I, D, E, V, I, A, D, V, A])
   })
   it('corta em 30 e é determinístico', () => {
     const ideias = Array.from({ length: 45 }, () => ideia())
