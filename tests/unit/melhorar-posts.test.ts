@@ -276,6 +276,20 @@ describe('melhorarUmPost', () => {
   })
 })
 
+describe('post de ideia com quadro', () => {
+  const info = { [`${UID}/produtos/a.jpg`]: { descricao: 'Cabelo liso.', serve: true } }
+  test('o título da IA volta a levar o quadro na frente', async () => {
+    const m = montar({ info })
+    expect(await melhorarUmPost(m.deps, post({ titulo: 'Bastidores do Studio Lia · Por que fazer escova?', ideia_id: 'i1' }))).toBe('pronto')
+    expect(m.gravados[0].campos.titulo).toBe(`Bastidores do Studio Lia · ${TEXTO_IA.titulo}`)
+  })
+  test('post sem ideia: o título da IA fica como veio, mesmo com " · " no título de antes', async () => {
+    const m = montar({ info })
+    await melhorarUmPost(m.deps, post({ titulo: 'Bastidores · Por que fazer escova?' }))
+    expect(m.gravados[0].campos.titulo).toBe(TEXTO_IA.titulo)
+  })
+})
+
 describe('prazo da execução (relógio falso)', () => {
   const descrita = { [`${UID}/produtos/a.jpg`]: { descricao: 'Cabelo liso.', serve: true } }
 

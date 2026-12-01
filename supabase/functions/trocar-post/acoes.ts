@@ -11,16 +11,20 @@ import { daPastaDoCliente, fotoEnviadaParaOPost, fotosDoProduto } from '../_shar
 import { fotoDoLugar, type FotosInfo } from '../_shared/ia/imagens.ts'
 import { escreverNaHora, type DepsNaHora, type InfoFoto } from '../_shared/ia/naHora.ts'
 import { textosDoItem } from '../_shared/modelos/pacote.ts'
+import { lerIdeia, type Ideia } from '../_shared/modelos/ideias.ts'
+import { manterQuadro } from '../_shared/ia/escrever.ts'
 
 export type PostDoMes = {
   id: string, mes_id: string, data: string, rede: string, tipo: string, formato: string, horario: string,
   ordem: number, trocas: number, legenda: string, cliente_id: string, ano_mes: string, estrategia: string,
   produto_id: string | null, foto_path: string | null, sem_foto: boolean,
+  // a ideia do banco que o post usa (null/ausente = não vem de ideia)
+  ideia_id?: string | null,
 }
 // Texto de modelo: origem 'modelo' e ia_estado 'pulado' (a fila não reescreve uma troca pedida pelo cliente).
 // Texto da IA: origem 'ia', 'pronto', e a foto da qual a IA escreveu fica no post (null = só texto).
 export type CamposTroca = Pick<PostGerado, 'titulo' | 'legenda' | 'hashtags' | 'roteiro' | 'pilar' | 'produto_id' | 'preco_de' | 'preco_por' | 'ocasiao'> &
-  { estado: 'gerado', foto_path: string | null, sem_foto: false, trocas: number } &
+  { estado: 'gerado', foto_path: string | null, sem_foto: false, trocas: number, ideia_id: string | null } &
   ({ origem: 'modelo', ia_estado: 'pulado' } | { origem: 'ia', ia_estado: 'pronto' })
 
 export type ProdutoTroca = Pacote['produtos'][number] & { fotos?: string[] | null, foto_path?: string | null }
@@ -32,6 +36,8 @@ export type DepsTroca = DepsNaHora & {
   negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string } | null>,
   produtos: () => Promise<ProdutoTroca[]>,
   gravar: (id: string, campos: CamposTroca) => Promise<void>,
+  // linhas de `ideias` cujos ids estão em meses.ideias, na ordem de meses.ideias (ativas ou não)
+  ideiasDoMes: (mesId: string) => Promise<unknown[]>,
 }
 
 export const LIMITE_TROCAS = 10
@@ -57,13 +63,15 @@ export async function trocarPostDoCliente(entrada: unknown, deps: DepsTroca): Pr
     return r(429, `Você já usou as ${LIMITE_TROCAS} trocas deste mês.`)
   }
 
-  const [negocio, produtos] = await Promise.all([deps.negocio(), deps.produtos()])
+  const [negocio, produtos, linhasIdeias] = await Promise.all([deps.negocio(), deps.produtos(), deps.ideiasDoMes(post.mes_id)])
   if (!negocio || !produtos.length) return r(400, 'Complete o cadastro do seu negócio antes.')
+  // as ideias do mês, na ordem em que o mês as usou (o mês regerado bate com o que o cliente viu)
+  const ideias = linhasIdeias.map(lerIdeia).filter((i): i is Ideia => i !== null)
 
   // O pacote usa o mês inteiro; gerarTroca acha o lugar do post mesmo se o mês foi gerado a partir do meio.
   const pacote: Pacote = {
     ramo: cliente.ramo, estrategia: post.estrategia as Estrategia, anoMes: post.ano_mes, inicio: `${post.ano_mes}-01`,
-    negocio, produtos, frequencia: lerFrequencia(cliente.frequencia),
+    negocio, produtos, frequencia: lerFrequencia(cliente.frequencia), ...(ideias.length ? { ideias } : {}),
   }
   const alvo = {
     data: post.data, rede: post.rede, tipo: post.tipo, formato: post.formato, horario: post.horario,
@@ -84,10 +92,15 @@ export async function trocarPostDoCliente(entrada: unknown, deps: DepsTroca): Pr
     pilar: novo.pilar, produto_id: novo.produto_id, preco_de: novo.preco_de, preco_por: novo.preco_por, ocasiao: novo.ocasiao,
     // sem a IA também fica a foto que o cliente escolheu, se o serviço do lugar não mudou (como no texto da IA)
     estado: 'gerado', foto_path: fotoEscolhida(cliente.id, post, novo), sem_foto: false, trocas: post.trocas + 1, origem: 'modelo', ia_estado: 'pulado',
+    ideia_id: novo.ideia_id ?? null,
   }
   const daIA = await textoDaIA(deps, cliente.id, cliente.ramo, post, novo, negocio, produtos)
   const campos: CamposTroca = daIA
-    ? { ...modelo, ...daIA.campos, foto_path: daIA.fotoPath, origem: 'ia', ia_estado: 'pronto' }
+    ? {
+      ...modelo, ...daIA.campos, foto_path: daIA.fotoPath, origem: 'ia', ia_estado: 'pronto',
+      // post de ideia com quadro: o título da IA mantém o quadro na frente
+      titulo: novo.ideia_id ? manterQuadro(novo.titulo, daIA.campos.titulo) : daIA.campos.titulo,
+    }
     : modelo
   await deps.gravar(post.id, campos)
   const { cliente_id: _c, ano_mes: _a, estrategia: _e, ...lugar } = post

@@ -86,6 +86,14 @@ test('IA ok: reescreve a legenda para a foto atual, grava condicional e devolve 
   expect(r.corpo).toEqual({ post: { id: ID, ...campos, origem: 'ia', ia_estado: 'pronto' } })
 })
 
+test('post de ideia com quadro: o título reescrito mantém o quadro na frente', async () => {
+  const { deps, gravar } = montar({}, { post: async () => ({ ...POST, titulo: 'Bastidores do Studio Lia · Por que fazer escova?', ideia_id: 'i1' }) })
+  const r = await reescreverPostDoCliente({ post_id: ID }, deps)
+  const [, campos] = gravar.mock.calls[0] as unknown as [PostParaReescrever, Record<string, unknown>]
+  expect(campos.titulo).toBe(`Bastidores do Studio Lia · ${TEXTO_IA.titulo}`)
+  expect(r.corpo).toMatchObject({ post: { titulo: `Bastidores do Studio Lia · ${TEXTO_IA.titulo}` } })
+})
+
 test('foto enviada para o post (mesmo caminho a cada envio): a descrição guardada não vale, vai só a imagem', async () => {
   const { deps, pedidos } = montar()
   expect((await reescreverPostDoCliente({ post_id: ID }, deps)).status).toBe(200)

@@ -5,6 +5,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { precosVisiveis } from '../_shared/modelos/precos.ts'
 import type { Resposta } from '../admin-clientes/acoes.ts'
 import { restanteNoMes, criarChamarIA, registrarUso, TEMPO_TROCA_MS, urlAssinada } from '../_shared/ia/adaptadores.ts'
+import { ideiasDoMes } from '../_shared/ideiasDoMes.ts'
 import { trocarPostDoCliente, type DepsTroca, type PostDoMes } from './acoes.ts'
 
 const CORS = {
@@ -45,7 +46,7 @@ Deno.serve(async (req) => {
     cliente: () => ler(db.from('clientes').select('id, situacao, senha_provisoria, ramo, frequencia, teste').eq('id', quem.id).maybeSingle()),
     async post(id) {
       const linha = await ler<LinhaPost>(db.from('posts')
-        .select('id, mes_id, data, rede, tipo, formato, horario, ordem, trocas, legenda, produto_id, foto_path, sem_foto, meses!inner(cliente_id, ano_mes, estrategia)')
+        .select('id, mes_id, data, rede, tipo, formato, horario, ordem, trocas, legenda, produto_id, foto_path, sem_foto, ideia_id, meses!inner(cliente_id, ano_mes, estrategia)')
         .eq('id', id).maybeSingle())
       if (!linha) return null
       const { meses, ...post } = linha
@@ -71,6 +72,7 @@ Deno.serve(async (req) => {
       return Object.fromEntries((linhas ?? []).map((l) => [l.path, { descricao: l.descricao, serve: l.serve }]))
     },
     urlAssinada: (path) => urlAssinada(db, 'marcas', path),
+    ideiasDoMes: ideiasDoMes(db),
   }
 
   try {

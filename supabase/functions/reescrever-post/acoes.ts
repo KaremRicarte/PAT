@@ -6,7 +6,7 @@ import type { Resposta } from '../admin-clientes/acoes.ts'
 import type { Estrategia, Pilar, Rede, Tom } from '../_shared/modelos/tipos.ts'
 import type { Ocasiao, PostGerado } from '../_shared/modelos/gerar.ts'
 import { ramoValido } from '../_shared/modelos/ramos/index.ts'
-import type { CamposDaIA } from '../_shared/ia/escrever.ts'
+import { manterQuadro, type CamposDaIA } from '../_shared/ia/escrever.ts'
 import { daPastaDoCliente, fotoEnviadaParaOPost, fotosDoProduto } from '../_shared/ia/entrada.ts'
 import { fotoDoLugar, type FotosInfo } from '../_shared/ia/imagens.ts'
 import { escreverNaHora, type DepsNaHora, type InfoFoto } from '../_shared/ia/naHora.ts'
@@ -18,6 +18,8 @@ export type PostParaReescrever = {
   // numeric do Postgres pode chegar como texto
   preco_de: number | string | null, preco_por: number | string | null,
   ocasiao?: Ocasiao | null,
+  // a ideia do banco que o post usa: o quadro fica no título reescrito
+  ideia_id?: string | null,
   estado: string, postado_em: string | null,
   // do mês do post
   cliente_id: string, estrategia: string,
@@ -83,8 +85,9 @@ export async function reescreverPostDoCliente(entrada: unknown, deps: DepsReescr
       foto,
     })
     if (!escrito) return SEM_MUDANCA
-    if (!(await deps.gravar(post, escrito.campos))) return SEM_MUDANCA
-    return { status: 200, corpo: { post: { id: post.id, ...escrito.campos, origem: 'ia', ia_estado: 'pronto' } } }
+    const campos: CamposDaIA = post.ideia_id ? { ...escrito.campos, titulo: manterQuadro(post.titulo, escrito.campos.titulo) } : escrito.campos
+    if (!(await deps.gravar(post, campos))) return SEM_MUDANCA
+    return { status: 200, corpo: { post: { id: post.id, ...campos, origem: 'ia', ia_estado: 'pronto' } } }
   } catch (e) {
     console.error('reescrever-post: falhou, o texto fica', cliente.id, post.id, e)
     return SEM_MUDANCA

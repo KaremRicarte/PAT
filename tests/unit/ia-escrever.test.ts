@@ -1,4 +1,4 @@
-import { dataPorExtenso, escreverPost, falhaDaConta, motivoDoErroHttp, type ChamarIA, type EntradaPost } from '../../supabase/functions/_shared/ia/escrever.ts'
+import { dataPorExtenso, escreverPost, falhaDaConta, manterQuadro, motivoDoErroHttp, type ChamarIA, type EntradaPost } from '../../supabase/functions/_shared/ia/escrever.ts'
 import { INSTRUCOES_POST } from '../../supabase/functions/_shared/ia/instrucoes.ts'
 import { custoUsd } from '../../supabase/functions/_shared/ia/custo.ts'
 
@@ -313,4 +313,20 @@ test('falhaDaConta: só erro de conta/crédito conta; o resto é null', () => {
   expect(falhaDaConta(429, 'rate limited')).toBeNull()
   expect(falhaDaConta(529, 'overloaded')).toBeNull()
   expect(falhaDaConta(undefined, 'credit balance')).toBeNull()
+})
+
+describe('manterQuadro (post de ideia com quadro)', () => {
+  test('a IA tirou o quadro: volta para a frente do título', () => {
+    expect(manterQuadro('Na Mala com Sol · 7 erros', '7 erros ao fazer a mala')).toBe('Na Mala com Sol · 7 erros ao fazer a mala')
+  })
+  test('a IA já manteve o quadro: fica igual', () => {
+    expect(manterQuadro('Na Mala com Sol · 7 erros', 'Na Mala com Sol · 7 erros ao fazer a mala')).toBe('Na Mala com Sol · 7 erros ao fazer a mala')
+  })
+  test('passaria de 90 caracteres: fica o título da IA', () => {
+    const daIA = 'x'.repeat(80)
+    expect(manterQuadro('Na Mala com Sol · 7 erros', daIA)).toBe(daIA)
+  })
+  test('título de antes sem quadro: fica o título da IA', () => {
+    expect(manterQuadro('7 erros', 'Outro título')).toBe('Outro título')
+  })
 })

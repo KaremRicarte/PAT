@@ -2,6 +2,7 @@ import { trocarPostDoCliente, type DepsTroca } from '../../supabase/functions/tr
 import { gerarMes } from '../../supabase/functions/_shared/modelos/gerar.ts'
 import { ESQUEMA_POST, type ChamarIA, type PedidoIA, type RespostaIA } from '../../supabase/functions/_shared/ia/escrever.ts'
 import type { RegistroUso } from '../../supabase/functions/_shared/ia/uso.ts'
+import { lerIdeia } from '../../supabase/functions/_shared/modelos/ideias.ts'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const POST = {
@@ -27,6 +28,7 @@ const falsos = (extra: Partial<DepsTroca> = {}): DepsTroca => ({
   registrarUso: async () => {},
   fotosInfo: async () => ({}),
   urlAssinada: async (path) => `https://assinada/${path}`,
+  ideiasDoMes: async () => [],
   ...extra,
 })
 
@@ -93,9 +95,10 @@ test('troca grava o texto novo, volta a situação e soma 1', async () => {
   const [id, campos] = (deps.gravar as ReturnType<typeof vi.fn>).mock.calls[0]
   expect(id).toBe(ID)
   expect(Object.keys(campos).sort()).toEqual(
-    ['estado', 'foto_path', 'hashtags', 'ia_estado', 'legenda', 'ocasiao', 'origem', 'pilar', 'preco_de', 'preco_por', 'produto_id',
+    ['estado', 'foto_path', 'hashtags', 'ia_estado', 'ideia_id', 'legenda', 'ocasiao', 'origem', 'pilar', 'preco_de', 'preco_por', 'produto_id',
       'roteiro', 'sem_foto', 'titulo', 'trocas'])
-  expect(campos).toMatchObject({ estado: 'gerado', foto_path: null, sem_foto: false, trocas: 3, preco_de: null, preco_por: null })
+  // post sem ideia do banco: ideia_id sempre gravado, como null
+  expect(campos).toMatchObject({ estado: 'gerado', foto_path: null, sem_foto: false, trocas: 3, preco_de: null, preco_por: null, ideia_id: null })
   // texto de modelo pedido pelo cliente: a fila não o reescreve
   expect(campos).toMatchObject({ origem: 'modelo', ia_estado: 'pulado' })
   expect(campos.legenda).not.toBe('texto antigo')
@@ -345,4 +348,64 @@ test('sem a IA: serviço do lugar mudou, foto de outra pasta ou "sem foto" → s
   const semFoto = falsos({ post: async () => ({ ...POST, data: '2026-12-09', ordem: 15, foto_path: 'c1/posts/x.jpg', sem_foto: true }) })
   await trocarPostDoCliente({ post_id: ID }, semFoto)
   expect(gravado(semFoto).foto_path).toBeNull()
+})
+
+// ---------- Banco de ideias ----------
+
+const ideiaDoBanco = (k: number) => ({
+  id: `i${k}`, ramo: 'agencia-viagens', categoria: 'Dicas e informação', titulo: `Dica de viagem número ${k}`, formato: 'carrossel',
+  sazonalidade: null, quadro: 'Na Mala com {loja}', destino: null, gancho: `Gancho da dica ${k}`, conteudo: `Conteúdo da dica ${k}`,
+  conexao: `Conexão da dica ${k}`, convite: `Convite da dica ${k}`, enquete: null, pede_material: false,
+  // linha do banco: chaves a mais (e ideia desativada depois) não atrapalham
+  ativa: k % 2 === 0, criado_em: '2026-11-01',
+})
+const LINHAS_IDEIAS = Array.from({ length: 8 }, (_, k) => ideiaDoBanco(k + 1))
+const SOL = { nome: 'Sol', insta: null, tom: 'proximo' as const, horario: '19:00' }
+const VIAGENS = [
+  { id: 'g', nome: 'Gramado', descricao: null, preco: null, preco_promo: null, pacote: { ativo: true } },
+  { id: 'p', nome: 'Portugal', descricao: null, preco: null, preco_promo: null, pacote: { ativo: true } },
+]
+// o mês como foi gerado (com as ideias do mês), e o feed do Instagram de um dia de ideia
+const MES_COM_IDEIAS = gerarMes({
+  ramo: 'turismo', estrategia: 'vender', anoMes: '2026-12', inicio: '2026-12-01', negocio: SOL, produtos: VIAGENS,
+  ideias: LINHAS_IDEIAS.map((l) => lerIdeia(l)!),
+})
+const DIA_DE_IDEIA = MES_COM_IDEIAS.find((p) => p.rede === 'instagram' && p.tipo === 'feed' && p.ideia_id)!
+const POST_DE_IDEIA = {
+  ...POST, data: DIA_DE_IDEIA.data, ordem: DIA_DE_IDEIA.ordem, formato: DIA_DE_IDEIA.formato, legenda: DIA_DE_IDEIA.legenda,
+  trocas: 0, ideia_id: DIA_DE_IDEIA.ideia_id ?? null,
+}
+const comIdeias = (extra: Partial<DepsTroca> = {}): Partial<DepsTroca> => ({
+  cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'turismo' }),
+  negocio: async () => SOL, produtos: async () => VIAGENS,
+  post: async () => ({ ...POST_DE_IDEIA }),
+  ideiasDoMes: vi.fn(async () => LINHAS_IDEIAS),
+  ...extra,
+})
+
+test('"Gerar outro" num post de ideia: grava outra ideia da lista do mês, com outra legenda', async () => {
+  expect(DIA_DE_IDEIA.titulo).toContain('Na Mala com Sol · ')
+  const deps = falsos(comIdeias())
+  const r = await trocarPostDoCliente({ post_id: ID }, deps)
+  expect(r.status).toBe(200)
+  expect(deps.ideiasDoMes).toHaveBeenCalledWith('m1')
+  const campos = gravado(deps)
+  expect(LINHAS_IDEIAS.map((l) => l.id)).toContain(campos.ideia_id)
+  expect(campos.ideia_id).not.toBe(POST_DE_IDEIA.ideia_id)
+  expect(campos.legenda).not.toBe(POST_DE_IDEIA.legenda)
+  expect(r.corpo.post).toMatchObject({ ideia_id: campos.ideia_id })
+})
+
+test('"Gerar outro" com a IA num post de ideia: o ideia_id fica e o quadro volta para o título', async () => {
+  const { deps } = comIA(() => ok({ ...TEXTO_IA, titulo: 'Arrume a mala sem esquecer nada', hashtags: ['#viagem'] }), comIdeias())
+  expect((await trocarPostDoCliente({ post_id: ID }, deps)).status).toBe(200)
+  const campos = gravado(deps)
+  expect(campos).toMatchObject({ origem: 'ia', titulo: 'Na Mala com Sol · Arrume a mala sem esquecer nada' })
+  expect(LINHAS_IDEIAS.map((l) => l.id)).toContain(campos.ideia_id)
+})
+
+test('ideias do mês que não são lidas (linha inválida) ficam de fora sem erro', async () => {
+  const deps = falsos({ ideiasDoMes: async () => [{ id: 'x' }, null] })
+  expect((await trocarPostDoCliente({ post_id: ID }, deps)).status).toBe(200)
+  expect(gravado(deps).ideia_id).toBeNull()
 })

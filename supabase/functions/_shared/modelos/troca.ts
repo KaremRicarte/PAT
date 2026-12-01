@@ -62,5 +62,7 @@ export function gerarTroca(p: Pacote, alvo: Alvo, n: number): PostGerado | null 
     pilar: novo.pilar, produto_id: novo.produto_id,
     // preços atuais do item, se o lugar regerado for de preço; senão, null
     preco_de: novo.preco_de, preco_por: novo.preco_por, ocasiao: novo.ocasiao,
+    // a ideia do banco do lugar regerado (a chave só existe quando o post vem de ideia)
+    ...(novo.ideia_id ? { ideia_id: novo.ideia_id } : {}),
   }
 }

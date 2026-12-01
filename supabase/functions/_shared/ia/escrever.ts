@@ -54,6 +54,17 @@ export type EntradaPost = {
 }
 export type CamposDaIA = { titulo: string, legenda: string, hashtags: string[], roteiro: string | null }
 
+// Post de uma ideia do banco com quadro ("Na Mala com Sol · 7 erros"): o título que a IA escreveu volta a levar o
+// quadro na frente, se couber em 90 caracteres. Quem chama só usa em post com ideia_id.
+export function manterQuadro(tituloAntes: string, tituloIA: string): string {
+  const i = tituloAntes.indexOf(' · ')
+  if (i <= 0) return tituloIA
+  const prefixo = tituloAntes.slice(0, i)
+  if (tituloIA.startsWith(prefixo)) return tituloIA
+  const junto = `${prefixo} · ${tituloIA}`
+  return junto.length <= 90 ? junto : tituloIA
+}
+
 // O que a IA devolve (resposta estruturada). A legenda é montada aqui, para o preço e a assinatura saírem exatos.
 export const ESQUEMA_POST = {
   type: 'object',

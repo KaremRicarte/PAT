@@ -4,7 +4,7 @@
 import type { Estrategia, Pilar, Rede, Tom } from '../_shared/modelos/tipos.ts'
 import type { Ocasiao, PostGerado } from '../_shared/modelos/gerar.ts'
 import { RAMOS, ramoValido } from '../_shared/modelos/ramos/index.ts'
-import { escreverPost, type CamposDaIA, type ChamarIA, type ConteudoIA } from '../_shared/ia/escrever.ts'
+import { escreverPost, manterQuadro, type CamposDaIA, type ChamarIA, type ConteudoIA } from '../_shared/ia/escrever.ts'
 import { caminhoSeguro, fotoIlustrativa, fotosDoProduto, montarEntradaPost, SEM_DESCRICAO } from '../_shared/ia/entrada.ts'
 import { criarPalavras } from '../_shared/ia/palavras.ts'
 import { descreverFoto } from '../_shared/ia/descrever.ts'
@@ -29,6 +29,8 @@ export type PostDaFila = {
   ocasiao?: Ocasiao | null,
   // título de antes do "Refazer" (vem de pegar_posts_para_ia, que devolve a linha inteira de posts)
   titulo_anterior?: string | null,
+  // a ideia do banco que o post usa (pegar_posts_para_ia devolve a linha inteira): o quadro fica no título
+  ideia_id?: string | null,
   estado: string, postado_em: string | null, ia_em: string | null,
 }
 
@@ -312,7 +314,9 @@ async function melhorarComPrazo(
   const escrito = await escreverPost(chamarPost, entrada)
   if (!escrito) return desistir()
 
-  const pegou = await deps.gravar(post, { ...escrito.post, foto_path: fotoPath, origem: 'ia', ia_estado: 'pronto' })
+  // post de ideia com quadro ("Na Mala com Sol · …"): o título da IA mantém o quadro na frente
+  const titulo = post.ideia_id ? manterQuadro(post.titulo, escrito.post.titulo) : escrito.post.titulo
+  const pegou = await deps.gravar(post, { ...escrito.post, titulo, foto_path: fotoPath, origem: 'ia', ia_estado: 'pronto' })
   if (pegou) {
     // a foto do item entrou no post: fica marcada como usada agora, para o revezamento dos próximos posts
     if (fotoDoItem && fotoPath === fotoDoItem) {

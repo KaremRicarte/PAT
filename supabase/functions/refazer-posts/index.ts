@@ -5,6 +5,7 @@ import { precosVisiveis } from '../_shared/modelos/precos.ts'
 import type { Resposta } from '../admin-clientes/acoes.ts'
 import { hojeEmSaoPaulo } from '../_shared/modelos/calendario.ts'
 import { cutucarMelhorarPosts } from '../_shared/cutucar.ts'
+import { ideiasDoMes } from '../_shared/ideiasDoMes.ts'
 import { refazerPostsDoCliente, type DepsRefazer, type PostQueFalta } from './acoes.ts'
 
 const CORS = {
@@ -45,9 +46,11 @@ Deno.serve(async (req) => {
     produtos: async () => precosVisiveis((await ler(db.from('produtos').select('id, nome, descricao, preco, preco_promo, promo_data, ocultar_preco, pacote')
       .eq('cliente_id', quem.id).order('ordem'))) ?? []),
     hoje: () => hojeEmSaoPaulo(),
+    // só meses do próprio cliente: o mes_id vem dos posts lidos com o filtro do cliente
+    ideiasDoMes: ideiasDoMes(db),
     async postsQueFaltam(hoje) {
       const linhas = (await ler<LinhaPost[]>(db.from('posts')
-        .select('id, data, rede, tipo, formato, horario, ordem, estado, postado_em, produto_id, pilar, ocasiao, foto_path, sem_foto, titulo, meses!inner(ano_mes, estrategia, cliente_id)')
+        .select('id, mes_id, data, rede, tipo, formato, horario, ordem, estado, postado_em, produto_id, pilar, ocasiao, foto_path, sem_foto, titulo, ideia_id, meses!inner(ano_mes, estrategia, cliente_id)')
         .eq('meses.cliente_id', quem.id).gte('data', hoje).is('postado_em', null))) ?? []
       return linhas.map(({ meses, ...p }) => ({ ...p, ano_mes: meses.ano_mes, estrategia: meses.estrategia }))
     },

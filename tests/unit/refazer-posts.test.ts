@@ -1,6 +1,7 @@
 import { refazerPostsDoCliente, postsDoModo, type DepsRefazer, type PostQueFalta } from '../../supabase/functions/refazer-posts/acoes.ts'
 import { refazerPosts } from '../../supabase/functions/_shared/modelos/refazer.ts'
 import { gerarMes, type Pacote } from '../../supabase/functions/_shared/modelos/gerar.ts'
+import type { Ideia } from '../../supabase/functions/_shared/modelos/ideias.ts'
 
 const NEGOCIO = { nome: 'Viagens Teste', insta: null, tom: 'proximo' as const, horario: '19:00' }
 const ANTIGOS = [{ id: 'p1', nome: 'Bonito', descricao: null, preco: null, preco_promo: null, pacote: { ativo: true } }]
@@ -58,7 +59,7 @@ describe('refazerPostsDoCliente', () => {
     cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'turismo' }),
     negocio: async () => NEGOCIO,
     produtos: async () => NOVOS,
-    hoje: () => '2026-12-10',
+    hoje: () => '2026-12-10', ideiasDoMes: async () => [],
     postsQueFaltam: async () => comoNoBanco((i) => (i % 3 === 0 ? { estado: 'aprovado' } : {})).filter((p) => p.data >= '2026-12-10'),
     gravar: vi.fn(async () => {}),
     ...extra,
@@ -114,7 +115,7 @@ describe('Refazer este post (só um)', () => {
     produto_id: p.produto_id, pilar: p.pilar, ocasiao: p.ocasiao, foto_path: p.produto_id ? 'c1/produtos/p2/a.jpg' : null, sem_foto: false }))
   const deps = (extra: Partial<DepsRefazer> = {}): DepsRefazer => ({
     cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'turismo' }),
-    negocio: async () => NEGOCIO, produtos: async () => CORRIGIDOS, hoje: () => '2026-12-01',
+    negocio: async () => NEGOCIO, produtos: async () => CORRIGIDOS, hoje: () => '2026-12-01', ideiasDoMes: async () => [],
     postsQueFaltam: async () => noBanco, gravar: vi.fn(async () => {}), ...extra,
   })
 
@@ -166,7 +167,7 @@ describe('Refazer com versão nova: foto escolhida e o dia inteiro', () => {
   const doDia = noBanco.filter((p) => p.data === DIA)
   const deps = (extra: Partial<DepsRefazer> = {}): DepsRefazer => ({
     cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'turismo' }),
-    negocio: async () => NEGOCIO, produtos: async () => ITENS, hoje: () => '2026-12-01',
+    negocio: async () => NEGOCIO, produtos: async () => ITENS, hoje: () => '2026-12-01', ideiasDoMes: async () => [],
     postsQueFaltam: async () => noBanco, gravar: vi.fn(async () => {}), marcarUsadas: vi.fn(async () => {}), ...extra,
   })
   const gravados = (d: DepsRefazer) => (d.gravar as ReturnType<typeof vi.fn>).mock.calls[0][0] as { id: string, campos: Record<string, unknown> }[]
@@ -255,7 +256,7 @@ describe('Refazer com versão nova: correções da revisão', () => {
     produto_id: mes[i].produto_id, pilar: mes[i].pilar, ocasiao: mes[i].ocasiao, foto_path: `c1/produtos/${mes[i].produto_id}/a.jpg`, sem_foto: false }
   const deps = (post: PostQueFalta, extra: Partial<DepsRefazer> = {}): DepsRefazer => ({
     cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'turismo' }),
-    negocio: async () => NEGOCIO, produtos: async () => ITENS, hoje: () => '2026-12-01',
+    negocio: async () => NEGOCIO, produtos: async () => ITENS, hoje: () => '2026-12-01', ideiasDoMes: async () => [],
     postsQueFaltam: async () => [post], gravar: vi.fn(async () => {}), marcarUsadas: vi.fn(async () => {}), ...extra,
   })
 
@@ -278,5 +279,54 @@ describe('Refazer com versão nova: correções da revisão', () => {
     for (const p of ['c1//x.jpg', 'c1/./x.jpg', 'c1/../c2/x.jpg']) {
       expect((await refazerPostsDoCliente({ post_id: ID, foto_path: p }, deps(base))).status).toBe(400)
     }
+  })
+})
+
+describe('Refazer com o banco de ideias', () => {
+  const ITENS: Pacote['produtos'] = [
+    { id: 'p2', nome: 'Gramado', descricao: null, preco: null, preco_promo: null, pacote: { ativo: true } },
+    { id: 'p3', nome: 'Portugal', descricao: null, preco: null, preco_promo: null, pacote: { ativo: true } },
+  ]
+  const ideia = (k: number): Ideia & { ativa: boolean } => ({
+    id: `i${k}`, ramo: 'agencia-viagens', categoria: 'Dicas e informação', titulo: `Dica de viagem número ${k}`, formato: 'carrossel',
+    sazonalidade: null, quadro: null, destino: null, gancho: `Gancho da dica ${k}`, conteudo: `Conteúdo da dica ${k}`,
+    conexao: `Conexão da dica ${k}`, convite: `Convite da dica ${k}`, enquete: null, pede_material: false,
+    // desativada depois de usada: continua valendo para o mês que já a usa
+    ativa: false,
+  })
+  const LINHAS = Array.from({ length: 6 }, (_, k) => ideia(k + 1))
+  const mes = gerarMes({ ...pacote(ITENS), ideias: LINHAS })
+  const ID = '11111111-1111-4111-8111-111111111111'
+  const i = mes.findIndex((p) => p.rede === 'instagram' && p.tipo === 'feed' && p.ideia_id === 'i3')
+  const post: PostQueFalta = { id: ID, mes_id: 'm1', data: mes[i].data, rede: mes[i].rede, tipo: mes[i].tipo, formato: mes[i].formato,
+    horario: '08:00', ordem: mes[i].ordem, estado: 'gerado', postado_em: null, ano_mes: '2026-12', estrategia: 'vender', titulo: mes[i].titulo,
+    produto_id: mes[i].produto_id, pilar: mes[i].pilar, ocasiao: mes[i].ocasiao, foto_path: null, sem_foto: false, ideia_id: 'i3' }
+  const deps = (extra: Partial<DepsRefazer> = {}): DepsRefazer => ({
+    cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'turismo' }),
+    negocio: async () => NEGOCIO, produtos: async () => ITENS, hoje: () => '2026-12-01',
+    postsQueFaltam: async () => [post], gravar: vi.fn(async () => {}), marcarUsadas: vi.fn(async () => {}),
+    ideiasDoMes: vi.fn(async () => LINHAS), ...extra,
+  })
+
+  test('"Refazer este post" mantém a ideia do post quando ela está nas ideias do mês', async () => {
+    expect(i).toBeGreaterThanOrEqual(0)
+    const d = deps()
+    expect(await refazerPostsDoCliente({ post_id: ID }, d)).toEqual({ status: 200, corpo: { refeitos: 1 } })
+    expect(d.ideiasDoMes).toHaveBeenCalledWith('m1')
+    const [[mudancas]] = (d.gravar as ReturnType<typeof vi.fn>).mock.calls
+    expect(mudancas[0].campos).toMatchObject({ ideia_id: 'i3', titulo: mes[i].titulo, legenda: mes[i].legenda })
+  })
+  test('sem as ideias do mês (apagadas do banco), o post refeito fica sem ideia: ideia_id null', async () => {
+    const d = deps({ ideiasDoMes: async () => [] })
+    expect((await refazerPostsDoCliente({ post_id: ID }, d)).status).toBe(200)
+    const [[mudancas]] = (d.gravar as ReturnType<typeof vi.fn>).mock.calls
+    expect(mudancas[0].campos.ideia_id).toBeNull()
+  })
+  test('refazer o mês (modo todos) também usa as ideias do mês', async () => {
+    const d = deps()
+    expect((await refazerPostsDoCliente({ modo: 'todos' }, d)).status).toBe(200)
+    expect(d.ideiasDoMes).toHaveBeenCalledWith('m1')
+    const [[mudancas]] = (d.gravar as ReturnType<typeof vi.fn>).mock.calls
+    expect(mudancas[0].campos.ideia_id).toBe('i3')
   })
 })

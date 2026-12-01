@@ -11,6 +11,7 @@ import { refazerPosts, refazerUmPost } from '../_shared/modelos/refazer.ts'
 import { validarPost } from '../_shared/modelos/validar.ts'
 import { daPastaDoCliente } from '../_shared/ia/entrada.ts'
 import { textosDoItem } from '../_shared/modelos/pacote.ts'
+import { lerIdeia, type Ideia } from '../_shared/modelos/ideias.ts'
 
 export type PostQueFalta = {
   id: string, data: string, rede: Rede, tipo: PostGerado['tipo'], formato: PostGerado['formato'], horario: string,
@@ -19,10 +20,13 @@ export type PostQueFalta = {
   produto_id?: string | null, pilar?: PostGerado['pilar'], ocasiao?: Ocasiao | null, foto_path?: string | null, sem_foto?: boolean,
   // título atual (vira titulo_anterior no "Refazer este post", para a IA não repetir)
   titulo?: string | null,
+  // o mês do post (as ideias do banco que ele usa) e a ideia do post (o "Refazer" mantém a mesma, se ainda estiver no mês)
+  mes_id?: string, ideia_id?: string | null,
 }
 export type CamposRefeitos = Pick<PostGerado, 'titulo' | 'legenda' | 'hashtags' | 'roteiro' | 'pilar' | 'produto_id' | 'preco_de' | 'preco_por' | 'ocasiao'> &
   // o post volta a ser de modelo e entra de novo na fila da IA (melhorar-posts)
-  { estado: 'gerado', foto_path: string | null, sem_foto: boolean, origem: 'modelo', ia_estado: 'fila', titulo_anterior?: string | null }
+  { estado: 'gerado', foto_path: string | null, sem_foto: boolean, origem: 'modelo', ia_estado: 'fila', titulo_anterior?: string | null,
+    ideia_id: string | null }
 
 export type DepsRefazer = {
   cliente: () => Promise<{ id: string, situacao: string, senha_provisoria: boolean, ramo: string | null, frequencia?: string | null } | null>,
@@ -34,6 +38,8 @@ export type DepsRefazer = {
   gravar: (mudancas: { id: string, campos: CamposRefeitos }[]) => Promise<void>,
   // fotos que saíram dos posts refeitos: entram em fotos_usadas, para o revezamento da IA escolher outras
   marcarUsadas: (paths: string[]) => Promise<void>,
+  // linhas de `ideias` cujos ids estão em meses.ideias, na ordem de meses.ideias (ativas ou não)
+  ideiasDoMes: (mesId: string) => Promise<unknown[]>,
 }
 
 export const MODOS = ['nao_aprovados', 'todos'] as const
@@ -64,6 +70,16 @@ export async function refazerPostsDoCliente(entrada: unknown, deps: DepsRefazer)
   const hoje = deps.hoje()
   const ramo = RAMOS[cliente.ramo]
   const doCliente = [negocio.nome, ...produtos.flatMap(textosDoItem)]
+  // as ideias do banco de cada mês (lidas uma vez por mês): o mês regerado usa as mesmas, na mesma ordem
+  const lidas = new Map<string, Promise<Ideia[]>>()
+  const ideiasDe = (mesId: string | undefined): Promise<Ideia[]> => {
+    if (!mesId) return Promise.resolve([])
+    if (!lidas.has(mesId)) {
+      lidas.set(mesId, deps.ideiasDoMes(mesId).then((linhas) => linhas.map(lerIdeia).filter((i): i is Ideia => i !== null)))
+    }
+    return lidas.get(mesId)!
+  }
+  const comIdeias = (ideias: Ideia[]) => (ideias.length ? { ideias } : {})
 
   if (typeof postId === 'string') {
     // "Refazer este post": a foto escolhida (foto_path; ausente = manter a atual) e, com dia, os outros posts do dia
@@ -84,8 +100,8 @@ export async function refazerPostsDoCliente(entrada: unknown, deps: DepsRefazer)
     const usadas: string[] = []
     for (const alvo of alvos) {
       const clicado = alvo.id === post.id
-      const pacote: Pacote = { ramo: cliente.ramo, estrategia: alvo.estrategia as Estrategia, anoMes: alvo.ano_mes, inicio: `${alvo.ano_mes}-01`, negocio, produtos, frequencia: lerFrequencia(cliente.frequencia) }
-      const novo = refazerUmPost(pacote, { ...alvo, produto_id: alvo.produto_id ?? null, pilar: alvo.pilar ?? 'demo', ocasiao: alvo.ocasiao ?? null })
+      const pacote: Pacote = { ramo: cliente.ramo, estrategia: alvo.estrategia as Estrategia, anoMes: alvo.ano_mes, inicio: `${alvo.ano_mes}-01`, negocio, produtos, frequencia: lerFrequencia(cliente.frequencia), ...comIdeias(await ideiasDe(alvo.mes_id)) }
+      const novo = refazerUmPost(pacote, { ...alvo, produto_id: alvo.produto_id ?? null, pilar: alvo.pilar ?? 'demo', ocasiao: alvo.ocasiao ?? null, ideia_id: alvo.ideia_id ?? null })
       const problemas = novo ? validarPost(novo, ramo, doCliente) : []
       if (!novo || problemas.length) {
         console.error('refazer-posts: não refiz o post', cliente.id, alvo.id, problemas)
@@ -110,7 +126,7 @@ export async function refazerPostsDoCliente(entrada: unknown, deps: DepsRefazer)
         titulo: novo.titulo, legenda: novo.legenda, hashtags: novo.hashtags, roteiro: novo.roteiro,
         pilar: novo.pilar, produto_id: novo.produto_id, preco_de: novo.preco_de, preco_por: novo.preco_por, ocasiao: novo.ocasiao,
         estado: 'gerado', foto_path: semFoto ? null : foto, sem_foto: semFoto,
-        origem: 'modelo', ia_estado: 'fila', titulo_anterior: alvo.titulo ?? null,
+        origem: 'modelo', ia_estado: 'fila', titulo_anterior: alvo.titulo ?? null, ideia_id: novo.ideia_id ?? null,
       } })
     }
     // marca antes de gravar: quando a fila da IA pegar os posts, o uso já está registrado
@@ -129,7 +145,7 @@ export async function refazerPostsDoCliente(entrada: unknown, deps: DepsRefazer)
 
   const mudancas: { id: string, campos: CamposRefeitos }[] = []
   for (const [anoMes, posts] of porMes) {
-    const pacote: Pacote = { ramo: cliente.ramo, estrategia: posts[0].estrategia as Estrategia, anoMes, inicio: `${anoMes}-01`, negocio, produtos, frequencia: lerFrequencia(cliente.frequencia) }
+    const pacote: Pacote = { ramo: cliente.ramo, estrategia: posts[0].estrategia as Estrategia, anoMes, inicio: `${anoMes}-01`, negocio, produtos, frequencia: lerFrequencia(cliente.frequencia), ...comIdeias(await ideiasDe(posts[0].mes_id)) }
     refazerPosts(pacote, posts).forEach((novo, i) => {
       const post = posts[i]
       if (!novo) return
@@ -139,7 +155,7 @@ export async function refazerPostsDoCliente(entrada: unknown, deps: DepsRefazer)
       mudancas.push({ id: post.id, campos: {
         titulo: novo.titulo, legenda: novo.legenda, hashtags: novo.hashtags, roteiro: novo.roteiro,
         pilar: novo.pilar, produto_id: novo.produto_id, preco_de: novo.preco_de, preco_por: novo.preco_por, ocasiao: novo.ocasiao,
-        estado: 'gerado', foto_path: null, sem_foto: false, origem: 'modelo', ia_estado: 'fila',
+        estado: 'gerado', foto_path: null, sem_foto: false, origem: 'modelo', ia_estado: 'fila', ideia_id: novo.ideia_id ?? null,
       } })
     })
   }
