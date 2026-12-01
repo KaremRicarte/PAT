@@ -99,6 +99,7 @@ test('hotel com palavra de promoção ("Pousada Off Road") é texto do cliente: 
     negocio: async () => ({ nome: 'Malibu', insta: null, tom: 'proximo', horario: '19:00' }),
     produtos: async () => [{ id: 'g', nome: 'Gramado', descricao: null, preco: 2800, preco_promo: null, pacote }],
     mesesGerados: async () => [], hoje: () => '2026-11-16', salvar: async () => ({ id: 'm1' }),
+    ideias: async () => [], ideiasRecentes: async () => [],
   } as never)
   expect(r.status).toBe(201)
   expect(montarEntradaPost(dados(pacote), lugar(), null).textosDoCliente).toContain('Pousada Off Road')

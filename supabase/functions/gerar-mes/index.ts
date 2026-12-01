@@ -45,9 +45,25 @@ Deno.serve(async (req) => {
     mesesGerados: async () => ((await ler(db.from('meses').select('ano_mes').eq('cliente_id', quem.id))) ?? [])
       .map((m: { ano_mes: string }) => m.ano_mes),
     hoje: () => hojeEmSaoPaulo(),
-    async salvar(anoMes, estrategia, posts, redes) {
+    ideias: async (ramo) => (await ler(db.from('ideias').select('*').eq('ramo', ramo).eq('ativa', true))) ?? [],
+    // Posts do cliente que vieram de ideia nos meses [desde, ate). Em páginas: a API devolve no máximo 1000 linhas.
+    async ideiasRecentes(desde, ate) {
+      const saida: { ideia_id: string, ano_mes: string }[] = []
+      for (let de = 0; ; de += 1000) {
+        const pagina = (await ler(db.from('posts').select('id, ideia_id, meses!inner(ano_mes, cliente_id)')
+          .eq('meses.cliente_id', quem.id).not('ideia_id', 'is', null)
+          .gte('meses.ano_mes', desde).lt('meses.ano_mes', ate)
+          .order('id').range(de, de + 999))) ?? []
+        for (const p of pagina as unknown as { ideia_id: string, meses: { ano_mes: string } }[]) {
+          saida.push({ ideia_id: p.ideia_id, ano_mes: p.meses.ano_mes })
+        }
+        if (pagina.length < 1000) return saida
+      }
+    },
+    async salvar(anoMes, estrategia, posts, redes, ideias) {
       const { data, error } = await db.rpc('criar_mes', {
         p_cliente: quem.id, p_ano_mes: anoMes, p_estrategia: estrategia, p_origem: 'modelo', p_posts: posts, p_redes: redes,
+        p_ideias: ideias,
       })
       if (error?.code === '23505') return 'repetido'
       if (error) throw error

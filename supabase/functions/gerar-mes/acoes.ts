@@ -8,6 +8,7 @@ import { mesAlvo } from '../_shared/modelos/calendario.ts'
 import { agendaDoPacote, gerarMes, type Pacote, type PostGerado } from '../_shared/modelos/gerar.ts'
 import { temPromocao, validarMes, validarPost } from '../_shared/modelos/validar.ts'
 import { textosDoItem } from '../_shared/modelos/pacote.ts'
+import { escolherIdeias, lerIdeia, MESES_SEM_REPETIR, type Ideia } from '../_shared/modelos/ideias.ts'
 
 export type DepsMes = {
   cliente: () => Promise<{ id: string, situacao: string, senha_provisoria: boolean, ramo: string | null, redes?: string[] | null, frequencia?: string | null } | null>,
@@ -15,11 +16,20 @@ export type DepsMes = {
   produtos: () => Promise<Pacote['produtos']>,
   mesesGerados: () => Promise<string[]>,
   hoje: () => string,
-  salvar: (anoMes: string, estrategia: Estrategia, posts: PostGerado[], redes: Rede[]) => Promise<{ id: string } | 'repetido'>,
+  // Banco de ideias: as ativas do ramo e as usadas pelo cliente nos meses [desde, ate).
+  ideias: (ramo: string) => Promise<unknown[]>,
+  ideiasRecentes: (desde: string, ate: string) => Promise<{ ideia_id: string, ano_mes: string }[]>,
+  salvar: (anoMes: string, estrategia: Estrategia, posts: PostGerado[], redes: Rede[], ideias: string[]) => Promise<{ id: string } | 'repetido'>,
 }
 
 const ESTRATEGIAS: readonly string[] = ['vender', 'crescer', 'credibilidade', 'tempo']
 const r = (status: number, erro: string): Resposta => ({ status, corpo: { erro } })
+
+// 'AAAA-MM' menos n meses.
+export function mesesAntes(anoMes: string, n: number): string {
+  const total = Number(anoMes.slice(0, 4)) * 12 + Number(anoMes.slice(5, 7)) - 1 - n
+  return `${Math.floor(total / 12)}-${String(total % 12 + 1).padStart(2, '0')}`
+}
 
 // Redes do cliente (definidas pela administradora), na ordem de REDES e sem repetidas.
 // Ausentes, vazias ou inválidas = todas.
@@ -60,7 +70,16 @@ export async function gerarMesDoCliente(entrada: unknown, deps: DepsMes): Promis
   const est = estrategia as Estrategia
   const doCliente = [negocio.nome, ...produtos.flatMap(textosDoItem)]
   const frequencia = lerFrequencia(cliente.frequencia)
-  const posts = gerarMes({ ramo: cliente.ramo, estrategia: est, ...alvo, negocio, produtos, redes, frequencia })
+
+  // Ideias do mês: ativas do ramo, sem repetir as dos últimos MESES_SEM_REPETIR meses (o mês alvo fica de fora).
+  const [linhas, recentes] = await Promise.all([
+    deps.ideias(cliente.ramo), deps.ideiasRecentes(mesesAntes(alvo.anoMes, MESES_SEM_REPETIR), alvo.anoMes),
+  ])
+  const ativas = linhas.map(lerIdeia).filter((i): i is Ideia => i !== null)
+  const ids = escolherIdeias({ ideias: ativas, estrategia: est, anoMes: alvo.anoMes, produtos, recentes })
+  const ideias = ids.map((id) => ativas.find((i) => i.id === id)!)
+
+  const posts = gerarMes({ ramo: cliente.ramo, estrategia: est, ...alvo, negocio, produtos, redes, frequencia, ideias })
   const problemas = [
     ...validarMes(posts, agendaDoPacote({ ramo: cliente.ramo, estrategia: est, ...alvo, produtos, frequencia }), redes),
     ...posts.flatMap((p) => validarPost(p, ramo, doCliente).map((x) => `${p.data} ${p.rede}/${p.tipo}: ${x}`)),
@@ -70,7 +89,7 @@ export async function gerarMesDoCliente(entrada: unknown, deps: DepsMes): Promis
     return r(500, 'Não foi possível montar o mês.')
   }
 
-  const salvo = await deps.salvar(alvo.anoMes, est, posts, redes)
+  const salvo = await deps.salvar(alvo.anoMes, est, posts, redes, ids)
   if (salvo === 'repetido') return r(409, 'Este mês já foi gerado.')
   return { status: 201, corpo: { id: salvo.id, anoMes: alvo.anoMes, total: posts.length } }
 }

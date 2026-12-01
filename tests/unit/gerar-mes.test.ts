@@ -7,6 +7,8 @@ const falsos = (extra: Partial<DepsMes> = {}): DepsMes => ({
   mesesGerados: async () => [],
   hoje: () => '2026-11-16',
   salvar: vi.fn(async () => ({ id: 'm1' })),
+  ideias: async () => [],
+  ideiasRecentes: async () => [],
   ...extra,
 })
 
@@ -148,4 +150,72 @@ test('texto do cliente com R$, "desconto" ou "off" não trava o mês (vender, it
   expect(validarMes(posts, agendaDoPacote({ ramo: 'ferramentas', estrategia: 'vender', ...alvo, produtos }))).toEqual([])
   // sem descontar o texto do cliente, as regras novas pegariam esses posts
   expect(posts.flatMap((p: never) => validarPost(p, RAMOS.ferramentas)).length).toBeGreaterThan(0)
+})
+
+// Banco de ideias: cliente de Turismo gerando dezembro (novembro já gerado).
+const linhaIdeia = (id: string, extra: Record<string, unknown> = {}) => ({
+  id, ramo: 'turismo', categoria: 'Dicas e informação', subcategoria: 'Bagagem', tema: 'Mala',
+  titulo: `Ideia ${id}`, formato: 'carrossel', objetivo: 'Salvamentos', etapa_funil: 'topo', publico: 'Viajantes',
+  sazonalidade: null, quadro: null, destino: null, gancho: `Gancho ${id}`, conteudo: `Conteúdo ${id}`,
+  conexao: `Conexão ${id}`, convite: `Convite ${id}`, enquete: null, pede_material: false, ativa: true, ...extra,
+})
+const turismo = (extra: Partial<DepsMes> = {}) => falsos({
+  cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'turismo' }),
+  negocio: async () => ({ nome: 'Sol Viagens', insta: null, tom: 'proximo', horario: '19:00' }),
+  produtos: async () => [{ id: 'p1', nome: 'Gramado', descricao: null, preco: null }],
+  mesesGerados: async () => ['2026-11'],
+  hoje: () => '2026-11-25',
+  ...extra,
+})
+
+describe('banco de ideias', () => {
+  test('3 ideias ativas → salvar recebe os 3 ids e os posts levam ideia_id', async () => {
+    const ramos: string[] = []
+    const deps = turismo({ ideias: async (ramo) => { ramos.push(ramo); return ['a', 'b', 'c'].map((id) => linhaIdeia(id)) } })
+    const r = await gerarMesDoCliente({ estrategia: 'tempo' }, deps)
+    expect(r.status).toBe(201)
+    expect(ramos).toEqual(['turismo'])
+    const [anoMes, , posts, , ideias] = chamada(deps)
+    expect(anoMes).toBe('2026-12')
+    expect(ideias).toEqual(['a', 'b', 'c'])
+    const usados = new Set(posts.filter((p: { ideia_id?: string }) => p.ideia_id).map((p: { ideia_id: string }) => p.ideia_id))
+    expect(usados).toEqual(new Set(['a', 'b', 'c']))
+  })
+
+  test('histórico dos 6 meses antes do alvo: ideiasRecentes("2026-06", "2026-12")', async () => {
+    const ideiasRecentes = vi.fn(async () => [])
+    const deps = turismo({ ideias: async () => [linhaIdeia('a')], ideiasRecentes })
+    expect((await gerarMesDoCliente({ estrategia: 'tempo' }, deps)).status).toBe(201)
+    expect(ideiasRecentes).toHaveBeenCalledWith('2026-06', '2026-12')
+  })
+
+  test('ideia usada há pouco fica depois das inéditas', async () => {
+    const deps = turismo({
+      ideias: async () => ['a', 'b', 'c'].map((id) => linhaIdeia(id)),
+      ideiasRecentes: async () => [{ ideia_id: 'a', ano_mes: '2026-09' }],
+    })
+    expect((await gerarMesDoCliente({ estrategia: 'tempo' }, deps)).status).toBe(201)
+    expect(chamada(deps)[4]).toEqual(['b', 'c', 'a'])
+  })
+
+  test('sem ideias: salvar recebe [] e o mês é o mesmo de antes', async () => {
+    const { gerarMes } = await import('../../supabase/functions/_shared/modelos/gerar.ts')
+    const { mesAlvo } = await import('../../supabase/functions/_shared/modelos/calendario.ts')
+    const deps = turismo()
+    expect((await gerarMesDoCliente({ estrategia: 'vender' }, deps)).status).toBe(201)
+    const [, , posts, redes, ideias] = chamada(deps)
+    expect(ideias).toEqual([])
+    const esperado = gerarMes({
+      ramo: 'turismo', estrategia: 'vender', ...mesAlvo('2026-11-25', ['2026-11'])!,
+      negocio: await deps.negocio() as never, produtos: await deps.produtos(), redes, frequencia: 'seg_sex',
+    })
+    expect(JSON.stringify(posts)).toBe(JSON.stringify(esperado))
+    for (const p of posts) expect('ideia_id' in p).toBe(false)
+  })
+
+  test('linha de ideia inválida é ignorada', async () => {
+    const deps = turismo({ ideias: async () => [linhaIdeia('a'), { id: 'ruim', ramo: 'turismo' }, null, linhaIdeia('b', { formato: 'video' })] })
+    expect((await gerarMesDoCliente({ estrategia: 'tempo' }, deps)).status).toBe(201)
+    expect(chamada(deps)[4]).toEqual(['a'])
+  })
 })
