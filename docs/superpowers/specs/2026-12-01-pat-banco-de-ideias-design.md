@@ -143,8 +143,9 @@ Acesso: só a administração lê/escreve pelo app; as funções leem com a chav
 3. **Reservas para "Gerar outro".** `meses.ideias` guarda as ideias usadas no mês **e** uma reserva do mesmo
    tamanho (mesmas regras de escolha). A troca gira dentro dessa lista: continua determinística e oferece ideias
    novas. Quando a troca põe outra ideia num post, `posts.ideia_id` passa a ser a nova.
-4. **Trocar estratégia no meio do mês** refaz a escolha para os dias regerados (mesma função de escolha, com o
-   histórico) e regrava `meses.ideias`.
+4. **Trocar estratégia no meio do mês: fora deste projeto.** O app não oferece essa troca (a função
+   `trocar-estrategia` existe no servidor, sem tela, e está na lista de limpeza). Ela continua como está, sem ideias;
+   se um dia virar botão, as ideias entram nesse momento (decisão da Karem, 2026-12-01).
 5. **Ideias de Stories**: entram nos Stories dos dias de produto (onde hoje vai "Você já conhece X?"), no máximo
    uma por semana. Ficam em `meses.ideias` e no `posts.ideia_id` daquele story, e contam para os 6 meses.
 6. **Uma ideia, vários posts.** Todos os posts do dia que vêm da mesma ideia (feed IG/FB, stories, vídeo, status)
@@ -152,7 +153,7 @@ Acesso: só a administração lê/escreve pelo app; as funções leem com a chav
 7. **Destino**: comparação sem acento e sem maiúsculas, no nome e na descrição dos produtos ativos do cliente.
    Sem produto daquele destino, a ideia não entra.
 8. **Época**: vale o mês da data do post.
-9. **Quadro no título**: usa o mesmo limite de título de hoje (`limitar`, 70). Se não couber, vai para a primeira
+9. **Quadro no título**: usa o mesmo limite de título dos temas de hoje (`limitar`, 90). Se não couber, vai para a primeira
    linha da legenda; o pedido para a IA (melhorar-posts) diz para manter essa linha.
 
 ## Fica a critério do builder
