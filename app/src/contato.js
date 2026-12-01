@@ -1,8 +1,8 @@
-// Contato da administração, mostrado ao cliente com acesso pausado.
-// PROVISÓRIO: número fictício. Troque `exibir` e `whatsapp` pelo número real.
+// Contato da administração, mostrado ao cliente com acesso pausado e no "Quero mais IA no meu plano".
+// WhatsApp da Karem (provisório, definido por ela em 2026-12-01).
 export const CONTATO_ADMIN = {
-  exibir: '(11) 90000-0000',
-  whatsapp: '55 11 90000-0000',
+  exibir: '(61) 98127-0063',
+  whatsapp: '55 61 98127-0063',
 }
 
 // WhatsApp digitado → só dígitos (DDD + número, sem o 55). Vazio → null; inválido → undefined.
