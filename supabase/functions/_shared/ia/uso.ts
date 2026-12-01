@@ -22,8 +22,9 @@ export function comLimiteEUso(chamar: ChamarIA, o: {
   // R$ que restam da cota do mês (ia_restante_brl); null = sem limite
   restanteNoMes: (clienteId: string) => Promise<number | null>,
 }): ChamarIA {
-  // chamadas deste invólucro já liberadas e ainda não registradas: entram na conta (CUSTO_RESERVA_BRL cada), para
-  // chamadas em paralelo não passarem da cota juntas (entre execuções diferentes da função ainda pode passar por pouco)
+  // chamadas deste invólucro já liberadas e ainda não registradas: entram na conta (CUSTO_RESERVA_BRL cada).
+  // Só protege chamadas feitas por esta mesma instância do invólucro; posts em paralelo na fila (outras instâncias
+  // ou execuções da função) podem passar da cota por algumas chamadas, o que o design aceita como "alguns centavos".
   let emAndamento = 0
   return async (pedido) => {
     if (o.clienteId !== null) {

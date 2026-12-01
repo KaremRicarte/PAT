@@ -178,7 +178,10 @@ export const registrarUso = (db: SupabaseClient) => async (r: RegistroUso): Prom
 export const restanteNoMes = (db: SupabaseClient) => async (clienteId: string): Promise<number | null> => {
   const { data, error } = await db.rpc('ia_restante_brl', { p_cliente: clienteId })
   if (error) throw error
-  return data === null || data === undefined ? null : Number(data)
+  if (data === null || data === undefined) return null
+  const n = Number(data)
+  if (!Number.isFinite(n)) throw new Error('ia_restante_brl devolveu um valor inválido') // falha fechada
+  return n
 }
 
 // ---------- Pexels e Pixabay ----------
