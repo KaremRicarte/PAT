@@ -5,7 +5,7 @@ import type { Estrategia, Tom } from '../_shared/modelos/tipos.ts'
 import { lerFrequencia } from '../_shared/modelos/tipos.ts'
 import { RAMOS, ramoValido } from '../_shared/modelos/ramos/index.ts'
 import type { Pacote, PostGerado } from '../_shared/modelos/gerar.ts'
-import { gerarTroca } from '../_shared/modelos/troca.ts'
+import { gerarTroca, type Evitar } from '../_shared/modelos/troca.ts'
 import { validarPost } from '../_shared/modelos/validar.ts'
 import { daPastaDoCliente, fotoEnviadaParaOPost, fotosDoProduto } from '../_shared/ia/entrada.ts'
 import { fotoDoLugar, type FotosInfo } from '../_shared/ia/imagens.ts'
@@ -38,6 +38,8 @@ export type DepsTroca = DepsNaHora & {
   gravar: (id: string, campos: CamposTroca) => Promise<void>,
   // linhas de `ideias` cujos ids estão em meses.ideias, na ordem de meses.ideias (ativas ou não)
   ideiasDoMes: (mesId: string) => Promise<unknown[]>,
+  // os posts do mês (o próprio incluído): a troca num mês com ideias não repete a ideia de outro dia nem o texto de outro post
+  postsDoMes: (mesId: string) => Promise<{ id: string, data: string, rede: string, tipo: string, legenda: string, ideia_id: string | null }[]>,
 }
 
 export const LIMITE_TROCAS = 10
@@ -77,7 +79,17 @@ export async function trocarPostDoCliente(entrada: unknown, deps: DepsTroca): Pr
     data: post.data, rede: post.rede, tipo: post.tipo, formato: post.formato, horario: post.horario,
     ordem: post.ordem, legenda: post.legenda,
   } as Pick<PostGerado, 'data' | 'rede' | 'tipo' | 'formato' | 'horario' | 'ordem' | 'legenda'>
-  const novo = gerarTroca(pacote, alvo, post.trocas + 1)
+  // Mês com ideias (spec, regra 3): a troca oferece uma ideia nova da lista, não a de outro dia do mês,
+  // nem o texto de outro post da mesma rede e tipo. Sem ideias, a troca segue como sempre.
+  let evitar: Evitar = {}
+  if (ideias.length) {
+    const outros = (await deps.postsDoMes(post.mes_id)).filter((x) => x.id !== post.id)
+    evitar = {
+      ideias: outros.filter((x) => x.data !== post.data && x.ideia_id).map((x) => x.ideia_id!),
+      legendas: outros.filter((x) => x.rede === post.rede && x.tipo === post.tipo).map((x) => x.legenda),
+    }
+  }
+  const novo = gerarTroca(pacote, alvo, post.trocas + 1, evitar)
   // Nenhum texto que o cliente ainda não viu: não grava e não conta a troca.
   if (!novo) return r(422, 'Não encontrei outro texto diferente para este post. Você pode usar "Só descartar".')
   const doCliente = [negocio.nome, ...produtos.flatMap(textosDoItem)]

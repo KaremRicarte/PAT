@@ -29,6 +29,7 @@ const falsos = (extra: Partial<DepsTroca> = {}): DepsTroca => ({
   fotosInfo: async () => ({}),
   urlAssinada: async (path) => `https://assinada/${path}`,
   ideiasDoMes: async () => [],
+  postsDoMes: async () => [],
   ...extra,
 })
 
@@ -402,6 +403,27 @@ test('"Gerar outro" com a IA num post de ideia: o ideia_id fica e o quadro volta
   const campos = gravado(deps)
   expect(campos).toMatchObject({ origem: 'ia', titulo: 'Na Mala com Sol · Arrume a mala sem esquecer nada' })
   expect(LINHAS_IDEIAS.map((l) => l.id)).toContain(campos.ideia_id)
+})
+
+test('"Gerar outro" num post de ideia não devolve ideia de outro dia do mês nem legenda de outro post', async () => {
+  // os posts do mês como estão no banco (o próprio post incluído, com id)
+  const doMes = MES_COM_IDEIAS.map((x, k) => ({
+    id: x.ordem === DIA_DE_IDEIA.ordem ? ID : `outro-${k}`, data: x.data, rede: x.rede, tipo: x.tipo, legenda: x.legenda, ideia_id: x.ideia_id ?? null,
+  }))
+  const deps = falsos(comIdeias({ postsDoMes: vi.fn(async () => doMes) }))
+  expect((await trocarPostDoCliente({ post_id: ID }, deps)).status).toBe(200)
+  expect(deps.postsDoMes).toHaveBeenCalledWith('m1')
+  const campos = gravado(deps)
+  const deOutrosDias = doMes.filter((x) => x.data !== DIA_DE_IDEIA.data && x.ideia_id).map((x) => x.ideia_id)
+  expect(campos.ideia_id).not.toBeNull()
+  expect(deOutrosDias).not.toContain(campos.ideia_id)
+  expect(doMes.filter((x) => x.id !== ID && x.rede === 'instagram' && x.tipo === 'feed').map((x) => x.legenda)).not.toContain(campos.legenda)
+})
+
+test('mês sem ideias: nem lê os outros posts do mês', async () => {
+  const deps = falsos({ postsDoMes: vi.fn(async () => []) })
+  expect((await trocarPostDoCliente({ post_id: ID }, deps)).status).toBe(200)
+  expect(deps.postsDoMes).not.toHaveBeenCalled()
 })
 
 test('ideias do mês que não são lidas (linha inválida) ficam de fora sem erro', async () => {

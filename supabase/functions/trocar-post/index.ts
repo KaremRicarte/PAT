@@ -73,6 +73,7 @@ Deno.serve(async (req) => {
     },
     urlAssinada: (path) => urlAssinada(db, 'marcas', path),
     ideiasDoMes: ideiasDoMes(db),
+    postsDoMes: async (mesId) => (await ler(db.from('posts').select('id, data, rede, tipo, legenda, ideia_id').eq('mes_id', mesId))) ?? [],
   }
 
   try {

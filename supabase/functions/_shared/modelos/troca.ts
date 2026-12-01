@@ -11,9 +11,17 @@ const ALEM = 8
 
 const dias = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86400000
 
+// O que já está em outros posts do mês (banco de ideias): a troca não oferece de novo.
+// ideias: os ideia_id dos posts de outros dias; legendas: as dos outros posts da mesma rede e tipo.
+export type Evitar = { ideias?: Iterable<string>, legendas?: Iterable<string> }
+
 // Uma troca, dado o que o cliente já viu. A geração é determinística, então o histórico
 // (trocas 1..n-1) é refeito aqui mesmo, sem precisar guardar nada no banco.
-export function gerarTroca(p: Pacote, alvo: Alvo, n: number): PostGerado | null {
+export function gerarTroca(p: Pacote, alvo: Alvo, n: number, evitar: Evitar = {}): PostGerado | null {
+  const ideiasOcupadas = new Set(evitar.ideias ?? [])
+  const legendasOcupadas = new Set(evitar.legendas ?? [])
+  // candidato que repetiria uma ideia de outro dia ou o texto de outro post do mês
+  const ocupado = (x: PostGerado) => legendasOcupadas.has(x.legenda) || (x.ideia_id !== undefined && ideiasOcupadas.has(x.ideia_id))
   const meses = new Map<number, PostGerado[]>()
   const doMes = (d: number) => {
     if (!meses.has(d)) {
@@ -35,11 +43,11 @@ export function gerarTroca(p: Pacote, alvo: Alvo, n: number): PostGerado | null 
     // 1º o mesmo lugar, girando produtos e temas; 2º outra data do mês, a mais próxima
     for (let d = m; d <= m + ALEM; d++) {
       const x = doLugar(d)
-      if (x && !vistos.has(x.legenda)) return x
+      if (x && !vistos.has(x.legenda) && !ocupado(x)) return x
     }
     for (let d = m; d <= m + ALEM; d++) {
       const x = [...doMes(d)].sort((a, b) => dias(a.data, alvo.data) - dias(b.data, alvo.data) || a.ordem - b.ordem)
-        .find((y) => !vistos.has(y.legenda))
+        .find((y) => !vistos.has(y.legenda) && !ocupado(y))
       if (x) return x
     }
   }

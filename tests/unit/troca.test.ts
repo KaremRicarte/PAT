@@ -3,6 +3,8 @@ import { gerarMes, type Pacote, type PostGerado } from '../../supabase/functions
 import { gerarTroca } from '../../supabase/functions/_shared/modelos/troca.ts'
 import { validarPost } from '../../supabase/functions/_shared/modelos/validar.ts'
 import { RAMOS } from '../../supabase/functions/_shared/modelos/ramos/index.ts'
+import { readFileSync } from 'node:fs'
+import { escolherIdeias, lerIdeia, type Ideia } from '../../supabase/functions/_shared/modelos/ideias.ts'
 
 const doisProdutos = (extra: Partial<Pacote> = {}): Pacote => ({
   ramo: 'ferramentas', estrategia: 'vender', anoMes: '2026-12', inicio: '2026-12-01',
@@ -109,7 +111,7 @@ test('advocacia: troca nunca tem preço nem promoção', () => {
       if (novo) expect(validarPost(novo, RAMOS.advocacia)).toEqual([])
     }
   }
-})
+}, 20000) // gera o mês 5× por post: passa dos 5 s com a suíte inteira rodando junto
 
 // Impressão digital da saída de gerarMes: o mês gerado não pode mudar sem querer.
 // Refeita de propósito nos posts de preço (promoção/vitrine, preco_de/preco_por em todo post).
@@ -132,4 +134,35 @@ test('mês gerado a partir do meio: a troca acha o post mesmo com a agenda do m�
   const original = gerarMes(doisProdutos({ inicio: '2026-12-16' })).filter((p) => p.tipo === 'feed').at(-1)!
   const novo = gerarTroca(doisProdutos(), original, 1)
   expect(novo).toMatchObject({ data: original.data, rede: original.rede, tipo: original.tipo, formato: original.formato })
+})
+
+// Banco de ideias (spec, regra 3): "Gerar outro" num post de ideia oferece uma ideia NOVA da lista do mês,
+// nunca uma que já está em outro dia do mesmo mês (nem a legenda de outro post da mesma rede e tipo).
+describe('troca num mês com ideias (Turismo, março de 2027)', () => {
+  const catalogo = (JSON.parse(readFileSync(new URL('../../supabase/ideias/turismo.json', import.meta.url), 'utf8')) as unknown[])
+    .map(lerIdeia).filter((i): i is Ideia => i !== null)
+  const produtos = [
+    { id: 'ps', nome: 'Pacote Porto Seguro 7 dias', descricao: null, preco: 2199, preco_promo: null },
+    { id: 'cn', nome: 'Caldas Novas em família', descricao: null, preco: null, preco_promo: null },
+  ]
+  test.each(['vender', 'credibilidade'] as const)('%s: a troca n=1 de um post de ideia não repete ideia nem legenda do mês', (estrategia) => {
+    const ids = escolherIdeias({ ideias: catalogo, estrategia, anoMes: '2027-03', produtos, recentes: [] })
+    const p: Pacote = {
+      ramo: 'turismo', estrategia, anoMes: '2027-03', inicio: '2027-03-01',
+      negocio: { nome: 'Sol Viagens', insta: '@sol', tom: 'proximo', horario: '19:00' }, produtos,
+      ideias: ids.map((id) => catalogo.find((i) => i.id === id)!),
+    }
+    const mes = gerarMes(p)
+    const deIdeia = mes.filter((x) => x.rede === 'instagram' && x.tipo === 'feed' && x.ideia_id)
+    expect(deIdeia.length).toBeGreaterThan(3)
+    for (const x of deIdeia) {
+      const ideias = mes.filter((y) => y.data !== x.data && y.ideia_id).map((y) => y.ideia_id!)
+      const legendas = mes.filter((y) => y.ordem !== x.ordem && y.rede === x.rede && y.tipo === x.tipo).map((y) => y.legenda)
+      const novo = gerarTroca(p, x, 1, { ideias, legendas })
+      if (!novo) continue
+      if (novo.ideia_id) expect(ideias, `${x.data} ${x.ideia_id} -> ${novo.ideia_id}`).not.toContain(novo.ideia_id)
+      expect(legendas, x.data).not.toContain(novo.legenda)
+      expect(novo.legenda).not.toBe(x.legenda)
+    }
+  }, 20000)
 })
