@@ -418,3 +418,12 @@ dialog.dialogo .acoes.coluna { display: flex; flex-direction: column; gap: 10px;
 .barra-cota.esgotada span { background: var(--bad); }
 .cota-campo { display: block; margin-top: 6px; font-size: 13px; }
 .cota-campo input { display: block; width: 110px; margin-top: 2px; }
+
+/* Aviso "IA do mês": pílula verde, sublinhado grosso, botão preto com letra verde */
+dialog.janela-cota .pilula-cota { display: inline-block; background: var(--pri); color: var(--pri-ink); font-weight: 700; font-size: 13px; border-radius: 999px; padding: 2px 12px; }
+dialog.janela-cota h2 { margin: 10px 0 4px; }
+dialog.janela-cota h2 .sublinhado { text-decoration: underline; text-decoration-color: var(--pri); text-decoration-thickness: 5px; text-underline-offset: 4px; }
+dialog.janela-cota .cota-bom { font-weight: 700; margin: 0 0 12px; }
+dialog.janela-cota button { background: var(--escuro); color: var(--escuro-ink); }
+dialog.janela-cota .link-cota { display: block; margin-top: 14px; text-align: center; color: var(--ink); font-weight: 600; }
+.selo-cota { display: inline-block; background: var(--menta); color: var(--ink); font-size: 13px; font-weight: 700; border-radius: 999px; padding: 2px 12px; margin: 8px 0 0; }

@@ -9,7 +9,8 @@ import { estadoDoNegocio, nomesDasRedes } from './perguntas.js'
 import { salvarItens, itensParaSalvar } from './negocio.js'
 import { depoisDeSalvar } from './refazer.js'
 import { rotuloEstrategia } from './mes.js'
-import { nomeDoMes } from '../../../supabase/functions/_shared/modelos/calendario.ts'
+import { ultimoDiaDoMes } from './avisoCota.js'
+import { nomeDoMes, hojeEmSaoPaulo } from '../../../supabase/functions/_shared/modelos/calendario.ts'
 
 // '4 itens · 1 sem foto' / '1 item'.
 export function resumoServicos(produtos, ramo, fotosInfo) {
@@ -28,6 +29,8 @@ export function cartaoEsteMes(ctx, mes) {
     onclick: () => telaServicos(ctx) })
   return el('section', { class: 'este-mes', 'aria-label': t('este.titulo') },
     el('h2', { texto: t('este.titulo') }),
+    ctx.iaEsgotada && mes.ano_mes === hojeEmSaoPaulo().slice(0, 7)
+      ? el('p', { class: 'selo-cota', texto: t('este.cota.selo', { dia: ultimoDiaDoMes(mes.ano_mes) }) }) : null,
     // a estratégia é escolhida ao gerar o mês e não muda depois (os posts e as datas já foram montados com ela)
     el('div', { class: 'linha-negocio' }, el('div', {}, el('span', { class: 'rotulo-linha', texto: t('este.estrategia') }),
       el('span', { class: 'valor', texto: rotuloEstrategia(mes.estrategia, ramo) }),

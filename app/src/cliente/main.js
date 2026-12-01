@@ -25,10 +25,11 @@ async function atualizar() {
   usuarioMostrado = sessao?.user.id ?? null
 
   // A situação é sempre relida do banco: um bloqueio vale na próxima abertura.
+  let iaEsgotada = false
   let cliente = null, negocio = null, produtos = [], meses = [], fotosInfo = new Map()
   if (sessao) {
     const { data, error } = await supabase.from('clientes')
-      .select('id, nome, ramo, redes, situacao, senha_provisoria, teste').eq('id', sessao.user.id).maybeSingle()
+      .select('id, nome, ramo, redes, situacao, senha_provisoria, teste, aviso_cota_visto').eq('id', sessao.user.id).maybeSingle()
     if (error) return telaErro()
     cliente = data
   }
@@ -40,6 +41,9 @@ async function atualizar() {
         .eq('cliente_id', cliente.id).order('ano_mes', { ascending: false })
       if (r.error) throw r.error
       meses = r.data
+      // só "sim/não": se a consulta falhar, o app segue sem aviso
+      const { data: esgotada, error: erroCota } = await supabase.rpc('ia_do_mes_esgotada')
+      iaEsgotada = !erroCota && esgotada === true
     } catch (e) {
       console.error(e)
       return telaErro()
@@ -52,7 +56,7 @@ async function atualizar() {
     const { error } = await supabase.from('eventos').insert({ cliente_id: cliente.id, tipo: 'acesso' })
     if (error) { acessoRegistrado = false; console.error(error) }
   }
-  desenhar(tela, { supabase, cliente, negocio, produtos, fotosInfo, meses, atualizar, fimDaRecuperacao: () => { recuperando = false } })
+  desenhar(tela, { supabase, cliente, negocio, produtos, fotosInfo, meses, iaEsgotada, atualizar, fimDaRecuperacao: () => { recuperando = false } })
 }
 
 // O supabase-js avisa: não chamar o próprio supabase dentro do callback; por isso o setTimeout.

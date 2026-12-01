@@ -11,6 +11,7 @@ import { telaQuizMes, mesMostrado, preferirMes } from './mes.js'
 import { aplicarAcao } from './acoesPost.js'
 import { telaPost } from './post.js'
 import { cartaoEsteMes, telaServicos } from './esteMes.js'
+import { abrirAvisoCota } from './avisoCota.js'
 import { montarLembretes } from './lembretes.js'
 
 const SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
@@ -351,5 +352,6 @@ export async function telaCalendario(ctx, diaEscolhido) {
     janelaIA,
   )
   if (iaAtiva && !janelaIADispensada) janelaIA.showModal()
+  else abrirAvisoCota(ctx)
   montarLembretes({ supabase, sino, area: avisoLembrete }).catch((e) => console.error(e)) // sem lembretes, o calendário segue igual
 }

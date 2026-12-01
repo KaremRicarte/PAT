@@ -599,6 +599,18 @@ const pt = {
   'banco.descrevendo': 'Descrevendo…',
   'banco.falhas': '{n} foto(s) não puderam ser enviadas (formato não aceito, como HEIC).',
 
+  // aviso de IA do mês esgotada
+  'cota.aviso.pilula': 'IA do mês',
+  'cota.aviso.titulo': 'Você usou toda a IA do mês.',
+  'cota.aviso.bom': 'Bom sinal: seus posts estão a mil.',
+  'cota.aviso.explica': 'A inteligência artificial que escreve seus textos é cobrada em dólar, e o seu plano inclui uma quantidade por mês. Neste mês, ela chegou ao fim.',
+  'cota.aviso.tranquilo': 'Pode ficar tranquilo: nada para. Seus posts continuam saindo todo dia, agora escritos pelos modelos do PAT feitos sob medida para {nicho}.',
+  'cota.aviso.volta': 'No dia 1º, a IA volta com tudo.',
+  'cota.aviso.entendi': 'Entendi',
+  'cota.aviso.mais': 'Quero mais IA no meu plano →',
+  'cota.aviso.mensagem': 'Oi! Quero mais IA no meu plano do PAT.',
+  'este.cota.selo': 'Modelos do PAT até {dia}',
+
   // artes
   'arte.arraste': 'Arraste para o lado →',
 }
