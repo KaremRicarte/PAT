@@ -106,7 +106,11 @@ const DESTINOS: Record<string, string> = {
 }
 const EPOCAS: Record<string, number[]> = {
   '012': [11, 12], '013': [11, 12], '014': [12, 1, 6, 7], '017': [12, 1], '039': [11, 12, 1, 2], '040': [12, 1],
-  '052': [11, 12], '053': [11, 12], '054': [12, 1, 6, 7], '067': [12, 1],
+  '052': [11, 12], '053': [11, 12], '054': [12, 1, 6, 7], '067': [12],
+}
+// as enquetes com as 2 opções do título
+const ENQUETES: Record<string, [string, string]> = {
+  '059': ['Praia', 'Montanha'], '062': ['Maldivas', 'Caribe'], '069': ['Balão', 'Mergulho'], '070': ['Romântica', 'Aventura'],
 }
 // as que pedem fotos ou depoimentos reais dos clientes
 const PEDE_MATERIAL = ['071', '075', '077', '078']
@@ -167,6 +171,14 @@ describe('catálogo de ideias do Turismo', () => {
     }
   })
 
+  it('as enquetes da tabela existem e têm exatamente as 2 opções', () => {
+    for (const [n, opcoes] of Object.entries(ENQUETES)) {
+      const l = linhas.find((x) => num(x) === n)!
+      expect((l.enquete as string[]).length, n).toBe(2)
+      expect(l.enquete, n).toEqual(opcoes)
+    }
+  })
+
   it('ideias de Stories: o gancho é a pergunta da arte e há enquete quando o formato é enquete', () => {
     for (const l of linhas) {
       const i = lerIdeia(l)!, n = num(l)
@@ -177,6 +189,10 @@ describe('catálogo de ideias do Turismo', () => {
       expect(i.gancho.trim().endsWith('?'), n).toBe(true)
       expect(i.gancho.length, n).toBeLessThanOrEqual(90)
       if (i.formato === 'stories_enquete') expect(i.enquete, n).not.toBeNull()
+      if (ENQUETES[n]) {
+        expect(i.enquete, n).toHaveLength(2)
+        expect(i.enquete, n).toEqual(ENQUETES[n])
+      }
     }
   })
 
