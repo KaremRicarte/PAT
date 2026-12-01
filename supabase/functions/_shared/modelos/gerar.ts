@@ -5,6 +5,7 @@ import { ENGAJA_CTA, RAMOS, itemDoProduto } from './ramos/index.ts'
 import { agendaDoMes } from './calendario.ts'
 import { datasDoMes, diaMes } from './datas.ts'
 import { fraseDoPacote, pacoteAtivo, resumoDoItem } from './pacote.ts'
+import { ehDeStories, ideiaParaAprox, type AproxDeIdeia, type Ideia } from './ideias.ts'
 
 export type Pacote = {
   ramo: string, estrategia: Estrategia, anoMes: string, inicio: string,
@@ -21,6 +22,8 @@ export type Pacote = {
   redes?: readonly Rede[],
   // Dias de post do cliente (painel do admin); ausente = segunda a sexta.
   frequencia?: Frequencia,
+  // Banco de ideias: as ideias do mês, já escolhidas e na ordem de uso (escolherIdeias). Ausente ou vazia = só os temas do ramo.
+  ideias?: Ideia[],
 }
 export type PostGerado = {
   data: string, rede: Rede,
@@ -32,6 +35,8 @@ export type PostGerado = {
   preco_de: number | null, preco_por: number | null,
   // data especial do post (tema do dia, ou aquecimento/dia de uma promoção com data); null = post comum
   ocasiao: Ocasiao | null,
+  // a ideia do banco que o post usa; só existe nos posts que vêm de ideia
+  ideia_id?: string,
 }
 // nome null = promoção marcada para um dia sem data comemorativa ("outro dia")
 export type Ocasiao = { nome: string | null, data: string, fase: 'tema' | 'aquecimento' | 'dia' }
@@ -163,6 +168,8 @@ type Partes = {
   preco: string, preco_de: number | null, preco_por: number | null,
   // a enquete do story do dia (pergunta curta e duas opções para o adesivo de enquete)
   enquete: Enquete,
+  // dia de uma ideia do banco: o id e o quadro que não coube no título (vai na 1ª linha da legenda)
+  ideia_id?: string, quadro?: string,
 }
 type Enquete = { pergunta: string, opcoes: [string, string] }
 const SEM_PRECO = { preco: '', preco_de: null, preco_por: null }
@@ -194,9 +201,15 @@ export function gerarMes(p: Pacote): PostGerado[] {
   const tagsFB = [tagLoja(nome), ramo.tags[0]]
   const siga = crescer && insta ? `Siga ${insta} para mais conteúdo sobre ${ramo.assunto}.` : ''
 
-  const aproxFeed = girar(p.estrategia === 'credibilidade'
-    ? [...ramo.aprox.filter((a) => TEMAS_CONFIANCA.test(a.tema)), ...ramo.aprox.filter((a) => !TEMAS_CONFIANCA.test(a.tema))]
-    : ramo.aprox, desl)
+  // Com ideias: as de feed primeiro (já vêm na ordem da estratégia) e os temas do ramo de reserva.
+  // As ideias de Stories vão para os stories dos dias de demonstração (1 por semana).
+  const ideias = p.ideias ?? []
+  const aproxFeed: (Aprox | AproxDeIdeia)[] = ideias.length
+    ? girar([...ideias.filter((i) => !ehDeStories(i)).map(ideiaParaAprox), ...ramo.aprox], desl)
+    : girar(p.estrategia === 'credibilidade'
+      ? [...ramo.aprox.filter((a) => TEMAS_CONFIANCA.test(a.tema)), ...ramo.aprox.filter((a) => !TEMAS_CONFIANCA.test(a.tema))]
+      : ramo.aprox, desl)
+  const ideiasStories = girar(ideias.filter(ehDeStories), desl)
 
   const out: Omit<PostGerado, 'ordem' | 'horario'>[] = []
 
@@ -234,12 +247,24 @@ export function gerarMes(p: Pacote): PostGerado[] {
       }
     }
     const a = aproxFeed[idx.aprox % aproxFeed.length], { it } = itens[idx.aprox % L]
-    return {
+    const partes: Partes = {
       pilar, titulo: limitar(trocar(a.t, it)), formato: 'carrossel',
       gancho: campo(a, 0, it), meio: campo(a, 2, it), roteiro: `Como montar: ${campo(a, 1, it)}`,
       produto_id: null, descricao: null, conviteProprio: campo(a, 3, it), ...SEM_PRECO,
       enquete: enqueteDoTema(a, it),
     }
+    return 'id' in a ? daIdeia(partes, a, it) : partes
+  }
+  // Dia de ideia: o quadro entra no título ("Quadro · Título") se couber em 90; senão vai na 1ª linha da legenda.
+  // A ideia estática sai em arte única.
+  const daIdeia = (partes: Partes, a: AproxDeIdeia, it: Item): Partes => {
+    const extra: Partial<Partes> = { ideia_id: a.id, formato: a.estatico ? 'arte' : 'carrossel' }
+    if (a.quadro) {
+      const quadro = trocar(a.quadro, it), comQuadro = `${quadro} · ${trocar(a.t, it)}`
+      if (comQuadro.length <= 90) extra.titulo = comQuadro
+      else extra.quadro = quadro
+    }
+    return { ...partes, ...extra }
   }
 
   // Promoção com data: o post forte no dia e até 2 de aquecimento nos dias de feed da semana antes.
@@ -306,6 +331,25 @@ export function gerarMes(p: Pacote): PostGerado[] {
     return demo(x, titulo, { preco: comPacote(x.pr, texto), ...campos })
   }
 
+  // Ideias de Stories: a pergunta é o gancho (se for pergunta) ou o título; as opções, as da enquete da ideia
+  // (ou "Quero / Agora não"); o conteúdo vai no roteiro.
+  const semanaDe = (data: string) => {
+    const d = new Date(`${data}T00:00:00Z`)
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
+    return d.toISOString().slice(0, 10)
+  }
+  const semanasComStory = new Set<string>()
+  let proximaStory = 0
+  const enqueteDaIdeia = (i: Ideia, partes: Partes): Enquete & { conteudo: string } => {
+    const it = itens.find((x) => x.pr.id === partes.produto_id)?.it ?? itens[0].it
+    const gancho = unq(trocar(i.gancho, it))
+    return {
+      pergunta: gancho.trim().endsWith('?') ? gancho : trocar(i.titulo, it),
+      opcoes: i.enquete ? [trocar(i.enquete[0], it), trocar(i.enquete[1], it)] : ['Quero', 'Agora não'],
+      conteudo: unq(trocar(i.conteudo, it)),
+    }
+  }
+
   // ---- Um conteúdo por dia de post (a pauta), adaptado para cada rede ----
   // Instagram post, Facebook, story (em enquete) e status em todo dia; a lista do WhatsApp 1x por semana;
   // o vídeo 2x por semana (agenda). Preço, promoção com data e a data especial valem para todos os posts do dia.
@@ -329,27 +373,36 @@ export function gerarMes(p: Pacote): PostGerado[] {
 
     const conv = crescer || !partes.conviteProprio ? convite() : partes.conviteProprio
     const precos = { preco_de: partes.preco_de, preco_por: partes.preco_por }
-    const comum = { data, pilar: partes.pilar, produto_id: partes.produto_id, ...precos, ocasiao }
+    // a chave ideia_id só existe nos posts que vêm de ideia (sem ideias, o mês sai igual ao de antes)
+    const comum = { data, pilar: partes.pilar, produto_id: partes.produto_id, ...precos, ocasiao,
+      ...(partes.ideia_id ? { ideia_id: partes.ideia_id } : {}) }
     const base = { ...comum, formato: partes.formato, titulo: partes.titulo, roteiro: partes.roteiro }
+    // o quadro que não coube no título abre a legenda, numa linha própria
+    const quadro = partes.quadro ? `${partes.quadro}\n` : ''
     out.push({ ...base, rede: 'instagram', tipo: 'feed', hashtags: tagsIG(partes.pilar),
-      legenda: paragrafos(partes.gancho, partes.meio, partes.preco, conv, siga) })
+      legenda: quadro + paragrafos(partes.gancho, partes.meio, partes.preco, conv, siga) })
     // o Facebook pede imagem única (o público lê a legenda e desliza menos); o carrossel fica no Instagram
     out.push({ ...base, formato: 'arte', rede: 'facebook', tipo: 'feed', hashtags: tagsFB,
-      legenda: paragrafos(partes.gancho, partes.meio, partes.descricao, partes.preco, conv, siga,
+      legenda: quadro + paragrafos(partes.gancho, partes.meio, partes.descricao, partes.preco, conv, siga,
         `${nome}${insta ? ` · Instagram ${insta}` : ''}`) })
 
-    // story: a pauta do dia virada enquete (a pergunta na arte; as duas opções para o adesivo de enquete)
-    const q = enqueteDoDia(partes, ocasiao)
+    // story: a pauta do dia virada enquete (a pergunta na arte; as duas opções para o adesivo de enquete).
+    // Ideia de Stories: no 1º dia de demonstração sem preço nem data especial de cada semana (segunda a domingo).
+    const doStory = partes.pilar === 'demo' && !ocasiao && !partes.preco && !semanasComStory.has(semanaDe(data))
+      ? ideiasStories[proximaStory] : undefined
+    if (doStory) { proximaStory++; semanasComStory.add(semanaDe(data)) }
+    const q = doStory ? enqueteDaIdeia(doStory, partes) : { ...enqueteDoDia(partes, ocasiao), conteudo: '' }
     out.push({ ...comum, rede: 'instagram', tipo: 'stories', formato: 'arte', titulo: limitar(q.pergunta),
       legenda: paragrafos(q.pergunta, partes.preco, `Enquete: ${q.opcoes[0]} / ${q.opcoes[1]}`),
-      hashtags: [], roteiro: `Como montar: a pergunta na arte e o adesivo de enquete com "${q.opcoes[0]}" e "${q.opcoes[1]}".` })
+      hashtags: [], roteiro: `Como montar: ${q.conteudo ? `${q.conteudo} A` : 'a'} pergunta na arte e o adesivo de enquete com "${q.opcoes[0]}" e "${q.opcoes[1]}".`,
+      ...(doStory ? { ideia_id: doStory.id } : {}) })
 
     out.push({ ...comum, rede: 'whatsapp', tipo: 'status', formato: 'texto', titulo: partes.titulo,
       legenda: paragrafos(partes.gancho, partes.preco, CONVITE_STATUS), hashtags: [], roteiro: null })
 
     if (listas.has(data)) {
       out.push({ ...comum, rede: 'whatsapp', tipo: 'lista', formato: 'texto', titulo: limitar(`Mensagem para a lista: ${partes.titulo}`),
-        legenda: paragrafos(`Oi! Aqui é ${nome}.`, partes.gancho, partes.meio, partes.preco, conv), hashtags: [], roteiro: null })
+        legenda: quadro + paragrafos(`Oi! Aqui é ${nome}.`, partes.gancho, partes.meio, partes.preco, conv), hashtags: [], roteiro: null })
     }
 
     if (videos.has(data)) {

@@ -1,0 +1,179 @@
+// O mês com as ideias do banco: os dias de tema usam as ideias escolhidas (na ordem), os Stories recebem
+// as ideias de Stories (1 por semana, em dias de demonstração) e, sem ideias, o mês sai igual ao de antes.
+import { describe, it, expect } from 'vitest'
+import { gerarMes, type Pacote, type PostGerado } from '../../supabase/functions/_shared/modelos/gerar.ts'
+import { refazerUmPost } from '../../supabase/functions/_shared/modelos/refazer.ts'
+import { validarPost } from '../../supabase/functions/_shared/modelos/validar.ts'
+import { RAMOS } from '../../supabase/functions/_shared/modelos/ramos/index.ts'
+import type { Ideia } from '../../supabase/functions/_shared/modelos/ideias.ts'
+
+let n = 0
+const ideia = (extra: Partial<Ideia> = {}): Ideia => {
+  const id = `i${String(++n).padStart(3, '0')}`
+  return {
+    id, ramo: 'agencia-viagens', categoria: 'Dicas e informação', titulo: `Ideia ${id}`, formato: 'carrossel',
+    sazonalidade: null, quadro: null, destino: null, gancho: `Gancho ${id}`, conteudo: `Conteúdo ${id}`, conexao: `Conexão ${id}`,
+    convite: `Convite ${id}`, enquete: null, pede_material: false, ...extra,
+  }
+}
+
+const pacote = (extra: Partial<Pacote> = {}): Pacote => ({
+  ramo: 'turismo', estrategia: 'credibilidade', anoMes: '2026-12', inicio: '2026-12-01',
+  negocio: { nome: 'Sol Viagens', insta: '@solviagens', tom: 'proximo', horario: '19:00' },
+  produtos: [
+    { id: 'g', nome: 'Gramado', descricao: null, preco: 2199, preco_promo: 1799, pacote: { ativo: true } },
+    { id: 'p', nome: 'Portugal', descricao: null, preco: null, preco_promo: null },
+  ],
+  ...extra,
+})
+const doCliente = ['Sol Viagens', 'Gramado', 'Portugal']
+
+const feedIG = (posts: PostGerado[]) => posts.filter((p) => p.rede === 'instagram' && p.tipo === 'feed')
+// segunda-feira da semana (segunda a domingo) de uma data
+const semana = (data: string) => {
+  const d = new Date(`${data}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
+  return d.toISOString().slice(0, 10)
+}
+
+describe('gerarMes sem ideias', () => {
+  it('sem ideias ou com lista vazia: o mesmo mês, sem a chave ideia_id', () => {
+    const sem = gerarMes(pacote())
+    expect(gerarMes(pacote({ ideias: [] }))).toEqual(sem)
+    expect(JSON.stringify(gerarMes(pacote({ ideias: [] })))).toBe(JSON.stringify(sem))
+    for (const p of [...sem, ...gerarMes(pacote({ ideias: [] }))]) expect('ideia_id' in p).toBe(false)
+  })
+})
+
+describe('gerarMes com ideias', () => {
+  it('os dias de tema usam as ideias de feed, na ordem; todos os posts do dia levam o mesmo ideia_id', () => {
+    const ideias = Array.from({ length: 10 }, () => ideia())
+    // vender: menos dias de tema que ideias (credibilidade teria 11 dias de tema e o 11º usaria a reserva)
+    const posts = gerarMes(pacote({ ideias, estrategia: 'vender' }))
+    const aprox = feedIG(posts).filter((p) => p.pilar === 'aprox')
+    expect(aprox.length).toBeGreaterThan(0)
+    expect(aprox.length).toBeLessThanOrEqual(ideias.length)
+    expect(aprox.map((p) => p.ideia_id)).toEqual(ideias.slice(0, aprox.length).map((i) => i.id))
+    for (const dia of aprox) {
+      const doDia = posts.filter((p) => p.data === dia.data)
+      expect(doDia.length).toBeGreaterThan(2)
+      for (const p of doDia) expect(p.ideia_id).toBe(dia.ideia_id)
+    }
+    // o texto vem da ideia
+    const primeira = ideias[0], post = aprox[0]
+    expect(post.titulo).toBe(primeira.titulo)
+    expect(post.legenda).toContain(primeira.gancho)
+    expect(post.legenda).toContain(primeira.conexao)
+    expect(post.roteiro).toBe(`Como montar: ${primeira.conteudo}`)
+  })
+
+  it('quadro com {loja}: entra no título com o nome do negócio', () => {
+    const i = ideia({ quadro: 'Na Mala com {loja}', titulo: 'O que levar para a neve' })
+    const posts = gerarMes(pacote({ ideias: [i] }))
+    const post = feedIG(posts).find((p) => p.ideia_id === i.id)!
+    expect(post.titulo).toBe('Na Mala com Sol Viagens · O que levar para a neve')
+    for (const p of posts) expect([p.titulo, p.legenda, p.roteiro ?? ''].join(' ')).not.toContain('{loja}')
+  })
+
+  it('título com quadro que não cabe em 90: título sozinho e o quadro na 1ª linha da legenda', () => {
+    const nome = 'Agência de Viagens e Turismo Sol Nascente do Litoral Norte SP'.slice(0, 60)
+    expect(nome).toHaveLength(60)
+    const titulo = 'Cinco coisas que ninguém te conta sobre viajar no fim'.slice(0, 50)
+    expect(titulo).toHaveLength(50)
+    const i = ideia({ quadro: 'Na Mala com {loja}', titulo })
+    const posts = gerarMes(pacote({ ideias: [i], negocio: { nome, insta: null, tom: 'proximo', horario: '19:00' } }))
+    const doDia = posts.filter((p) => p.ideia_id === i.id)
+    const ig = doDia.find((p) => p.rede === 'instagram' && p.tipo === 'feed')!
+    expect(ig.titulo).toBe(titulo)
+    expect(ig.titulo.length).toBeLessThanOrEqual(90)
+    expect(ig.legenda.split('\n')[0]).toBe(`Na Mala com ${nome}`)
+    const fb = doDia.find((p) => p.rede === 'facebook')!
+    expect(fb.legenda.startsWith(`Na Mala com ${nome}\n`)).toBe(true)
+    const lista = doDia.find((p) => p.tipo === 'lista')
+    if (lista) expect(lista.legenda.startsWith(`Na Mala com ${nome}\n`)).toBe(true)
+  })
+
+  it('ideia estática: o feed do Instagram sai em arte', () => {
+    const i = ideia({ formato: 'estatico' })
+    const post = feedIG(gerarMes(pacote({ ideias: [i] }))).find((p) => p.ideia_id === i.id)!
+    expect(post.formato).toBe('arte')
+    const c = ideia()
+    expect(feedIG(gerarMes(pacote({ ideias: [c] }))).find((p) => p.ideia_id === c.id)!.formato).toBe('carrossel')
+  })
+
+  it('ideias de Stories: no máximo 1 por semana, em dias de demonstração', () => {
+    const stories = [
+      ideia({ formato: 'stories_enquete', gancho: 'Praia ou serra?', enquete: ['Praia', 'Serra'] }),
+      ideia({ formato: 'stories_quiz', gancho: 'Sem pergunta' }),
+      ...Array.from({ length: 4 }, () => ideia({ formato: 'stories' })),
+    ]
+    const ids = new Set(stories.map((i) => i.id))
+    const posts = gerarMes(pacote({ ideias: stories }))
+    const comIdeia = posts.filter((p) => p.ideia_id && ids.has(p.ideia_id))
+    expect(comIdeia.length).toBeGreaterThan(0)
+    for (const p of comIdeia) {
+      expect(p.rede).toBe('instagram')
+      expect(p.tipo).toBe('stories')
+      expect(p.pilar).toBe('demo')
+      expect(p.preco_por).toBeNull()
+    }
+    const semanas = comIdeia.map((p) => semana(p.data))
+    expect(new Set(semanas).size).toBe(semanas.length)
+    // na ordem da lista
+    expect(comIdeia.map((p) => p.ideia_id)).toEqual(stories.slice(0, comIdeia.length).map((i) => i.id))
+    // a pergunta é o gancho (se for pergunta) ou o título; as opções, as da enquete ou "Quero / Agora não"
+    expect(comIdeia[0].titulo).toBe('Praia ou serra?')
+    expect(comIdeia[0].legenda).toContain('Enquete: Praia / Serra')
+    expect(comIdeia[0].roteiro).toContain(stories[0].conteudo)
+    if (comIdeia[1]) {
+      expect(comIdeia[1].titulo).toBe(stories[1].titulo)
+      expect(comIdeia[1].legenda).toContain('Enquete: Quero / Agora não')
+    }
+    // ideias de Stories não entram no feed
+    for (const p of feedIG(posts)) expect(p.ideia_id === undefined || !ids.has(p.ideia_id)).toBe(true)
+  })
+
+  it('só 1 ideia de feed: os outros dias de tema usam os temas do ramo', () => {
+    const i = ideia()
+    const aprox = feedIG(gerarMes(pacote({ ideias: [i] }))).filter((p) => p.pilar === 'aprox')
+    expect(aprox[0].ideia_id).toBe(i.id)
+    const titulos = new Set(RAMOS.turismo.aprox.map((a) => a.t))
+    expect(aprox.length).toBeGreaterThan(1)
+    for (const p of aprox.slice(1)) {
+      expect('ideia_id' in p).toBe(false)
+      expect(titulos.has(p.titulo)).toBe(true)
+    }
+  })
+
+  it('deslocamento 1 muda a ideia do primeiro dia de tema e é determinístico', () => {
+    const ideias = Array.from({ length: 10 }, () => ideia())
+    const primeiroTema = (posts: PostGerado[]) => feedIG(posts).find((p) => p.pilar === 'aprox')!
+    const d0 = primeiroTema(gerarMes(pacote({ ideias })))
+    const d1 = primeiroTema(gerarMes(pacote({ ideias, deslocamento: 1 })))
+    expect(d1.ideia_id).not.toBe(d0.ideia_id)
+    expect(gerarMes(pacote({ ideias, deslocamento: 1 }))).toEqual(gerarMes(pacote({ ideias, deslocamento: 1 })))
+  })
+
+  it('todos os posts do mês com ideias passam nas checagens', () => {
+    const ideias = [
+      ideia({ quadro: 'Na Mala com {loja}' }), ideia({ formato: 'estatico' }), ideia({ formato: 'reels' }),
+      ideia({ formato: 'stories_enquete', enquete: ['Sim', 'Não'] }), ideia({ formato: 'stories' }),
+      ...Array.from({ length: 6 }, () => ideia()),
+    ]
+    for (const estrategia of ['vender', 'crescer', 'credibilidade', 'tempo'] as const) {
+      for (const p of gerarMes(pacote({ ideias, estrategia }))) expect(validarPost(p, RAMOS.turismo, doCliente)).toEqual([])
+    }
+  })
+
+  it('refazerUmPost mantém a ideia do post', () => {
+    const ideias = Array.from({ length: 10 }, () => ideia())
+    const p = pacote({ ideias })
+    const temas = feedIG(gerarMes(p)).filter((x) => x.pilar === 'aprox')
+    // o post está no lugar de outro dia de tema: a ideia dele pesa mais que a data mais perto
+    const post = { ...temas[3], ideia_id: temas[2].ideia_id }
+    const novo = refazerUmPost(p, post)
+    expect(novo?.ideia_id).toBe(temas[2].ideia_id)
+    expect(novo?.data).toBe(temas[3].data)
+    expect(refazerUmPost(p, { ...temas[3], ideia_id: null })?.ideia_id).toBe(temas[3].ideia_id)
+  })
+})
