@@ -122,6 +122,7 @@ describe('catálogo de ideias do Turismo', () => {
       expect(textos, String(l.id)).not.toMatch(/malibu/i)
       expect(textos, String(l.id)).not.toMatch(PROMOCAO)
       expect(textos, String(l.id)).not.toMatch(/undefined/)
+      expect(textos, String(l.id)).not.toMatch(/\{prod\}/)
     }
   })
 })
@@ -159,9 +160,11 @@ describe('o mês do Turismo com as ideias do catálogo', () => {
     })
   }
 
-  it('cada ideia, sozinha no mês, gera posts válidos com o seu texto', () => {
+  it('cada ideia, sozinha num mês da sua época, gera posts válidos com o seu texto', () => {
     for (const i of todas) {
-      const posts = gerar('tempo', '2026-12', [i])
+      // um mês da época da ideia (a de dezembro, se tiver), para a ideia ser elegível de verdade
+      const mes = i.sazonalidade === null || i.sazonalidade.includes(12) ? 12 : i.sazonalidade[0]
+      const posts = gerar('tempo', mes === 12 ? '2026-12' : `2027-${String(mes).padStart(2, '0')}`, [i])
       const doDia = posts.filter((p) => p.ideia_id === i.id)
       expect(doDia.length, i.id).toBeGreaterThan(0)
       checar(posts)
