@@ -110,5 +110,5 @@
 
 - [ ] `npx supabase functions deploy trocar-post --project-ref bvliykfmrgbrqimmdria`.
 - [ ] `git -c http.sslBackend=schannel push origin v2-etapa3` (Cloudflare publica sozinho).
-- [ ] Ligar `teste=true` em thiago.malibu@gmail.com e edna.lucia@gmail.com (via service role).
-- [ ] Re-enfileirar do Thiago: `ia_estado='fila'` onde `ia_estado='desistiu' and origem='modelo' and estado in ('gerado','reprovado') and postado_em is null and data >= current_date`; conferir que a fila anda (`ia_estado` virando `pronto`).
+- [ ] Ligar `teste=true` na conta do Turismo e em edna.lucia@gmail.com (via service role).
+- [ ] Re-enfileirar do Turismo: `ia_estado='fila'` onde `ia_estado='desistiu' and origem='modelo' and estado in ('gerado','reprovado') and postado_em is null and data >= current_date`; conferir que a fila anda (`ia_estado` virando `pronto`).

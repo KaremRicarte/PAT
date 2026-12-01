@@ -3,7 +3,7 @@
 Data: 2026-11-30 · Aprovado pela Karem em 2026-11-30.
 
 ## Por quê
-A Karem testa cada ramo com uma conta própria (thiago.malibu@gmail.com = Turismo, edna.lucia@gmail.com = Beleza).
+A Karem testa cada ramo com uma conta própria (Turismo e edna.lucia@gmail.com = Beleza).
 Ela refaz muito e estoura o limite da IA (404/400 em novembro), e aí a IA desiste em silêncio e o mês sai só com
 modelos e arte tipográfica. Ela também precisa, quando quiser, ver o app exatamente como um cliente real.
 
@@ -42,5 +42,5 @@ modelos e arte tipográfica. Ela também precisa, quando quiser, ver o app exata
 - Textos em PT e ES no textos.js.
 
 ## Depois de publicar (pat-dev)
-Ligar a chave em thiago.malibu e edna.lucia e re-enfileirar os posts de dezembro do Thiago que estão em `desistiu`
+Ligar a chave na conta do Turismo e em edna.lucia e re-enfileirar os posts de dezembro do Turismo que estão em `desistiu`
 (origem modelo, estado gerado/reprovado, não postados, data ≥ hoje).
