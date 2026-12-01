@@ -40,7 +40,7 @@ const contexto = (extra: Partial<Contexto> = {}): Contexto => ({
 
 type Opcoes = {
   semChave?: boolean,
-  usoNoMes?: number,
+  restante?: number | null,
   ctx?: Contexto | null,
   info?: Record<string, { descricao: string | null, serve: boolean | null }>,
   // respostas da IA por tipo de pedido
@@ -55,7 +55,6 @@ type Opcoes = {
   duracaoChamada?: number,
   // imagem gerada devolvida por deps.gerarImagem (null = a geração falhou; omitido = sem chave, gerarImagem null)
   gerada?: typeof GERADA | null,
-  geradas?: number,
   palavras?: (p: PedidoIA) => RespostaIA,
 }
 
@@ -84,7 +83,7 @@ function montar(o: Opcoes = {}) {
   const deps: DepsMelhorar = {
     chamar: o.semChave ? null : (ms) => { tempos.push(ms); return chamar },
     agora: () => relogio.t,
-    contarNoMes: async () => (o.usoNoMes ?? 0) + usos.length,
+    restanteNoMes: async () => (o.restante ?? null) === null ? null : o.restante! - usos.length * 0.30,
     registrarUso: async (r) => { usos.push(r) },
     contexto: async () => (o.ctx !== undefined ? o.ctx : contexto()),
     fotosInfo: async (paths) => Object.fromEntries(paths.filter((p) => o.info?.[p]).map((p) => [p, o.info![p]])),
@@ -96,7 +95,6 @@ function montar(o: Opcoes = {}) {
     buscarPixabay: async () => [],
     idsUsados: async () => [],
     gerarImagem: o.gerada === undefined ? null : async (prompt, formato, ms) => { geracoes.push([prompt, formato, ms]); return o.gerada! },
-    geradasNoMes: async () => o.geradas ?? 0,
     copiarExterna: async (cliente, origem, e) => { copias.push(e.url); return `${cliente}/banco/${origem}-${e.id}.jpg` },
     copiarDoBanco: async (cliente, path) => { copias.push(path); return `${cliente}/banco/banco-${path.split('/').pop()}` },
     registrarUsada: async (cliente, path) => { usadas.push([cliente, path]) },
@@ -147,8 +145,8 @@ describe('melhorarUmPost', () => {
     expect(m.marcados).toEqual([{ id: 'p1', estado: 'pulado' }])
   })
 
-  test('limite do mês estourado: não chama a IA', async () => {
-    const m = montar({ usoNoMes: 400 })
+  test('restante <= 0: desiste sem procurar imagem', async () => {
+    const m = montar({ restante: 0 })
     const r = await melhorarUmPost(m.deps, post())
     expect(r).toBe('desistiu')
     expect(m.pedidos).toEqual([])
@@ -450,9 +448,9 @@ describe('imagem gerada, aproximação e imagem ilustrativa', () => {
     expect(m.usos.filter((u) => u.tipo === 'gerada')).toEqual([])
   })
 
-  test('limite de geradas no mês: não gera', async () => {
-    const m = montar({ ctx: geral(), gerada: GERADA, geradas: 20 })
-    expect(await melhorarUmPost(m.deps, pg())).toBe('pronto')
+  test('restante <= 0: não gera imagem', async () => {
+    const m = montar({ ctx: geral(), gerada: GERADA, restante: 0 })
+    expect(await melhorarUmPost(m.deps, pg())).toBe('desistiu')
     expect(m.geracoes).toEqual([])
   })
 

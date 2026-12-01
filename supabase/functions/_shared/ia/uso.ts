@@ -1,12 +1,11 @@
-// Limite mensal e registro de uso da IA (Etapa 4A, spec §5 e §7 item 13). Puro: o banco entra por `contarNoMes` e `registrar`.
+// Cota em R$ e registro de uso da IA. Puro: o banco entra por `restanteNoMes` e `registrar`.
 // Fica em volta da ChamarIA porque escreverPost/descreverFoto devolvem null sem os tokens quando a IA falha:
 // assim TODA chamada feita (inclusive as novas tentativas e as que falham) é registrada e conta no limite.
 import type { ChamarIA, RespostaIA } from './escrever.ts'
 import { custoUsd } from './custo.ts'
 
-export const LIMITE_MENSAL = 400
-// imagens geradas (fal.ai) por cliente no mês: contadas à parte das chamadas de IA (uso_ia_geradas_no_mes)
-export const LIMITE_GERADAS = 20
+// custo estimado (R$) de uma chamada em andamento, descontado do restante enquanto ela não é registrada
+export const CUSTO_RESERVA_BRL = 0.30
 
 export type TipoUso = 'foto' | 'post' | 'troca' | 'imagem' | 'gerada'
 export type RegistroUso = {
@@ -18,25 +17,23 @@ export function comLimiteEUso(chamar: ChamarIA, o: {
   clienteId: string | null,
   tipo: TipoUso,
   registrar: (r: RegistroUso) => Promise<void>,
-  // chamadas do cliente no mês do calendário (uso_ia_no_mes)
-  contarNoMes: (clienteId: string) => Promise<number>,
-  limite?: number,
+  // R$ que restam da cota do mês (ia_restante_brl); null = sem limite
+  restanteNoMes: (clienteId: string) => Promise<number | null>,
 }): ChamarIA {
-  const limite = o.limite ?? LIMITE_MENSAL
-  // chamadas deste invólucro já liberadas e ainda não registradas: entram na conta, para chamadas
-  // em paralelo não passarem do limite juntas (entre execuções diferentes da função ainda pode passar por poucas)
+  // chamadas deste invólucro já liberadas e ainda não registradas: entram na conta (CUSTO_RESERVA_BRL cada), para
+  // chamadas em paralelo não passarem da cota juntas (entre execuções diferentes da função ainda pode passar por pouco)
   let emAndamento = 0
   return async (pedido) => {
     if (o.clienteId !== null) {
-      let usadas: number
+      let restante: number | null
       try {
-        usadas = await o.contarNoMes(o.clienteId)
+        restante = await o.restanteNoMes(o.clienteId)
       } catch (e) {
-        // sem saber o uso, não arrisca gastar: segue com modelos
-        console.error('uso da IA: não consegui contar o mês', o.clienteId, e)
+        // sem saber o restante, não arrisca gastar: segue com modelos
+        console.error('uso da IA: não consegui ler o restante da cota', o.clienteId, e)
         return { ok: false, motivo: 'erro' }
       }
-      if (usadas + emAndamento >= limite) return { ok: false, motivo: 'limite' }
+      if (restante !== null && restante - emAndamento * CUSTO_RESERVA_BRL <= 0) return { ok: false, motivo: 'limite' }
     }
 
     emAndamento++

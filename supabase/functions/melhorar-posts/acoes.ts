@@ -13,7 +13,7 @@ import {
   type DepsImagens, type ImagemEscolhida,
 } from '../_shared/ia/imagens.ts'
 import { custoImagemGerada } from '../_shared/ia/custo.ts'
-import { comLimiteEUso, LIMITE_MENSAL, type RegistroUso, type TipoUso } from '../_shared/ia/uso.ts'
+import { comLimiteEUso, type RegistroUso, type TipoUso } from '../_shared/ia/uso.ts'
 import { INSTRUCOES_ESCOLHA } from '../_shared/ia/instrucoes.ts'
 
 // Linha de posts devolvida por pegar_posts_para_ia (já marcada 'trabalhando', com ia_em desta execução).
@@ -57,7 +57,7 @@ export type DepsMelhorar = Omit<DepsImagens, 'escolher' | 'palavras' | 'gerar'> 
   chamar: ((timeoutMs: number) => ChamarIA) | null,
   // relógio (ms), para o prazo da execução
   agora: () => number,
-  contarNoMes: (clienteId: string) => Promise<number>,
+  restanteNoMes: (clienteId: string) => Promise<number | null>,
   registrarUso: (r: RegistroUso) => Promise<void>,
   // mês do post -> cliente, ramo, estratégia, negócio e produtos
   contexto: (mesId: string) => Promise<Contexto | null>,
@@ -181,8 +181,9 @@ async function melhorarComPrazo(
   // ramos só de texto (advocacia, psicologia): post geral fica só texto, como fotoDoPost em situacao.js
   const soTexto = RAMOS[ramo].textOnly
 
-  // limite do mês já estourado: nem procura imagem
-  if ((await deps.contarNoMes(clienteId)) >= LIMITE_MENSAL) return desistir()
+  // cota do mês já esgotada: nem procura imagem
+  const cota = await deps.restanteNoMes(clienteId)
+  if (cota !== null && cota <= 0) return desistir()
 
   // Cada chamada: tempo cortado pelo prazo, guardando `reserva` para o que vem depois. Sem tempo -> SemTempo
   // (o post é adiado sem gastar a chamada). Tempo esgotado numa chamada que cortamos também é falta de tempo.
@@ -190,7 +191,7 @@ async function melhorarComPrazo(
     const ms = Math.min(TEMPO_MAX_CHAMADA_MS, restante() - reserva - MARGEM_MS)
     if (ms < MIN_CHAMADA_MS) throw new SemTempo()
     const r = await comLimiteEUso(deps.chamar!(ms), {
-      clienteId, tipo, registrar: deps.registrarUso, contarNoMes: deps.contarNoMes,
+      clienteId, tipo, registrar: deps.registrarUso, restanteNoMes: deps.restanteNoMes,
     })(pedido)
     if (!r.ok && r.motivo === 'tempo' && ms < TEMPO_MAX_CHAMADA_MS) throw new SemTempo()
     if (!r.ok && r.motivo === 'ocupado') throw new Ocupado()

@@ -18,7 +18,7 @@ export type DepsNaHora = {
   chamar: ((timeoutMs: number) => ChamarIA) | null,
   // relógio (ms), para o prazo
   agora: () => number,
-  contarNoMes: (clienteId: string) => Promise<number>,
+  restanteNoMes: (clienteId: string) => Promise<number | null>,
   registrarUso: (r: RegistroUso) => Promise<void>,
   // linhas de fotos_ia destes caminhos (os que não estão lá ficam de fora)
   fotosInfo: (paths: string[]) => Promise<Record<string, InfoFoto>>,
@@ -39,7 +39,7 @@ export async function escreverNaHora(deps: DepsNaHora, a: {
     const ms = prazo - deps.agora()
     if (ms < MIN_NA_HORA_MS) return { ok: false, motivo: 'tempo' }
     return comLimiteEUso(criar(ms), {
-      clienteId: a.clienteId, tipo: 'troca', registrar: deps.registrarUso, contarNoMes: deps.contarNoMes,
+      clienteId: a.clienteId, tipo: 'troca', registrar: deps.registrarUso, restanteNoMes: deps.restanteNoMes,
     })(pedido)
   }
   try {

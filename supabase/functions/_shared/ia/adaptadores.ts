@@ -171,11 +171,12 @@ export const registrarUso = (db: SupabaseClient) => async (r: RegistroUso): Prom
   if (error) throw error
 }
 
-// Chamadas do cliente no mês do calendário (São Paulo). Lança erro se o banco falhar (comLimiteEUso então não chama a IA).
-export const contarUsoNoMes = (db: SupabaseClient) => async (clienteId: string): Promise<number> => {
-  const { data, error } = await db.rpc('uso_ia_no_mes', { p_cliente: clienteId })
+// R$ que restam da cota do cliente no mês (null = sem limite). O numeric do Postgres chega como texto.
+// Lança erro se o banco falhar (comLimiteEUso então não chama a IA).
+export const restanteNoMes = (db: SupabaseClient) => async (clienteId: string): Promise<number | null> => {
+  const { data, error } = await db.rpc('ia_restante_brl', { p_cliente: clienteId })
   if (error) throw error
-  return typeof data === 'number' ? data : Number(data ?? 0)
+  return data === null || data === undefined ? null : Number(data)
 }
 
 // ---------- Pexels e Pixabay ----------

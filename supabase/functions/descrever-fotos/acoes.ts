@@ -27,7 +27,7 @@ export type DepsDescrever = {
   urlAssinada: (bucket: 'marcas' | 'banco', path: string) => Promise<string | null>,
   // null = sem ANTHROPIC_API_KEY
   chamar: ChamarIA | null,
-  contarNoMes: (clienteId: string) => Promise<number>,
+  restanteNoMes: (clienteId: string) => Promise<number | null>,
   registrarUso: (r: RegistroUso) => Promise<void>,
   gravarFoto: (linha: LinhaFotoIA) => Promise<void>,
 }
@@ -75,7 +75,7 @@ export async function descreverFotos(entrada: unknown, deps: DepsDescrever): Pro
   if (!novos.length) return NADA
 
   const comUso = comLimiteEUso(deps.chamar, {
-    clienteId: alvo.clienteId, tipo: 'foto', registrar: deps.registrarUso, contarNoMes: deps.contarNoMes,
+    clienteId: alvo.clienteId, tipo: 'foto', registrar: deps.registrarUso, restanteNoMes: deps.restanteNoMes,
   })
   let bateuLimite = false
   const chamar: ChamarIA = async (pedido) => {

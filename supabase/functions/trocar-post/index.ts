@@ -4,7 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { precosVisiveis } from '../_shared/modelos/precos.ts'
 import type { Resposta } from '../admin-clientes/acoes.ts'
-import { contarUsoNoMes, criarChamarIA, registrarUso, TEMPO_TROCA_MS, urlAssinada } from '../_shared/ia/adaptadores.ts'
+import { restanteNoMes, criarChamarIA, registrarUso, TEMPO_TROCA_MS, urlAssinada } from '../_shared/ia/adaptadores.ts'
 import { trocarPostDoCliente, type DepsTroca, type PostDoMes } from './acoes.ts'
 
 const CORS = {
@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     // sem chave: null (nada de IA nem de uso registrado). Cada chamada recebe o tempo que sobra do prazo.
     chamar: CHAVE_IA ? (ms) => criarChamarIA(CHAVE_IA, { timeoutMs: Math.min(ms, TEMPO_TROCA_MS), effort: 'low' }) : null,
     agora: () => Date.now(),
-    contarNoMes: contarUsoNoMes(db),
+    restanteNoMes: restanteNoMes(db),
     registrarUso: registrarUso(db),
     async fotosInfo(paths) {
       const linhas = await ler<{ path: string, descricao: string | null, serve: boolean | null }[]>(

@@ -35,7 +35,7 @@ function montar(o: { semChave?: boolean, responder?: (p: PedidoIA) => RespostaIA
     gravar,
     chamar: o.semChave ? null : () => chamar,
     agora: () => 0,
-    contarNoMes: async () => usos.length,
+    restanteNoMes: async () => null,
     registrarUso: async (r) => { usos.push(r) },
     fotosInfo: async (paths) => Object.fromEntries(paths.map((p) => [p, { descricao: `Descrição guardada de ${p}`, serve: true }])),
     urlAssinada: async (path) => `https://assinada/${path}`,
@@ -134,11 +134,11 @@ test('erro inesperado no caminho da IA → { post: null } com 200', async () => 
 })
 
 test('sem chave da Anthropic: { post: null } sem IA nem uso registrado', async () => {
-  const contarNoMes = vi.fn(async () => 0)
+  const restanteNoMes = vi.fn(async () => 0)
   const registrarUso = vi.fn(async () => {})
-  const { deps, gravar } = montar({ semChave: true }, { contarNoMes, registrarUso })
+  const { deps, gravar } = montar({ semChave: true }, { restanteNoMes, registrarUso })
   expect(await reescreverPostDoCliente({ post_id: ID }, deps)).toEqual({ status: 200, corpo: { post: null } })
-  expect(contarNoMes).not.toHaveBeenCalled()
+  expect(restanteNoMes).not.toHaveBeenCalled()
   expect(registrarUso).not.toHaveBeenCalled()
   expect(gravar).not.toHaveBeenCalled()
 })

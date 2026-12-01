@@ -15,7 +15,7 @@ test('escreverNaHora com foto do banco avisa o redator que é ilustrativa', asyn
     return { ok: false, motivo: 'recusa' }
   }
   const deps = {
-    chamar: () => chamar, agora: () => 0, registrarUso: async () => {}, contarNoMes: async () => 0,
+    chamar: () => chamar, agora: () => 0, registrarUso: async () => {}, restanteNoMes: async () => null,
     urlAssinada: async () => 'https://exemplo/x.jpg',
   } as unknown as DepsNaHora
   await escreverNaHora(deps, {

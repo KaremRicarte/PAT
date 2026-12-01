@@ -5,7 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { hojeEmSaoPaulo } from '../_shared/modelos/calendario.ts'
 import {
-  contarUsoNoMes, copiarDoBanco, copiarExterna, criarBuscarPexels, criarBuscarPixabay, criarChamarIA, criarGerarImagem,
+  restanteNoMes, copiarDoBanco, copiarExterna, criarBuscarPexels, criarBuscarPixabay, criarChamarIA, criarGerarImagem,
   registrarUso, TEMPO_FILA_MS, urlAssinada,
 } from '../_shared/ia/adaptadores.ts'
 import { melhorarUmPost, processarFila, type Contexto, type DepsMelhorar, type PostDaFila } from './acoes.ts'
@@ -41,7 +41,7 @@ function criarDeps(): { deps: DepsMelhorar, pegar: (n: number) => Promise<PostDa
     // Cada chamada recebe o tempo cortado pelo prazo da execução (nunca mais que TEMPO_FILA_MS).
     chamar: CHAVE_IA ? (ms) => criarChamarIA(CHAVE_IA, { timeoutMs: Math.min(ms, TEMPO_FILA_MS) }) : null,
     agora: () => Date.now(),
-    contarNoMes: contarUsoNoMes(db),
+    restanteNoMes: restanteNoMes(db),
     registrarUso: registrarUso(db),
 
     async contexto(mesId) {
@@ -102,10 +102,6 @@ function criarDeps(): { deps: DepsMelhorar, pegar: (n: number) => Promise<PostDa
     },
     // imagem gerada pelo fal.ai; sem FAL_KEY o adaptador é null e nada é gerado
     gerarImagem: criarGerarImagem(CHAVE_FAL),
-    async geradasNoMes(clienteId) {
-      const n = await ler<number>(db.rpc('uso_ia_geradas_no_mes', { p_cliente: clienteId }))
-      return Number(n ?? 0)
-    },
     copiarExterna: (clienteId, origem, externa) => copiarExterna(db, clienteId, origem, externa),
     copiarDoBanco: (clienteId, path) => copiarDoBanco(db, clienteId, path),
     async registrarUsada(clienteId, path) {

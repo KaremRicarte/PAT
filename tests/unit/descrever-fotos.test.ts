@@ -8,7 +8,7 @@ const BOA: RespostaIA = { ok: true, tokensEntrada: 1500, tokensSaida: 80, dados:
 const RUIM: RespostaIA = { ok: true, tokensEntrada: 1500, tokensSaida: 80, dados: { descricao: 'Foto escura.', serve: false, motivo: 'Escura demais.' } }
 
 function montar(o: {
-  admin?: boolean, resposta?: (p: PedidoIA) => RespostaIA, semChave?: boolean, usoNoMes?: number,
+  admin?: boolean, resposta?: (p: PedidoIA) => RespostaIA, semChave?: boolean, restante?: number | null,
   descritas?: string[], semArquivo?: string[], cliente?: Awaited<ReturnType<DepsDescrever['cliente']>>,
 } = {}) {
   const pedidos: PedidoIA[] = []
@@ -26,7 +26,7 @@ function montar(o: {
       return (o.semArquivo ?? []).includes(path) ? null : `https://assinada/${bucket}/${path}`
     },
     chamar: o.semChave ? null : chamar,
-    contarNoMes: async () => (o.usoNoMes ?? 0) + usos.length,
+    restanteNoMes: async () => (o.restante ?? null) === null ? null : o.restante! - usos.length * 0.30,
     registrarUso: async (r) => { usos.push(r) },
     gravarFoto: async (l) => { gravadas.push(l) },
   }
@@ -65,16 +65,16 @@ describe('cliente', () => {
     expect(m.urls.map(([, p]) => p)).toEqual([`${UID}/negocio/b.jpg`])
   })
 
-  test('limite do mês estourado: 200 com zero e sem chamar a IA', async () => {
-    const m = montar({ usoNoMes: 400 })
+  test('restante <= 0: 200 com zero e sem chamar a IA', async () => {
+    const m = montar({ restante: 0 })
     const r = await descreverFotos({ paths: [`${UID}/negocio/a.jpg`, `${UID}/negocio/b.jpg`] }, m.deps)
     expect(r).toEqual({ status: 200, corpo: { descritas: 0, fotos: [] } })
     expect(m.pedidos).toHaveLength(0)
     expect(m.gravadas).toHaveLength(0)
   })
 
-  test('limite estoura no meio: para de chamar', async () => {
-    const m = montar({ usoNoMes: 399 })
+  test('a cota esgota no meio: para de chamar', async () => {
+    const m = montar({ restante: 0.30 })
     const paths = [1, 2, 3, 4, 5].map((i) => `${UID}/negocio/${i}.jpg`)
     const r = await descreverFotos({ paths }, m.deps)
     expect(r.corpo).toMatchObject({ descritas: 1 })
@@ -157,7 +157,7 @@ describe('entrada', () => {
 
 describe('admin', () => {
   test('com ramo: lê do bucket banco e grava origem banco, cliente_id null; uso sem cliente e sem limite', async () => {
-    const m = montar({ admin: true, usoNoMes: 10_000, cliente: null })
+    const m = montar({ admin: true, restante: 0, cliente: null })
     const r = await descreverFotos({ paths: ['beleza/a.jpg', 'beleza/b.jpg'], ramo: 'beleza' }, m.deps)
     expect(r.status).toBe(200)
     expect(r.corpo).toMatchObject({ descritas: 2 })

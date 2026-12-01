@@ -1,7 +1,6 @@
 // Escolha da imagem do post (Etapa 4A, spec §3.3, §3.4 e §7 itens 9, 10, 14, 17, 18). Puro: tudo o que vem de fora
 // (banco, Pexels, Pixabay, a IA que olha as candidatas) entra em `deps`; aqui só ficam as regras.
 import type { Palavras } from './palavras.ts'
-import { LIMITE_GERADAS } from './uso.ts'
 import { indiceDoRevezamento } from '../modelos/revezamento.ts'
 
 export { indiceDoRevezamento }
@@ -46,8 +45,8 @@ export type DepsImagens = {
   palavras: (tema: string) => Promise<Palavras | null>,
   // Gera a imagem (fal.ai); null = sem chave ou falhou.
   gerar: ((prompt: string, formato: 'feed' | 'vertical') => Promise<{ id: string, url: string } | null>) | null,
-  // Imagens geradas para o cliente neste mês (limite LIMITE_GERADAS).
-  geradasNoMes: (clienteId: string) => Promise<number>,
+  // R$ que restam da cota do cliente no mês; null = sem limite.
+  restanteNoMes: (clienteId: string) => Promise<number | null>,
 }
 
 export type ImagemEscolhida = {
@@ -111,10 +110,11 @@ export async function escolherImagemGeral(deps: DepsImagens, a: {
 
   if (!palavras || !deps.gerar) return null
   try {
-    if ((await deps.geradasNoMes(clienteId)) >= LIMITE_GERADAS) return null
+    const restante = await deps.restanteNoMes(clienteId)
+    if (restante !== null && restante <= 0) return null
   } catch (e) {
-    // sem saber quantas já foram geradas, não gera (o limite protege o custo)
-    console.error('imagens: não consegui contar as imagens geradas', e)
+    // sem saber o restante da cota, não gera (o limite protege o custo)
+    console.error('imagens: não consegui ler o restante da cota', e)
     return null
   }
   const g = await deps.gerar(palavras.prompt_imagem, a.formato)

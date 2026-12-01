@@ -52,7 +52,7 @@ function deps(o: Partial<DepsImagens> = {}): DepsImagens {
     idsUsados: async () => [],
     palavras: async () => ({ busca_pt: 'mesa posta', busca_en: 'table setting', prompt_imagem: 'a set table' }),
     gerar: null,
-    geradasNoMes: async () => 0,
+    restanteNoMes: async () => null,
     ...o,
   }
 }
@@ -161,18 +161,18 @@ describe('escolherImagemGeral: palavras-chave, aproximação e geração', () =>
     expect(r).toMatchObject({ origem: 'gerada', path: 'https://v3b.fal.media/x.jpg', descricao: 'a set table', externo: { id: 'g1' } })
     expect(chamadas).toEqual([['a set table', 'feed']])
   })
-  it('limite de geradas: não gera', async () => {
+  it('restante <= 0: não gera imagem', async () => {
     let gerou = false
     const r = await escolherImagemGeral(deps({
-      geradasNoMes: async () => 20, gerar: async () => { gerou = true; return { id: 'g', url: 'u' } },
+      restanteNoMes: async () => 0, gerar: async () => { gerou = true; return { id: 'g', url: 'u' } },
     }), base)
     expect(gerou).toBe(false)
     expect(r).toBeNull()
   })
-  it('erro ao contar as geradas: não gera', async () => {
+  it('erro ao ler o restante: não gera', async () => {
     let gerou = false
     const r = await escolherImagemGeral(deps({
-      geradasNoMes: async () => { throw new Error('rpc') }, gerar: async () => { gerou = true; return { id: 'g', url: 'u' } },
+      restanteNoMes: async () => { throw new Error('rpc') }, gerar: async () => { gerou = true; return { id: 'g', url: 'u' } },
     }), base)
     expect(gerou).toBe(false)
     expect(r).toBeNull()

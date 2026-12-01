@@ -24,19 +24,25 @@ test('cliente não liga a própria chave de teste', async () => {
   expect(data.teste).toBe(false)
 })
 
-test('contador da IA zera para conta de teste e, ao desligar, recomeça do zero', async () => {
+test('cota da IA: conta de teste não tem limite e, ao desligar, recomeça cheia', async () => {
   const a = await novoCliente(), adm = await novaAdmin(), s = servico()
   const linha = { cliente_id: a.id, tipo: 'post', tokens_entrada: 1, tokens_saida: 1, custo_usd: 0.01 }
   expect((await s.from('uso_ia').insert([linha, linha, linha, { ...linha, tipo: 'gerada' }])).error).toBeNull()
-  const conta = async () => [(await s.rpc('uso_ia_no_mes', { p_cliente: a.id })).data, (await s.rpc('uso_ia_geradas_no_mes', { p_cliente: a.id })).data]
-  expect(await conta()).toEqual([3, 1])
+  // numeric chega como texto (ou número): null = sem limite
+  const restante = async () => {
+    const { data, error } = await s.rpc('ia_restante_brl', { p_cliente: a.id })
+    expect(error).toBeNull()
+    return data === null ? null : Number(data)
+  }
+  const cheia = Number((await s.from('cotas_ia').select('cota_brl').eq('cliente_id', a.id).single()).data.cota_brl)
+  expect(await restante()).toBeLessThan(cheia)
   await adm.db.from('clientes').update({ teste: true }).eq('id', a.id)
-  expect(await conta()).toEqual([0, 0])
+  expect(await restante()).toBeNull()
   await adm.db.from('clientes').update({ teste: false }).eq('id', a.id)
   // ao desligar, o uso feito no teste não conta: a conta volta como um cliente real que ainda não usou nada
-  expect(await conta()).toEqual([0, 0])
+  expect(await restante()).toBe(cheia)
   expect((await s.from('uso_ia').insert(linha)).error).toBeNull()
-  expect(await conta()).toEqual([1, 0])
+  expect(await restante()).toBeLessThan(cheia)
   await s.from('uso_ia').delete().eq('cliente_id', a.id)
 })
 

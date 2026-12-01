@@ -23,7 +23,7 @@ const falsos = (extra: Partial<DepsTroca> = {}): DepsTroca => ({
   // sem chave da Anthropic: o caminho de hoje (modelos)
   chamar: null,
   agora: () => 0,
-  contarNoMes: async () => 0,
+  restanteNoMes: async () => null,
   registrarUso: async () => {},
   fotosInfo: async () => ({}),
   urlAssinada: async (path) => `https://assinada/${path}`,
@@ -291,16 +291,16 @@ test('erro inesperado no caminho da IA (ex.: Storage) → modelo, sem erro para 
 
 test('sem chave da Anthropic: nada de IA nem de uso registrado', async () => {
   const registrarUso = vi.fn(async () => {})
-  const contarNoMes = vi.fn(async () => 0)
-  const deps = falsos({ registrarUso, contarNoMes })
+  const restanteNoMes = vi.fn(async () => 0)
+  const deps = falsos({ registrarUso, restanteNoMes })
   expect((await trocarPostDoCliente({ post_id: ID }, deps)).status).toBe(200)
   expect(registrarUso).not.toHaveBeenCalled()
-  expect(contarNoMes).not.toHaveBeenCalled()
+  expect(restanteNoMes).not.toHaveBeenCalled()
   expect(gravado(deps)).toMatchObject({ origem: 'modelo', ia_estado: 'pulado' })
 })
 
-test('limite do mês da IA estourado: modelo, e a troca conta nas 10', async () => {
-  const { deps, pedidos } = comIA(() => ok(TEXTO_IA), { contarNoMes: async () => 400 })
+test('cota da IA esgotada (restante <= 0): modelo, e a troca conta nas 10', async () => {
+  const { deps, pedidos } = comIA(() => ok(TEXTO_IA), { restanteNoMes: async () => 0 })
   expect((await trocarPostDoCliente({ post_id: ID }, deps)).status).toBe(200)
   expect(pedidos).toHaveLength(0)
   expect(gravado(deps)).toMatchObject({ origem: 'modelo', trocas: 3 })

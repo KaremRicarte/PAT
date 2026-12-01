@@ -3,7 +3,7 @@
 // responde 200 com nada descrito (o app segue igual).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import type { Resposta } from '../admin-clientes/acoes.ts'
-import { contarUsoNoMes, criarChamarIA, registrarUso, TEMPO_FILA_MS, urlAssinada } from '../_shared/ia/adaptadores.ts'
+import { restanteNoMes, criarChamarIA, registrarUso, TEMPO_FILA_MS, urlAssinada } from '../_shared/ia/adaptadores.ts'
 import { descreverFotos, type DepsDescrever } from './acoes.ts'
 
 const CORS = {
@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
     },
     urlAssinada: (bucket, path) => urlAssinada(db, bucket, path),
     chamar: CHAVE_IA ? criarChamarIA(CHAVE_IA, { timeoutMs: TEMPO_FILA_MS }) : null,
-    contarNoMes: contarUsoNoMes(db),
+    restanteNoMes: restanteNoMes(db),
     registrarUso: registrarUso(db),
     async gravarFoto(linha) {
       const { error } = await db.from('fotos_ia').upsert(linha, { onConflict: 'path' })

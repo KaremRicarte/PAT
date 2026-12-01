@@ -101,8 +101,9 @@ test('cliente não lê uso_ia nem o bucket banco; admin lê uso_ia e o bucket', 
   expect(r.data ?? []).toHaveLength(0)
   const ra = await adm.db.from('uso_ia').select('*').eq('cliente_id', a.id)
   expect(ra.data.length).toBeGreaterThan(0)
-  const { data: n } = await s.rpc('uso_ia_no_mes', { p_cliente: a.id })
-  expect(n).toBe(1)
+  const { data: restante } = await s.rpc('ia_restante_brl', { p_cliente: a.id })
+  expect(restante).not.toBeNull()
+  expect(Number(restante)).toBeLessThan(25)
 
   const caminho = `teste/${randomUUID()}.jpg`
   const up = await s.storage.from('banco').upload(caminho, new Uint8Array([255, 216, 255, 217]), { contentType: 'image/jpeg' })
