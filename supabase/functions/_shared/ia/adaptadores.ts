@@ -3,7 +3,7 @@
 // (escrever.ts, descrever.ts, imagens.ts, uso.ts); aqui só há rede e banco, e nada lança erro para quem chama.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.4.0'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { motivoDoErroHttp, type ChamarIA, type ConteudoIA, type Esforco, type RespostaIA } from './escrever.ts'
+import { falhaDaConta, motivoDoErroHttp, type ChamarIA, type ConteudoIA, type Esforco, type RespostaIA } from './escrever.ts'
 import { corpoFal, hostPermitido, lerRespostaFal } from './fal.ts'
 import type { Externa } from './imagens.ts'
 import type { RegistroUso } from './uso.ts'
@@ -101,11 +101,8 @@ export function criarChamarIA(apiKey: string | undefined, opcoes: { timeoutMs: n
       if (e instanceof Anthropic.APIError) {
         console.error('IA: erro da API', e.status, e.message)
         // 429, 529 e 5xx: passageiro ('ocupado'); a fila devolve o post para tentar depois
-        const motivo = motivoDoErroHttp(e.status)
-        if (motivo === 'erro' && e.status != null && e.status >= 400 && e.status < 500) {
-          return { ok: false, motivo, falhaDaConta: /credit|balance|billing/i.test(e.message) ? 'credito' : 'conta' }
-        }
-        return { ok: false, motivo }
+        const falhaConta = falhaDaConta(e.status, e.message)
+        return { ok: false, motivo: motivoDoErroHttp(e.status), ...(falhaConta ? { falhaDaConta: falhaConta } : {}) }
       }
       console.error('IA: erro', e)
       return { ok: false, motivo: 'erro' }

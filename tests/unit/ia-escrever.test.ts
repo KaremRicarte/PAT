@@ -1,4 +1,4 @@
-import { dataPorExtenso, escreverPost, motivoDoErroHttp, type ChamarIA, type EntradaPost } from '../../supabase/functions/_shared/ia/escrever.ts'
+import { dataPorExtenso, escreverPost, falhaDaConta, motivoDoErroHttp, type ChamarIA, type EntradaPost } from '../../supabase/functions/_shared/ia/escrever.ts'
 import { INSTRUCOES_POST } from '../../supabase/functions/_shared/ia/instrucoes.ts'
 import { custoUsd } from '../../supabase/functions/_shared/ia/custo.ts'
 
@@ -302,4 +302,15 @@ test('com evitar (título anterior), o pedido de escrita traz o título a evitar
   const b = falsa(ok(resposta()))
   await escreverPost(b.chamar, entrada())
   expect(textoDo(b.pedidos[0])).not.toContain('não repita este título')
+})
+
+test('falhaDaConta: só erro de conta/crédito conta; o resto é null', () => {
+  expect(falhaDaConta(400, 'Your credit balance is too low to access the Anthropic API')).toBe('credito')
+  expect(falhaDaConta(401, 'invalid x-api-key')).toBe('conta')
+  expect(falhaDaConta(403, 'forbidden')).toBe('conta')
+  expect(falhaDaConta(400, 'Could not process image')).toBeNull()
+  expect(falhaDaConta(404, 'not found')).toBeNull()
+  expect(falhaDaConta(429, 'rate limited')).toBeNull()
+  expect(falhaDaConta(529, 'overloaded')).toBeNull()
+  expect(falhaDaConta(undefined, 'credit balance')).toBeNull()
 })

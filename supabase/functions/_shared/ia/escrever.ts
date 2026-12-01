@@ -21,6 +21,14 @@ export type RespostaIA =
 export type ChamarIA = (pedido: PedidoIA) => Promise<RespostaIA>
 export type Tokens = { entrada: number, saida: number }
 
+// Erro 4xx da Anthropic que indica problema da CONTA (e não da chamada): sem crédito ('credito') ou chave/conta ruim ('conta').
+// Outros 400 (ex.: imagem ilegível), 404, 413, 429, 5xx e sem status: null (não conta como "IA parada").
+export function falhaDaConta(status: number | undefined, mensagem: string): 'credito' | 'conta' | null {
+  if (status == null || status < 400 || status >= 500 || status === 429) return null
+  if (/credit|balance|billing/i.test(mensagem)) return 'credito'
+  return status === 401 || status === 402 || status === 403 ? 'conta' : null
+}
+
 // Erro HTTP da API -> motivo: 429 (limite de pedidos), 529 (sobrecarga) e 5xx são passageiros ('ocupado').
 export const motivoDoErroHttp = (status: number | undefined): 'ocupado' | 'erro' =>
   status === 429 || (status != null && status >= 500) ? 'ocupado' : 'erro'
