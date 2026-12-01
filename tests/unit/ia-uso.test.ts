@@ -29,7 +29,7 @@ test('registra cada chamada com tokens e custo', async () => {
   const chamar = comLimiteEUso(m.chamar, { clienteId: 'c1', tipo: 'foto', registrar: m.registrar, restanteNoMes: m.restanteNoMes })
   const r = await chamar(PEDIDO)
   expect(r).toEqual({ ok: true, dados: { a: 1 }, tokensEntrada: 1000, tokensSaida: 100 })
-  expect(m.registros).toEqual([{ clienteId: 'c1', tipo: 'foto', tokensEntrada: 1000, tokensSaida: 100, custoUsd: (1000 * 4 + 100 * 20) / 1e6 }])
+  expect(m.registros).toEqual([{ clienteId: 'c1', tipo: 'foto', tokensEntrada: 1000, tokensSaida: 100, custoUsd: (1000 * 4 + 100 * 20) / 1e6, falha: null }])
 })
 
 test('falha da IA também conta (com os tokens que vierem, ou zero)', async () => {
@@ -121,4 +121,19 @@ describe('imagem gerada: custo', () => {
     const tipo: TipoUso = 'gerada'
     expect(tipo).toBe('gerada')
   })
+})
+
+test('falha da conta é registrada: credito', async () => {
+  const m = montar([{ ok: false, motivo: 'erro', falhaDaConta: 'credito' }])
+  const chamar = comLimiteEUso(m.chamar, { clienteId: 'c1', tipo: 'post', registrar: m.registrar, restanteNoMes: m.restanteNoMes })
+  expect(await chamar(PEDIDO)).toMatchObject({ ok: false, motivo: 'erro' })
+  expect(m.registros[0]).toMatchObject({ falha: 'credito' })
+})
+
+test('sucesso e falha passageira registram falha null', async () => {
+  const m = montar([{ ok: true, dados: {}, tokensEntrada: 1, tokensSaida: 1 }, { ok: false, motivo: 'ocupado' }])
+  const chamar = comLimiteEUso(m.chamar, { clienteId: 'c1', tipo: 'post', registrar: m.registrar, restanteNoMes: m.restanteNoMes })
+  await chamar(PEDIDO)
+  await chamar(PEDIDO)
+  expect(m.registros.map((r) => r.falha)).toEqual([null, null])
 })

@@ -421,7 +421,7 @@ describe('imagem gerada, aproximação e imagem ilustrativa', () => {
     expect(m.copias).toEqual([GERADA.url])
     expect(m.fotosGravadas).toContainEqual({ path, cliente_id: UID, origem: 'gerada', ramo: 'beleza', externo_id: 'g1',
       autor: null, descricao: 'a set table', serve: true, motivo: null })
-    expect(m.usos).toContainEqual({ clienteId: UID, tipo: 'gerada', tokensEntrada: 0, tokensSaida: 0, custoUsd: 0.003 })
+    expect(m.usos).toContainEqual({ clienteId: UID, tipo: 'gerada', tokensEntrada: 0, tokensSaida: 0, custoUsd: 0.003, falha: null })
     expect(m.gravados[0].campos.foto_path).toBe(path)
     expect(escrita(m)).toContain('imagem ilustrativa')
   })

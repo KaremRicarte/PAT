@@ -101,7 +101,11 @@ export function criarChamarIA(apiKey: string | undefined, opcoes: { timeoutMs: n
       if (e instanceof Anthropic.APIError) {
         console.error('IA: erro da API', e.status, e.message)
         // 429, 529 e 5xx: passageiro ('ocupado'); a fila devolve o post para tentar depois
-        return { ok: false, motivo: motivoDoErroHttp(e.status) }
+        const motivo = motivoDoErroHttp(e.status)
+        if (motivo === 'erro' && e.status != null && e.status >= 400 && e.status < 500) {
+          return { ok: false, motivo, falhaDaConta: /credit|balance|billing/i.test(e.message) ? 'credito' : 'conta' }
+        }
+        return { ok: false, motivo }
       }
       console.error('IA: erro', e)
       return { ok: false, motivo: 'erro' }
@@ -167,6 +171,7 @@ export async function copiarDoBanco(db: SupabaseClient, clienteId: string, pathN
 export const registrarUso = (db: SupabaseClient) => async (r: RegistroUso): Promise<void> => {
   const { error } = await db.from('uso_ia').insert({
     cliente_id: r.clienteId, tipo: r.tipo, tokens_entrada: r.tokensEntrada, tokens_saida: r.tokensSaida, custo_usd: r.custoUsd,
+    falha: r.falha,
   })
   if (error) throw error
 }

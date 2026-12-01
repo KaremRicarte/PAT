@@ -464,3 +464,7 @@ verify_jwt = false
 # Chamada pelo pg_cron e pelas cutucadas: confere o cabeçalho x-melhorar-secret por conta própria.
 [functions.melhorar-posts]
 verify_jwt = false
+
+# Chamada pelo pg_cron: confere o cabeçalho x-melhorar-secret por conta própria.
+[functions.cotacao-dolar]
+verify_jwt = false

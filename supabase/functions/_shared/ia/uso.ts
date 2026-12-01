@@ -10,6 +10,8 @@ export const CUSTO_RESERVA_BRL = 0.30
 export type TipoUso = 'foto' | 'post' | 'troca' | 'imagem' | 'gerada'
 export type RegistroUso = {
   clienteId: string | null, tipo: TipoUso, tokensEntrada: number, tokensSaida: number, custoUsd: number,
+  // falha da conta na Anthropic (sem crédito / conta com problema); null = sucesso ou falha passageira
+  falha: 'credito' | 'conta' | null,
 }
 
 export function comLimiteEUso(chamar: ChamarIA, o: {
@@ -49,7 +51,8 @@ export function comLimiteEUso(chamar: ChamarIA, o: {
       const tokensEntrada = r.tokensEntrada ?? 0
       const tokensSaida = r.tokensSaida ?? 0
       try {
-        await o.registrar({ clienteId: o.clienteId, tipo: o.tipo, tokensEntrada, tokensSaida, custoUsd: custoUsd(tokensEntrada, tokensSaida) })
+        await o.registrar({ clienteId: o.clienteId, tipo: o.tipo, tokensEntrada, tokensSaida, custoUsd: custoUsd(tokensEntrada, tokensSaida),
+          falha: (!r.ok && r.falhaDaConta) || null })
       } catch (e) {
         console.error('uso da IA: não consegui registrar', o.clienteId, o.tipo, e)
       }

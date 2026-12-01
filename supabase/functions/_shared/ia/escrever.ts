@@ -15,7 +15,9 @@ export type PedidoIA = { sistema: string, conteudo: ConteudoIA[], esquema: objec
 // ocupado = a API está sobrecarregada ou limitando (429, 529, 5xx): passageiro, dá para tentar mais tarde
 export type RespostaIA =
   | { ok: true, dados: unknown, tokensEntrada: number, tokensSaida: number }
-  | { ok: false, motivo: 'recusa' | 'limite' | 'erro' | 'tempo' | 'ocupado', tokensEntrada?: number, tokensSaida?: number }
+  | { ok: false, motivo: 'recusa' | 'limite' | 'erro' | 'tempo' | 'ocupado', tokensEntrada?: number, tokensSaida?: number,
+    // erro 4xx (fora 429) da conta na Anthropic: sem crédito ('credito') ou chave/conta com problema ('conta')
+    falhaDaConta?: 'credito' | 'conta' }
 export type ChamarIA = (pedido: PedidoIA) => Promise<RespostaIA>
 export type Tokens = { entrada: number, saida: number }
 

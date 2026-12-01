@@ -209,7 +209,7 @@ async function melhorarComPrazo(
     const g = await deps.gerarImagem!(prompt, formato, ms)
     if (!g) return null
     try {
-      await deps.registrarUso({ clienteId, tipo: 'gerada', tokensEntrada: 0, tokensSaida: 0, custoUsd: custoImagemGerada(g.largura, g.altura) })
+      await deps.registrarUso({ clienteId, tipo: 'gerada', tokensEntrada: 0, tokensSaida: 0, custoUsd: custoImagemGerada(g.largura, g.altura), falha: null })
     } catch (e) { console.error('melhorar-posts: não consegui registrar o uso da imagem gerada', e) }
     return g.bloqueada ? null : { id: g.id, url: g.url }
   } : null
