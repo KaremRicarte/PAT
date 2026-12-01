@@ -1,4 +1,4 @@
-import { resumoDoUso, textoDoUso } from '../../app/src/admin/uso.js'
+import { resumoDoUso, textoDoUso, fatorBrl, situacaoDaCota } from '../../app/src/admin/uso.js'
 import { t } from '../../app/src/textos.js'
 
 const clientes = [{ id: 'A', teste: false }, { id: 'B', teste: true }, { id: 'C', teste: false }]
@@ -20,18 +20,39 @@ test('uso do mês por cliente e totais de clientes reais × testes', () => {
 })
 
 test('cliente sem uso no mês aparece com zero', () => {
-  expect(resumoDoUso([], clientes).porCliente.get('C')).toEqual({ usos: 0, usd: 0 })
-  expect(resumoDoUso(linhas, clientes).porCliente.get('C')).toEqual({ usos: 0, usd: 0 })
+  expect(resumoDoUso([], clientes).porCliente.get('C')).toEqual({ usos: 0, usd: 0, brl: 0 })
+  expect(resumoDoUso(linhas, clientes).porCliente.get('C')).toEqual({ usos: 0, usd: 0, brl: 0 })
 })
 
 test('custo nulo conta o uso e não soma dinheiro', () => {
   const r = resumoDoUso([{ cliente_id: 'A', custo_usd: null }], clientes)
-  expect(r.porCliente.get('A')).toEqual({ usos: 1, usd: 0 })
+  expect(r.porCliente.get('A')).toEqual({ usos: 1, usd: 0, brl: 0 })
 })
 
-test('textos do uso e da chave de teste', () => {
-  expect(textoDoUso({ usos: 2, usd: 0.15 })).toBe('2 usos · US$ 0,15')
-  expect(textoDoUso({ usos: 1, usd: 0 })).toBe('1 uso · US$ 0,00')
+test('fatorBrl: 5 com 6% = 5.3; sem cotação usa 6', () => {
+  expect(fatorBrl(5, 6)).toBe(5.3)
+  expect(fatorBrl(null, 6)).toBeCloseTo(6.36)
+})
+
+test('resumoDoUso soma custo_brl e, sem ele, converte custo_usd', () => {
+  const r = resumoDoUso([{ cliente_id: 'A', custo_usd: '1', custo_brl: '5.3' }, { cliente_id: 'A', custo_usd: '1', custo_brl: null }], clientes, 5.3)
+  expect(r.porCliente.get('A').brl).toBeCloseTo(10.6)
+  expect(r.porCliente.get('A').usd).toBe(2)
+  expect(r.reais.brl).toBeCloseTo(10.6)
+})
+
+test('textoDoUso: US$ 1,84 · R$ 10,72', () => {
+  expect(textoDoUso({ usd: 1.84, brl: 10.72 })).toBe('US$ 1,84 · R$ 10,72')
+})
+
+test('situacaoDaCota: 79% sem selo, 80% alerta, 100% esgotada, teste sem limite', () => {
+  expect(situacaoDaCota(19.75, 25, false)).toEqual({ pct: 79, selo: null })
+  expect(situacaoDaCota(20, 25, false)).toEqual({ pct: 80, selo: 'alerta' })
+  expect(situacaoDaCota(30, 25, false)).toEqual({ pct: 100, selo: 'esgotada' })
+  expect(situacaoDaCota(30, 25, true)).toEqual({ pct: 100, selo: 'teste' })
+})
+
+test('textos da chave de teste', () => {
   expect(t('admin.teste')).toBe('Conta de teste')
   expect(t('admin.teste.etiqueta')).toBe('TESTE')
 })

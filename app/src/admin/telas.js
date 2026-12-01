@@ -1,7 +1,7 @@
 import { t } from '../textos.js'
 import { el, logo, campo, mostrar, aoEnviar, botaoSair } from '../comum.js'
-import { listarClientes, criarCliente, redefinirSenha, definirSituacao, definirRamo, definirRedes, definirFrequencia, definirTeste, carregarUsoDoMes, salvarNegocioDoAdmin } from './dados.js'
-import { resumoDoUso, textoDoUso } from './uso.js'
+import { listarClientes, criarCliente, redefinirSenha, definirSituacao, definirRamo, definirRedes, definirFrequencia, definirTeste, definirCota, carregarConfigIA, carregarUsoDoMes, salvarNegocioDoAdmin } from './dados.js'
+import { resumoDoUso, textoDoUso, fatorBrl, situacaoDaCota } from './uso.js'
 import { validarNegocio } from './negocio.js'
 import { reduzirFoto, LOGO_MAX } from '../cliente/negocio.js'
 import { FREQUENCIAS } from '../../../supabase/functions/_shared/modelos/tipos.ts'
@@ -59,11 +59,12 @@ export async function telaPainel(supabase) {
     }
     if (!clientes.length) return lista.replaceChildren(el('p', { class: 'muted', texto: t('admin.vazio') }))
     // o uso da IA é extra: se não carregar, a lista aparece com "—"
-    let uso = null
-    try { uso = resumoDoUso(await carregarUsoDoMes(), clientes) } catch (e) { console.error(e) }
+    let uso = null, config = null
+    try { config = await carregarConfigIA() } catch (e) { console.error(e) }
+    try { uso = resumoDoUso(await carregarUsoDoMes(), clientes, fatorBrl(config?.cotacao ?? null, config?.acrescimo ?? 0)) } catch (e) { console.error(e) }
     lista.replaceChildren(
       uso ? el('p', { class: 'muted', texto: t('admin.uso.totais', { reais: textoDoUso(uso.reais), testes: textoDoUso(uso.testes) }) }) : null,
-      tabela(clientes, aviso, recarregar, uso))
+      tabela(clientes, aviso, recarregar, uso, config))
   }
   await recarregar()
 }
@@ -154,16 +155,16 @@ function formNovo(aviso, recarregar) {
   return form
 }
 
-function tabela(clientes, aviso, recarregar, uso) {
+function tabela(clientes, aviso, recarregar, uso, config) {
   const cab = [t('admin.nome'), t('admin.negocio'), t('admin.email'), t('admin.telefone'), t('admin.ramo'), t('admin.redes'), t('admin.frequencia'), t('admin.idioma'), t('admin.situacao'), t('admin.uso'), t('admin.teste'), '']
   return el('table', { class: 'clientes' },
     el('thead', {}, el('tr', {}, cab.map(c => el('th', { scope: 'col', texto: c })))),
-    el('tbody', {}, clientes.map(c => linha(c, aviso, recarregar, uso))))
+    el('tbody', {}, clientes.map(c => linha(c, aviso, recarregar, uso, config))))
 }
 
 const REDES = ['instagram', 'facebook', 'tiktok', 'whatsapp']
 
-function linha(c, aviso, recarregar, uso) {
+function linha(c, aviso, recarregar, uso, config) {
   const bloqueado = c.situacao === 'bloqueado'
 
   const redefinir = el('button', { type: 'button', class: 'secundario pequeno', texto: t('admin.redefinir') })
@@ -248,6 +249,34 @@ function linha(c, aviso, recarregar, uso) {
     await recarregar()
   })
 
+  // cota de IA em R$ por mês: vazia na tabela = vale a cota padrão
+  const cotaVale = c.cota_brl ?? config?.cotaPadrao ?? 0
+  const cota = el('input', { type: 'number', step: '0.01', min: '0', value: String(cotaVale), 'aria-label': t('admin.cota') + ': ' + c.nome })
+  cota.addEventListener('change', async () => {
+    const valor = Number(cota.value)
+    if (cota.value === '' || !(valor >= 0)) { cota.value = String(cotaVale); return }
+    if (!confirm(t('admin.cota.confirma', { nome: c.nome, valor: valor.toFixed(2).replace('.', ',') }))) { cota.value = String(cotaVale); return }
+    cota.disabled = true
+    const r = await definirCota(c.id, valor)
+    cota.disabled = false
+    if (r.erro) { cota.value = String(cotaVale); return aviso.replaceChildren(el('p', { class: 'erro', role: 'alert', texto: r.erro })) }
+    aviso.replaceChildren()
+    await recarregar()
+  })
+
+  // gasto do mês: texto, barra e selo (sem o resumo do uso, fica "—")
+  const gasto = uso?.porCliente.get(c.id) ?? { usos: 0, usd: 0, brl: 0 }
+  const sit = situacaoDaCota(gasto.brl, cotaVale, Boolean(c.teste))
+  const SELOS = { alerta: ['alerta', 'admin.cota.alerta'], esgotada: ['esgotada', 'admin.cota.esgotada'], teste: ['teste', 'admin.cota.teste'] }
+  const selo = sit.selo ? el('span', { class: 'selo ' + SELOS[sit.selo][0], texto: t(SELOS[sit.selo][1]) }) : null
+  const usoCelula = uso ? [
+    el('div', { texto: textoDoUso(gasto) }),
+    c.teste ? null : el('div', { class: 'barra-cota ' + (sit.selo ?? '') , role: 'img', 'aria-label': t('admin.cota.de', { pct: sit.pct, cota: cotaVale.toFixed(2).replace('.', ',') }) },
+      el('span', { style: `width:${sit.pct}%` })),
+    c.teste ? null : el('div', { class: 'muted', texto: t('admin.cota.de', { pct: sit.pct, cota: cotaVale.toFixed(2).replace('.', ',') }) }),
+    selo,
+  ] : ['—']
+
   const alterarNegocio = el('button', { type: 'button', class: 'secundario pequeno', texto: t('admin.negocio.alterar') })
   alterarNegocio.addEventListener('click', () => janelaNegocio(c, recarregar))
   const n = c.negocio
@@ -271,7 +300,8 @@ function linha(c, aviso, recarregar, uso) {
     celula(t('admin.situacao'),
       el('span', { class: bloqueado ? 'selo ruim' : 'selo bom', texto: bloqueado ? t('admin.bloqueado') : t('admin.ativo') }),
       c.senha_provisoria ? el('span', { class: 'selo neutro', texto: t('admin.provisoria') }) : null),
-    celula(t('admin.uso'), uso ? textoDoUso(uso.porCliente.get(c.id) ?? { usos: 0, usd: 0 }) : '—'),
+    celula(t('admin.uso'), ...usoCelula,
+      el('label', { class: 'cota-campo' }, el('span', { class: 'muted', texto: t('admin.cota') }), cota)),
     celula(t('admin.teste'), el('label', { class: 'rede-caixa' }, teste, ' ', t('admin.teste'))),
     el('td', { class: 'acoes-linha' }, redefinir, alternar))
 }

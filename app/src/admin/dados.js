@@ -5,16 +5,19 @@ import { linhaNovaDoNegocio, caminhoDoLogo } from './negocio.js'
 
 // Cada cliente vem com o negócio (nome, Instagram e logo) em c.negocio, ou null.
 export async function listarClientes() {
-  const [c, n] = await Promise.all([
+  const [c, n, q] = await Promise.all([
     supabase.from('clientes')
       .select('id, nome, email, telefone, idioma, ramo, redes, frequencia, situacao, senha_provisoria, teste')
       .order('nome'),
     supabase.from('negocios').select('cliente_id, nome, insta, logo_path'),
+    supabase.from('cotas_ia').select('cliente_id, cota_brl'),
   ])
   if (c.error) throw c.error
   if (n.error) throw n.error
   const porId = new Map(n.data.map((x) => [x.cliente_id, x]))
-  return c.data.map((x) => ({ ...x, negocio: porId.get(x.id) ?? null }))
+  // a cota é extra: se não carregar, o cliente fica sem cota própria (vale a padrão)
+  const cotas = new Map((q.data ?? []).map((x) => [x.cliente_id, x.cota_brl == null ? null : Number(x.cota_brl)]))
+  return c.data.map((x) => ({ ...x, negocio: porId.get(x.id) ?? null, cota_brl: cotas.get(x.id) ?? null }))
 }
 
 // Grava nome, Instagram e logo do negócio (dados já validados). cliente: { id, ramo, negocio }.
@@ -78,13 +81,37 @@ export async function definirTeste(id, teste) {
   return error ? { erro: t('erro.geral') } : {}
 }
 
+// Cota de IA do cliente em R$ por mês (cria a linha se ainda não existe).
+export async function definirCota(id, cota) {
+  const { error } = await supabase.from('cotas_ia').upsert({ cliente_id: id, cota_brl: cota })
+  return error ? { erro: t('erro.geral') } : {}
+}
+
+// Config da IA (acréscimo do cartão, cota padrão, saldo) e a cotação mais recente do dólar.
+export async function carregarConfigIA() {
+  const [c, q] = await Promise.all([
+    supabase.from('config_ia').select('acrescimo_cartao_pct, cota_padrao_brl, saldo_informado_usd, saldo_informado_em').eq('id', 1).single(),
+    supabase.from('cotacoes').select('dia, usd_brl').order('dia', { ascending: false }).limit(1),
+  ])
+  if (c.error) throw c.error
+  const cot = q.error ? null : q.data?.[0] ?? null
+  return {
+    acrescimo: Number(c.data.acrescimo_cartao_pct),
+    cotaPadrao: Number(c.data.cota_padrao_brl),
+    saldoUsd: c.data.saldo_informado_usd == null ? null : Number(c.data.saldo_informado_usd),
+    saldoEm: c.data.saldo_informado_em ?? null,
+    cotacao: cot ? Number(cot.usd_brl) : null,
+    cotacaoDia: cot?.dia ?? null,
+  }
+}
+
 // Linhas de uso_ia do mês corrente (horário de São Paulo); o admin lê uso_ia pela política uso_ia_ler.
 export async function carregarUsoDoMes(agora = new Date()) {
   const sp = new Date(agora.getTime() - 3 * 3600 * 1000) // São Paulo é UTC-3 (sem horário de verão)
   const inicio = `${sp.toISOString().slice(0, 7)}-01T00:00:00-03:00`
   const linhas = []
   for (let de = 0; ; de += 1000) { // o PostgREST devolve no máximo 1000 por vez
-    const { data, error } = await supabase.from('uso_ia').select('cliente_id, custo_usd')
+    const { data, error } = await supabase.from('uso_ia').select('cliente_id, custo_usd, custo_brl, tipo')
       .gte('criado_em', inicio).order('id').range(de, de + 999)
     if (error) throw error
     linhas.push(...data)

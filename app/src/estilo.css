@@ -408,3 +408,13 @@ dialog.dialogo .acoes.coluna { display: flex; flex-direction: column; gap: 10px;
 
 /* conta de teste: Recomeçar o mês, no fim do cartão Este mês */
 .este-mes .recomecar { margin-top: 12px; }
+
+/* Painel: cota de IA — barra do gasto e selos de alerta */
+.selo.alerta { background: #FFE9A8; color: #5C4300; }
+.selo.esgotada { background: var(--bad-soft); color: var(--bad); }
+.barra-cota { height: 8px; width: 140px; max-width: 100%; background: var(--sunk); border-radius: 999px; overflow: hidden; margin: 4px 0; }
+.barra-cota span { display: block; height: 100%; background: var(--escuro); border-radius: 999px; }
+.barra-cota.alerta span { background: #E0A800; }
+.barra-cota.esgotada span { background: var(--bad); }
+.cota-campo { display: block; margin-top: 6px; font-size: 13px; }
+.cota-campo input { display: block; width: 110px; margin-top: 2px; }
