@@ -67,7 +67,7 @@ export async function telaPainel(supabase) {
     try { config = await carregarConfigIA() } catch (e) { console.error(e) }
     try {
       linhas = await carregarUsoDoMes()
-      uso = resumoDoUso(linhas, clientes, fatorBrl(config?.cotacao ?? null, config?.acrescimo ?? 0))
+      uso = resumoDoUso(linhas, clientes, fatorBrl(config?.cotacao ?? null, config?.acrescimo ?? 6))
     } catch (e) { console.error(e) }
     montarBlocosDeIA({ faixa, credito, configuracoes, clientes, uso, config, linhas, aviso, recarregar })
     lista.replaceChildren(
@@ -83,14 +83,15 @@ async function montarBlocosDeIA({ faixa, credito, configuracoes, clientes, uso, 
   if (config) configuracoes.replaceChildren(blocoConfig(config, aviso, recarregar))
   const [parada, quadro] = await Promise.all([
     iaParada().catch((e) => { console.error(e); return null }),
-    uso && linhas && config ? quadroDeCredito({ clientes, uso, config, linhas, aviso, recarregar }).catch((e) => { console.error(e); return null }) : null,
+    uso && linhas && config && clientes.every((c) => c.cotasCarregadas !== false) ? quadroDeCredito({ clientes, uso, config, linhas, aviso, recarregar }).catch((e) => { console.error(e); return null }) : null,
   ])
   if (parada) faixa.replaceChildren(faixaIaParada(parada))
   if (quadro) credito.replaceChildren(quadro)
+  else if (clientes.some((c) => c.cotasCarregadas === false)) credito.replaceChildren(el('p', { class: 'muted', texto: t('admin.credito.indisponivel') }))
 }
 
 function faixaIaParada(p) {
-  const msg = el('span', { texto: `${t('admin.parada', { quando: dataHora(p.desde), n: p.posts })} ${t(p.credito ? 'admin.parada.credito' : 'admin.parada.chave')}` })
+  const msg = el('span', { texto: `${t(p.posts === 1 ? 'admin.parada.um' : 'admin.parada', { quando: dataHora(p.desde), n: p.posts })} ${t(p.credito ? 'admin.parada.credito' : 'admin.parada.chave')}` })
   const botao = el('button', { type: 'button', texto: t('admin.parada.recolocar') })
   const faixa = el('div', { class: 'faixa-ia', role: 'alert' }, msg, botao)
   botao.addEventListener('click', async () => {
@@ -98,7 +99,7 @@ function faixaIaParada(p) {
     botao.disabled = true
     try {
       const n = await recolocarNaFila()
-      faixa.replaceChildren(el('span', { texto: t('admin.parada.feito', { n }) }))
+      faixa.replaceChildren(el('span', { texto: t(n === 1 ? 'admin.parada.feito.um' : 'admin.parada.feito', { n }) }))
     } catch (e) {
       console.error(e)
       botao.disabled = false

@@ -7,7 +7,7 @@ import { linhaNovaDoNegocio, caminhoDoLogo } from './negocio.js'
 export async function listarClientes() {
   const [c, n, q] = await Promise.all([
     supabase.from('clientes')
-      .select('id, nome, email, telefone, idioma, ramo, redes, frequencia, situacao, senha_provisoria, teste')
+      .select('id, nome, email, telefone, idioma, ramo, redes, frequencia, situacao, senha_provisoria, teste, teste_fim')
       .order('nome'),
     supabase.from('negocios').select('cliente_id, nome, insta, logo_path'),
     supabase.from('cotas_ia').select('cliente_id, cota_brl'),
@@ -15,9 +15,11 @@ export async function listarClientes() {
   if (c.error) throw c.error
   if (n.error) throw n.error
   const porId = new Map(n.data.map((x) => [x.cliente_id, x]))
-  // a cota é extra: se não carregar, o cliente fica sem cota própria (vale a padrão)
+  // a cota é extra: se não carregar, a lista continua, mas sem cota própria e marcada cotasCarregadas: false
+  if (q.error) console.error('cotas_ia', q.error)
+  const cotasCarregadas = !q.error
   const cotas = new Map((q.data ?? []).map((x) => [x.cliente_id, x.cota_brl == null ? null : Number(x.cota_brl)]))
-  return c.data.map((x) => ({ ...x, negocio: porId.get(x.id) ?? null, cota_brl: cotas.get(x.id) ?? null }))
+  return c.data.map((x) => ({ ...x, negocio: porId.get(x.id) ?? null, cota_brl: cotas.get(x.id) ?? null, cotasCarregadas }))
 }
 
 // Grava nome, Instagram e logo do negócio (dados já validados). cliente: { id, ramo, negocio }.
@@ -111,7 +113,7 @@ export async function carregarUsoDoMes(agora = new Date()) {
   const inicio = `${sp.toISOString().slice(0, 7)}-01T00:00:00-03:00`
   const linhas = []
   for (let de = 0; ; de += 1000) { // o PostgREST devolve no máximo 1000 por vez
-    const { data, error } = await supabase.from('uso_ia').select('cliente_id, custo_usd, custo_brl, tipo')
+    const { data, error } = await supabase.from('uso_ia').select('cliente_id, custo_usd, custo_brl, tipo, criado_em')
       .gte('criado_em', inicio).order('id').range(de, de + 999)
     if (error) throw error
     linhas.push(...data)

@@ -10,14 +10,19 @@ export const fatorBrl = (cotacao, acrescimo) => ((cotacao ?? COTACAO_RESERVA) * 
 export function resumoDoUso(linhas, clientes, fator = fatorBrl(null, 0)) {
   const porCliente = new Map(clientes.map((c) => [c.id, zero()]))
   const teste = new Map(clientes.map((c) => [c.id, Boolean(c.teste)]))
+  const testeFim = new Map(clientes.filter((c) => c.teste_fim).map((c) => [c.id, new Date(c.teste_fim).getTime()]))
   const reais = zero(), testes = zero()
   for (const l of linhas) {
     if (!l.cliente_id) continue
     const usd = Number(l.custo_usd) || 0 // o Postgres devolve numeric como texto
     const brl = l.custo_brl != null ? Number(l.custo_brl) || 0 : usd * fator
-    const c = porCliente.get(l.cliente_id) ?? zero()
-    c.usos++; c.usd += usd; c.brl += brl
-    porCliente.set(l.cliente_id, c)
+    // uso de antes do fim do teste é dinheiro gasto (entra nos totais), mas não conta na cota do cliente
+    const antesDoFim = l.criado_em && testeFim.has(l.cliente_id) && new Date(l.criado_em).getTime() < testeFim.get(l.cliente_id)
+    if (!antesDoFim) {
+      const c = porCliente.get(l.cliente_id) ?? zero()
+      c.usos++; c.usd += usd; c.brl += brl
+      porCliente.set(l.cliente_id, c)
+    }
     const total = teste.get(l.cliente_id) ? testes : reais
     total.usos++; total.usd += usd; total.brl += brl
   }
@@ -32,7 +37,7 @@ export const textoDoUso = ({ usd, brl }) => `US$ ${virgula(usd)} · R$ ${virgula
 
 // Percentual da cota gasto (para a barra, de 0 a 100) e o selo: 80% alerta, 100% esgotada, teste sem limite.
 export function situacaoDaCota(brl, cota, teste) {
-  const bruto = cota > 0 ? (brl / cota) * 100 : (brl > 0 ? 100 : 0)
+  const bruto = cota > 0 ? (brl / cota) * 100 : 100 // cota zerada: sem IA no mês
   const pct = Math.min(100, Math.round(bruto))
   if (teste) return { pct, selo: 'teste' }
   return { pct, selo: bruto >= 100 ? 'esgotada' : bruto >= 80 ? 'alerta' : null }

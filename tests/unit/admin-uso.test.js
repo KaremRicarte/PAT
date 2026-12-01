@@ -52,6 +52,23 @@ test('situacaoDaCota: 79% sem selo, 80% alerta, 100% esgotada, teste sem limite'
   expect(situacaoDaCota(30, 25, true)).toEqual({ pct: 100, selo: 'teste' })
 })
 
+test('teste_fim: uso de antes do fim do teste não entra na cota do cliente, mas entra nos totais', () => {
+  const cs = [{ id: 'D', teste: false, teste_fim: '2026-12-10T00:00:00Z' }]
+  const ls = [
+    { cliente_id: 'D', custo_usd: 1, custo_brl: 5, criado_em: '2026-12-05T00:00:00Z' },
+    { cliente_id: 'D', custo_usd: 1, custo_brl: 3, criado_em: '2026-12-12T00:00:00Z' },
+  ]
+  const r = resumoDoUso(ls, cs)
+  expect(r.porCliente.get('D').brl).toBe(3)
+  expect(r.porCliente.get('D').usos).toBe(1)
+  expect(r.reais.brl).toBe(8)
+})
+
+test('situacaoDaCota: cota 0 não teste é esgotada com 100%', () => {
+  expect(situacaoDaCota(0, 0, false)).toEqual({ pct: 100, selo: 'esgotada' })
+  expect(situacaoDaCota(0, 0, true)).toEqual({ pct: 100, selo: 'teste' })
+})
+
 test('textos da chave de teste', () => {
   expect(t('admin.teste')).toBe('Conta de teste')
   expect(t('admin.teste.etiqueta')).toBe('TESTE')
