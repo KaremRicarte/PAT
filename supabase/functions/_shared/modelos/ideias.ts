@@ -1,0 +1,100 @@
+// Banco de ideias: escolhe quais ideias o mês de um cliente usa. Puro (sem Deno): usado pelo Vitest e pelas funções.
+import type { Aprox, Estrategia } from './tipos.ts'
+
+export type FormatoIdeia = 'carrossel' | 'reels' | 'estatico' | 'stories' | 'stories_enquete' | 'stories_quiz' | 'stories_perguntas'
+const FORMATOS: readonly string[] = ['carrossel', 'reels', 'estatico', 'stories', 'stories_enquete', 'stories_quiz', 'stories_perguntas']
+
+export type Ideia = {
+  id: string, ramo: string, categoria: string, titulo: string, formato: FormatoIdeia,
+  sazonalidade: number[] | null, quadro: string | null, destino: string | null,
+  gancho: string, conteudo: string, conexao: string, convite: string,
+  enquete: [string, string] | null, pede_material: boolean,
+}
+
+export const CATEGORIAS = ['Inspiração e desejo', 'Dicas e informação', 'Vendas e ofertas', 'Engajamento', 'Autoridade e confiança'] as const
+export const LIMITE_IDEIAS_DO_MES = 30
+export const MESES_SEM_REPETIR = 6
+
+export const ehDeStories = (i: Pick<Ideia, 'formato'>) => i.formato.startsWith('stories')
+
+const texto = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
+const textoOuNulo = (v: unknown): string | null => (texto(v) ? v : null)
+
+// Lê uma linha do banco ou do JSON do catálogo; chaves a mais são ignoradas e linha inválida vira null.
+export function lerIdeia(linha: unknown): Ideia | null {
+  if (!linha || typeof linha !== 'object') return null
+  const l = linha as Record<string, unknown>
+  if (![l.id, l.ramo, l.categoria, l.titulo, l.gancho, l.conteudo, l.conexao, l.convite].every(texto)) return null
+  if (typeof l.formato !== 'string' || !FORMATOS.includes(l.formato)) return null
+
+  let sazonalidade: number[] | null = null
+  if (l.sazonalidade != null) {
+    if (!Array.isArray(l.sazonalidade) || !l.sazonalidade.every(m => Number.isInteger(m) && m >= 1 && m <= 12)) return null
+    sazonalidade = l.sazonalidade as number[]
+  }
+  let enquete: [string, string] | null = null
+  if (l.enquete != null) {
+    if (!Array.isArray(l.enquete) || l.enquete.length !== 2 || !l.enquete.every(texto)) return null
+    enquete = [l.enquete[0], l.enquete[1]]
+  }
+  return {
+    id: l.id as string, ramo: l.ramo as string, categoria: l.categoria as string, titulo: l.titulo as string, formato: l.formato as FormatoIdeia,
+    sazonalidade, quadro: textoOuNulo(l.quadro), destino: textoOuNulo(l.destino),
+    gancho: l.gancho as string, conteudo: l.conteudo as string, conexao: l.conexao as string, convite: l.convite as string,
+    enquete, pede_material: l.pede_material === true,
+  }
+}
+
+const semAcento = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+// Categoria preferida de cada estratégia, seguida das demais na ordem de CATEGORIAS.
+const PREFERIDAS: Record<Estrategia, string[]> = {
+  vender: ['Vendas e ofertas'],
+  crescer: ['Engajamento', 'Inspiração e desejo'],
+  credibilidade: ['Autoridade e confiança'],
+  tempo: ['Dicas e informação'],
+}
+
+const porId = (a: Ideia, b: Ideia) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+
+// Intercala as categorias (uma ideia de cada por vez), na ordem de preferência da estratégia.
+function intercalar(ideias: Ideia[], estrategia: Estrategia): Ideia[] {
+  const ordem = [...PREFERIDAS[estrategia], ...CATEGORIAS.filter(c => !PREFERIDAS[estrategia].includes(c))]
+  const fora = [...new Set(ideias.map(i => i.categoria))].filter(c => !(ordem as string[]).includes(c)).sort()
+  const filas = [...ordem, ...fora].map(c => ideias.filter(i => i.categoria === c).sort(porId)).filter(f => f.length > 0)
+  const saida: Ideia[] = []
+  for (let r = 0; filas.some(f => r < f.length); r++) for (const f of filas) if (r < f.length) saida.push(f[r])
+  return saida
+}
+
+export function escolherIdeias(a: {
+  ideias: Ideia[], estrategia: Estrategia, anoMes: string,
+  produtos: { nome: string, descricao: string | null }[],
+  recentes: { ideia_id: string, ano_mes: string }[],
+}): string[] {
+  const mes = Number(a.anoMes.slice(5, 7))
+  const textosProdutos = a.produtos.map(p => semAcento(`${p.nome} ${p.descricao ?? ''}`))
+  const elegiveis = a.ideias.filter(i =>
+    (i.sazonalidade === null || i.sazonalidade.includes(mes)) &&
+    (i.destino === null || textosProdutos.some(t => t.includes(semAcento(i.destino!)))))
+
+  // Última vez que cada ideia foi usada (a mais nova), para ordenar as recentes da mais antiga para a mais nova.
+  const ultimoUso = new Map<string, string>()
+  for (const r of a.recentes) if ((ultimoUso.get(r.ideia_id) ?? '') < r.ano_mes) ultimoUso.set(r.ideia_id, r.ano_mes)
+
+  const ineditas = intercalar(elegiveis.filter(i => !ultimoUso.has(i.id)), a.estrategia)
+  const recentes = elegiveis.filter(i => ultimoUso.has(i.id))
+    .sort((x, y) => (ultimoUso.get(x.id)! < ultimoUso.get(y.id)! ? -1 : ultimoUso.get(x.id)! > ultimoUso.get(y.id)! ? 1 : porId(x, y)))
+  return [...ineditas, ...recentes].slice(0, LIMITE_IDEIAS_DO_MES).map(i => i.id)
+}
+
+export type AproxDeIdeia = Aprox & { id: string, quadro: string | null, estatico: boolean }
+
+export function ideiaParaAprox(i: Ideia): AproxDeIdeia {
+  return {
+    id: i.id, tema: i.categoria, fmt: i.formato === 'reels' ? 'Reels' : i.formato === 'carrossel' ? 'Carrossel' : ehDeStories(i) ? 'Stories' : 'Post',
+    poll: i.enquete ?? undefined, t: i.titulo,
+    f: [['Gancho', i.gancho], ['Conteúdo', i.conteudo], ['Conexão', i.conexao], ['Convite', i.convite]],
+    quadro: i.quadro, estatico: i.formato === 'estatico',
+  }
+}
