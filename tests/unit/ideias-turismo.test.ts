@@ -12,7 +12,7 @@ const linhas: Record<string, unknown>[] = JSON.parse(readFileSync(new URL('../..
 // a mesma regra de turismo-temas.test.ts (preço e promoção)
 const PROMOCAO = /R\$|(?<!\p{L})(promo(ção|ções|cional|cionais|s)?|descontos?|off)(?!\p{L})|black friday/iu
 
-// id → [título, formato] da lista da Karem ("Malibu" → {loja}; a 43 usa {prod} no lugar do destino)
+// id → [título, formato] da lista da Karem ("Malibu" → {loja}; a 43 ganhou título genérico, sem {prod})
 const LISTA: Record<string, [string, string]> = {
   '001': ['5 praias brasileiras que parecem internacionais', 'carrossel'],
   '002': ['Lugares que você precisa conhecer pelo menos uma vez na vida', 'reels'],
@@ -56,7 +56,7 @@ const LISTA: Record<string, [string, string]> = {
   '040': ['Calendário de feriados para planejar suas viagens', 'carrossel'],
   '041': ['Curiosidades sobre destinos turísticos', 'reels'],
   '042': ['Como evitar perrengues durante a viagem', 'carrossel'],
-  '043': ['Quanto custa viajar para {prod}?', 'carrossel'],
+  '043': ['O que entra no valor de uma viagem', 'carrossel'],
 }
 const DESTINOS: Record<string, string> = {
   '008': 'Porto Seguro', '034': 'Porto Seguro', '035': 'Porto Seguro',
@@ -103,6 +103,16 @@ describe('catálogo de ideias do Turismo', () => {
       expect(i.sazonalidade, n).toEqual(EPOCAS[n] ?? null)
       if (i.quadro) expect(QUADROS, n).toContain(i.quadro)
       expect(i.categoria, n).toBe(Number(n) <= 20 ? 'Inspiração e desejo' : 'Dicas e informação')
+    }
+  })
+
+  it('o quadro não repete o começo do título', () => {
+    for (const l of linhas) {
+      const i = lerIdeia(l)!
+      if (!i.quadro) continue
+      const quadro = i.quadro.replace('{loja}', '').trim().toLowerCase().slice(0, 12)
+      expect(i.titulo.toLowerCase().slice(0, 12), num(l)).not.toBe(quadro)
+      expect(i.titulo.toLowerCase().startsWith(quadro), num(l)).toBe(false)
     }
   })
 
