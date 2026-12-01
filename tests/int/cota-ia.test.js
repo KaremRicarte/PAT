@@ -6,28 +6,33 @@ const hojeSP = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America
 const anoMesSP = () => hojeSP().slice(0, 7)
 const emMin = (m) => new Date(Date.now() + m * 60000).toISOString()
 
-let cotacaoAnterior = null
-let cotacaoMexida = false
 let fila = [] // clientes cujos uso_ia apagar no fim
+let configAntes = null // config_ia como estava (restaurada no fim)
+let cotacaoInserida = null // dia da cotação de teste, só se o banco não tinha nenhuma
+let amb = {} // cotação, acréscimo, cota padrão e o fator de conversão reais do banco
 
-async function cotacaoHoje(valor) {
-  const dia = hojeSP()
-  if (!cotacaoMexida) {
-    cotacaoAnterior = (await s.from('cotacoes').select('*').eq('dia', dia).maybeSingle()).data
-    cotacaoMexida = true
+beforeAll(async () => {
+  configAntes = (await s.from('config_ia').select('*').eq('id', 1).single()).data
+  let cot = (await s.from('cotacoes').select('dia, usd_brl').order('dia', { ascending: false }).limit(1)).data?.[0]
+  if (!cot) { // banco sem cotação: uma de um dia passado, removida no fim
+    cotacaoInserida = '2020-01-01'
+    const r = await s.from('cotacoes').insert({ dia: cotacaoInserida, usd_brl: 5 })
+    if (r.error) throw r.error
+    cot = { dia: cotacaoInserida, usd_brl: 5 }
   }
-  const r = await s.from('cotacoes').upsert({ dia, usd_brl: valor })
-  if (r.error) throw r.error
-}
+  const cfg = (await s.from('config_ia').select('acrescimo_cartao_pct, cota_padrao_brl').eq('id', 1).single()).data
+  amb = { cot: Number(cot.usd_brl), acr: Number(cfg.acrescimo_cartao_pct), cotaPadrao: Number(cfg.cota_padrao_brl) }
+  amb.fator = amb.cot * (1 + amb.acr / 100)
+})
+
+afterAll(async () => {
+  if (cotacaoInserida) await s.from('cotacoes').delete().eq('dia', cotacaoInserida)
+  if (configAntes) await s.from('config_ia').update(configAntes).eq('id', 1)
+})
 
 afterEach(async () => {
   for (const id of fila) await s.from('uso_ia').delete().eq('cliente_id', id)
   fila = []
-  if (cotacaoMexida) {
-    if (cotacaoAnterior) await s.from('cotacoes').upsert(cotacaoAnterior)
-    else await s.from('cotacoes').delete().eq('dia', hojeSP())
-    cotacaoMexida = false
-  }
   await limpar(criados.splice(0))
 })
 
@@ -47,19 +52,16 @@ const usoBrl = async (cliente_id, custo_brl, extra = {}) => {
 const restante = async (id) => { const r = await s.rpc('ia_restante_brl', { p_cliente: id }); if (r.error) throw r.error; return r.data }
 
 test('uso registrado recebe cotacao e custo_brl com o acréscimo', async () => {
-  await cotacaoHoje(5)
-  await s.from('config_ia').update({ acrescimo_cartao_pct: 6 }).eq('id', 1)
   const a = await cliente()
   const u = await uso(a.id, { custo_usd: 1 })
-  expect(Number(u.cotacao)).toBe(5)
-  expect(Number(u.custo_brl)).toBeCloseTo(5.3, 4)
+  expect(Number(u.cotacao)).toBe(amb.cot)
+  expect(Number(u.custo_brl)).toBeCloseTo(amb.fator, 4)
 })
 
 test('ia_restante_brl: cota 25 menos o gasto do mês', async () => {
-  await cotacaoHoje(5)
   const a = await cliente()
   await uso(a.id); await uso(a.id)
-  expect(Number(await restante(a.id))).toBeCloseTo(14.4, 2)
+  expect(Number(await restante(a.id))).toBeCloseTo(amb.cotaPadrao - 2 * amb.fator, 2)
 })
 
 test('ia_restante_brl: conta de teste é null', async () => {
@@ -72,17 +74,16 @@ test('ia_restante_brl: uso antes de teste_fim não conta', async () => {
   const a = await cliente({ teste: true }), adm = await novaAdmin()
   await usoBrl(a.id, 5)
   await adm.db.from('clientes').update({ teste: false }).eq('id', a.id)
-  expect(Number(await restante(a.id))).toBe(25)
+  expect(Number(await restante(a.id))).toBe(amb.cotaPadrao)
   await usoBrl(a.id, 5)
-  expect(Number(await restante(a.id))).toBe(20)
+  expect(Number(await restante(a.id))).toBe(amb.cotaPadrao - 5)
 })
 
 test('ia_restante_brl: uso sem custo_brl usa a última cotação', async () => {
-  await cotacaoHoje(5)
   const a = await cliente()
   const u = await uso(a.id, { custo_usd: 1 })
   expect((await s.from('uso_ia').update({ custo_brl: null, cotacao: null }).eq('id', u.id)).error).toBeNull()
-  expect(Number(await restante(a.id))).toBeCloseTo(25 - 5.3, 2)
+  expect(Number(await restante(a.id))).toBeCloseTo(amb.cotaPadrao - amb.fator, 2)
 })
 
 test('cliente novo ganha cotas_ia com a cota padrão', async () => {
@@ -94,6 +95,7 @@ test('cliente novo ganha cotas_ia com a cota padrão', async () => {
 
 test('ia_do_mes_esgotada: true com gasto >= cota, false antes', async () => {
   const a = await cliente()
+  expect((await s.from('cotas_ia').update({ cota_brl: 25 }).eq('cliente_id', a.id)).error).toBeNull()
   await usoBrl(a.id, 24)
   expect((await a.db.rpc('ia_do_mes_esgotada')).data).toBe(false)
   await usoBrl(a.id, 1)
@@ -166,7 +168,6 @@ test('recolocar_na_fila põe de volta só os desistiu de modelo, não postados, 
 })
 
 test('preencher_custo_brl preenche os nulos', async () => {
-  await cotacaoHoje(5)
   const a = await cliente()
   const u = await uso(a.id, { custo_usd: 2 })
   await s.from('uso_ia').update({ custo_brl: null, cotacao: null }).eq('id', u.id)
@@ -174,6 +175,6 @@ test('preencher_custo_brl preenche os nulos', async () => {
   expect(r.error).toBeNull()
   expect(r.data).toBeGreaterThanOrEqual(1)
   const { data } = await s.from('uso_ia').select('cotacao,custo_brl').eq('id', u.id).single()
-  expect(Number(data.cotacao)).toBe(5)
-  expect(Number(data.custo_brl)).toBeCloseTo(10.6, 3)
+  expect(Number(data.cotacao)).toBe(amb.cot)
+  expect(Number(data.custo_brl)).toBeCloseTo(2 * amb.fator, 3)
 })
