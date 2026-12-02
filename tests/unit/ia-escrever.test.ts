@@ -1,3 +1,4 @@
+import { montarEntradaPost } from '../../supabase/functions/_shared/ia/entrada.ts'
 import { dataPorExtenso, escreverPost, falhaDaConta, manterQuadro, manterQuadroNaLegenda, motivoDoErroHttp, type ChamarIA, type EntradaPost } from '../../supabase/functions/_shared/ia/escrever.ts'
 import { INSTRUCOES_CRIADORA, INSTRUCOES_POST, instrucoesDoRamo } from '../../supabase/functions/_shared/ia/instrucoes.ts'
 import { custoUsd } from '../../supabase/functions/_shared/ia/custo.ts'
@@ -410,7 +411,8 @@ describe('criadora de conteúdo: instruções próprias e o nicho digitado', () 
     const { chamar, pedidos } = falsa(ok(daCriadora()))
     const r = await escreverPost(chamar, criadora({ negocio: { nome: 'Perfil da Ana', insta: null, tom: 'proximo', nicho: null } }))
     expect(r).not.toBeNull()
-    expect(textoDo(pedidos[0])).toContain('Nicho do perfil: este assunto')
+    expect(textoDo(pedidos[0])).toContain('Nicho do perfil: não informado; escreva a partir do tema do post.')
+    expect(textoDo(pedidos[0])).not.toContain('este assunto')
   })
 
   test('criadora: data comemorativa vista pelo olhar do nicho', async () => {
@@ -439,6 +441,71 @@ describe('criadora de conteúdo: instruções próprias e o nicho digitado', () 
     const { chamar } = falsa(ok(daCriadora({ meio: 'Olhe para a sua agenda da semana e risque uma cobrança.' })))
     const r = await escreverPost(chamar, criadora())
     expect(r!.tentativas).toBe(1)
+  })
+
+  test('criadora de finanças: "orçamento do mês" é conteúdo, não venda', async () => {
+    const { chamar } = falsa(ok(daCriadora({ titulo: 'Monte seu orçamento do mês em 3 passos', meio: 'Anote tudo o que entra.\n\nDepois, o que sai. Faça seu orçamento do mês com calma.' })))
+    const r = await escreverPost(chamar, criadora({ negocio: { nome: 'Perfil da Ana', insta: null, tom: 'proximo', nicho: 'Finanças pessoais' } }))
+    expect(r!.tentativas).toBe(1)
+  })
+
+  test('criadora de produtividade: agendar tarefas, post agendado e agenda uma pausa são conteúdo', async () => {
+    const { chamar } = falsa(ok(daCriadora({ meio: 'Comece por agendar suas tarefas no domingo.\n\nDeixe o post agendado e agenda uma pausa no meio da tarde.' })))
+    const r = await escreverPost(chamar, criadora({ negocio: { nome: 'Perfil da Ana', insta: null, tom: 'proximo', nicho: 'Produtividade' } }))
+    expect(r!.tentativas).toBe(1)
+  })
+
+  test('criadora de saúde: recomendar agendar uma consulta com um profissional não é venda', async () => {
+    const { chamar } = falsa(ok(daCriadora({ meio: 'Cada caso é um caso: procure um profissional e agende uma consulta.' })))
+    const r = await escreverPost(chamar, criadora())
+    expect(r!.tentativas).toBe(1)
+  })
+
+  test('criadora: o que ela escreveu (nicho e tema) não conta na checagem de venda', async () => {
+    const { chamar } = falsa(ok(daCriadora({ titulo: 'Agenda organizada: 3 hábitos', meio: 'Orçamento doméstico também é rotina.' })))
+    const r = await escreverPost(chamar, criadora({
+      negocio: { nome: 'Perfil da Ana', insta: null, tom: 'proximo', nicho: 'Orçamento doméstico' },
+      produto: { nome: 'Agenda organizada', descricao: null },
+      textosDoCliente: ['Perfil da Ana', 'Agenda organizada', 'Orçamento doméstico'],
+    }))
+    expect(r!.tentativas).toBe(1)
+  })
+
+  test.each([
+    'Agende seu horário comigo.', 'Agenda sua sessão pelo direct.', 'Bora agendar comigo?',
+    'Peça seu orçamento pelo direct.', 'Faça seu orçamento sem compromisso.', 'Me chama para pedir um orçamento.',
+  ])('criadora: convite de venda "%s" é reprovado', async (frase) => {
+    const ruim = ok(daCriadora({ convite: frase }))
+    const { chamar, pedidos } = falsa(ruim, ruim)
+    expect(await escreverPost(chamar, criadora())).toBeNull()
+    expect(textoDo(pedidos[1])).toContain('convite de venda')
+  })
+
+  test('montarEntradaPost: o nicho vai para a IA e conta como texto da criadora', () => {
+    const e = montarEntradaPost(
+      { ramo: 'criadora', estrategia: 'crescer', negocio: { nome: 'Perfil da Ana', insta: null, tom: 'proximo', nicho: '  Orçamento doméstico ' }, produtos: [] },
+      { data: '2026-12-04', rede: 'instagram', tipo: 'feed', formato: 'texto', pilar: 'need', titulo: 't', legenda: 'l', produto_id: null, preco_de: null, preco_por: null },
+      null,
+    )
+    expect(e.negocio.nicho).toBe('  Orçamento doméstico ')
+    expect(e.textosDoCliente).toContain('Orçamento doméstico')
+  })
+
+  test('montarEntradaPost: outros ramos não ganham nicho nos textos do cliente', () => {
+    const e = montarEntradaPost(
+      { ramo: 'beleza', estrategia: 'vender', negocio: { nome: 'Studio Lia', insta: null, tom: 'proximo', nicho: 'qualquer' }, produtos: [] },
+      { data: '2026-12-04', rede: 'instagram', tipo: 'feed', formato: 'arte', pilar: 'demo', titulo: 't', legenda: 'l', produto_id: null, preco_de: null, preco_por: null },
+      null,
+    )
+    expect(e.textosDoCliente).toEqual(['Studio Lia'])
+  })
+
+  test('criadora com imagem ilustrativa: o aviso fala do perfil, não do negócio', async () => {
+    const { chamar, pedidos } = falsa(ok(daCriadora()))
+    await escreverPost(chamar, criadora({ foto: { url: 'https://x/b.jpg', descricao: 'Xícara na mesa.', ilustrativa: true } }))
+    const t = textoDo(pedidos[0])
+    expect(t).toContain('imagem ilustrativa')
+    expect(t).not.toMatch(/negócio|trabalho do cliente/)
   })
 
   test('outro ramo com "agende" continua valendo (a checagem é só da criadora)', async () => {

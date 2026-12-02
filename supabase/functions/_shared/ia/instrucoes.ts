@@ -135,7 +135,7 @@ Responda somente no formato pedido.`
 // As instruções fixas do post conforme o ramo: a criadora tem as suas; os outros ramos, as de sempre.
 export const instrucoesDoRamo = (ramoId: string): string => (ramoId === 'criadora' ? INSTRUCOES_CRIADORA : INSTRUCOES_POST)
 
-export const INSTRUCOES_FOTO =`Você avalia fotos que pequenos negócios brasileiros enviam para usar nos posts das redes sociais. Para cada foto, você devolve:
+export const INSTRUCOES_FOTO = `Você avalia fotos que pequenos negócios brasileiros enviam para usar nos posts das redes sociais. Para cada foto, você devolve:
 
 - **descricao**: uma descrição objetiva em português do Brasil, em duas a quatro frases, do que a foto mostra de verdade: o assunto principal, cores, materiais, ambiente, luz, enquadramento e detalhes que um redator usaria para escrever a legenda. Não invente o que não aparece, não adivinhe marcas, nomes ou lugares, e não avalie a beleza das pessoas.
 - **serve**: true quando a foto pode ir para um post profissional; false quando não pode.

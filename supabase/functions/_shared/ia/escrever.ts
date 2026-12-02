@@ -148,9 +148,11 @@ function dadosDoPost(e: EntradaPost, noPromo: boolean): string {
   // Nos outros ramos as linhas ficam exatamente como antes.
   const criadora = e.ramo === 'criadora'
   const assunto = assuntoDoPerfil(ramo, e.negocio)
+  // criadora sem nicho (cadastro antigo): a IA escreve a partir do tema, sem um assunto inventado
+  const nicho = criadora ? e.negocio.nicho?.trim() || null : null
   const linhas = [
     '# Dados deste post',
-    criadora ? `Nicho do perfil: ${assunto}.` : `Ramo: ${ramo.nome} (${ramo.desc}). Assunto do perfil: ${assunto}.`,
+    criadora ? `Nicho do perfil: ${nicho ? `${nicho}.` : 'não informado; escreva a partir do tema do post.'}` : `Ramo: ${ramo.nome} (${ramo.desc}). Assunto do perfil: ${assunto}.`,
     `${criadora ? 'Perfil' : 'Negócio'}: ${e.negocio.nome}${insta ? ` (Instagram ${insta})` : ''}.`,
     `Tom de voz: ${tom ? `${tom[1]} (${tom[2]})` : e.negocio.tom}.`,
     `Estratégia do mês: ${ESTRATEGIAS[e.estrategia]}.`,
@@ -164,12 +166,14 @@ function dadosDoPost(e: EntradaPost, noPromo: boolean): string {
         : 'Post de tema geral, sem um serviço específico.',
     e.produto
       ? (criadora
-        ? `O post é sobre ${e.produto.nome}, dentro do nicho ${assunto}: se o texto de modelo abaixo citar outro tema, ignore e fale só de ${e.produto.nome}.`
+        ? `O post é sobre ${e.produto.nome}${nicho ? `, dentro do nicho ${nicho}` : ''}: se o texto de modelo abaixo citar outro tema, ignore e fale só de ${e.produto.nome}.`
         : `O post é sobre ${e.produto.nome}: se o texto de modelo abaixo citar outro lugar, produto ou serviço, ignore e fale só de ${e.produto.nome}.`)
       : null,
     e.produto?.pacote ? `Detalhes do pacote (use só estes fatos, não invente outros): ${e.produto.pacote}.` : null,
     e.foto
-      ? `Foto do post (anexada${e.foto.ilustrativa ? '; imagem ilustrativa, não é do negócio: não diga que é o espaço, a equipe, o produto ou o trabalho do cliente' : ''}): ${e.foto.descricao}`
+      ? `Foto do post (anexada${!e.foto.ilustrativa ? ''
+        : criadora ? '; imagem ilustrativa, não é da criadora: não diga que é ela, a casa, a rotina ou o trabalho dela'
+        : '; imagem ilustrativa, não é do negócio: não diga que é o espaço, a equipe, o produto ou o trabalho do cliente'}): ${e.foto.descricao}`
       : 'Este post não tem foto: escreva sem mencionar imagem.',
   ]
   if (preco) {
@@ -189,7 +193,7 @@ function dadosDoPost(e: EntradaPost, noPromo: boolean): string {
   if (o) {
     const quando = `${diaMes(o.data)} (${dataPorExtenso(o.data)})`
     if (o.fase === 'tema' && o.nome && criadora) {
-      linhas.push(`Este post é do dia ${o.nome}, ${quando}: fale da data pelo olhar do nicho (${assunto}), mostrando o que ela tem a ver com o assunto do perfil e com a vida de quem segue, de forma natural e respeitosa.`)
+      linhas.push(`Este post é do dia ${o.nome}, ${quando}: fale da data pelo olhar do nicho${nicho ? ` (${nicho})` : ' do perfil'}, mostrando o que ela tem a ver com o assunto do perfil e com a vida de quem segue, de forma natural e respeitosa.`)
     } else if (o.fase === 'tema' && o.nome) {
       linhas.push(`Este post é do dia ${o.nome}, ${quando}: ligue o tema do post a essa data de forma natural e respeitosa${noPromo ? '' : ', sem falar de preço, promoção ou desconto'}.`)
     } else if (o.fase === 'aquecimento') {
@@ -228,9 +232,16 @@ function lerPartes(d: unknown): Partes | null {
   }
 }
 
-// Convite de venda que a criadora não faz: agendar/agende/agendamento/orçamento. "A agenda da semana" (substantivo)
-// continua livre; "agenda já", "agenda seu horário" (imperativo) não.
-const VENDA_CRIADORA = /(?<!\p{L})(agend(e|em|ar|ou|amentos?|ad[oa]s?)|or[çc]amentos?)(?!\p{L})|(?<!\p{L})agenda\s+(j[áa]|agora|aqui|seu|sua|o\s+seu|a\s+sua|um|uma|hor[áa]rio)(?!\p{L})/iu
+// Convite de venda que a criadora não faz: chamar para marcar horário/sessão/atendimento com ela ("agende seu horário",
+// "agendar comigo") ou para pedir orçamento ("peça seu orçamento", "orçamento sem compromisso"). Conteúdo comum dos
+// nichos continua livre: "agendar suas tarefas", "post agendado", "agende uma consulta" (indicar um profissional),
+// "monte/faça seu orçamento do mês" (finanças).
+const VENDA_CRIADORA = new RegExp([
+  String.raw`(?<!\p{L})agend(e|a|em|ar)\s+(o\s+|a\s+)?(seu|sua|um|uma)\s+(hor[áa]rios?|sess(ão|ões)|atendimentos?)(?!\p{L})`,
+  String.raw`(?<!\p{L})agend(e|a|em|ar)\s+comigo(?!\p{L})`,
+  String.raw`(?<!\p{L})(pe[çc]a|pe[çc]am|pede|pedir|solicite|solicitar|fa[çc]a|fazer)\s+(o\s+|a\s+)?(seu|sua|um|uma)?\s*or[çc]amento(?!\p{L})(?!\s+(d[oae]s?|para|pra|mensal|anual|semanal|dom[ée]stico|familiar|pessoal)(?!\p{L}))`,
+  String.raw`or[çc]amento\s+sem\s+compromisso`,
+].join('|'), 'iu')
 
 const VALOR = /R\$\s*\d[\d.]*(?:,\d{1,2})?/g
 // compara os valores sem nenhum espaço: "R$ 49,90", "R$49,90" e com espaço não separável são o mesmo valor
@@ -273,9 +284,11 @@ function montar(e: EntradaPost, p: Partes, noPromo: boolean): { post: CamposDaIA
     }
   }
   // Criadora: além do preço e da promoção (barrados no validarPost, como nos ramos noPromo), nada de convite de venda.
+  // O que ela escreveu (nome, nicho, temas) não conta, como na checagem de promoção acima.
   if (e.ramo === 'criadora') {
+    const doCliente = [...new Set([...e.textosDoCliente, e.negocio.nicho ?? ''].map((c) => c.trim()).filter(Boolean))].sort((a, b) => b.length - a.length)
     const daIA = [p.titulo, p.gancho, p.meio, p.convite, p.roteiro ?? '', ...p.hashtags]
-    if (daIA.some((t) => VENDA_CRIADORA.test(t))) problemas.push('convite de venda (agendar, orçamento) num perfil de criadora de conteúdo')
+    if (daIA.some((t) => VENDA_CRIADORA.test(semTextoDoCliente(t, doCliente)))) problemas.push('convite de venda (agendar, orçamento) num perfil de criadora de conteúdo')
   }
   // Promoção: a oferta aparece no título (a de hoje não parecia promoção: o título só descrevia a foto).
   if ((preco?.preco_de != null || ofertaDaData(e.lugar)) && !temPromocao(p.titulo) && !/especial|vem a[ií]|s[oó] hoje/i.test(p.titulo)) {
