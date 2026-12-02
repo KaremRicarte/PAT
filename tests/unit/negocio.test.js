@@ -363,3 +363,13 @@ test('carregarNegocio lê o nicho', async () => {
   expect(colunas[0]).toMatch(/\bnicho\b/)
   expect(negocio.nicho).toBe('Receitas fáceis')
 })
+
+test('salvarNicho grava só o nicho (sem espaços nas pontas)', async () => {
+  const { salvarNicho } = await import('../../app/src/cliente/negocio.js')
+  const chamadas = []
+  await salvarNicho(fakeSimples(chamadas), 'u1', '  Receitas fáceis ')
+  const gravado = chamadas.find(([t, v]) => t === 'negocios' && v)[1]
+  expect(Object.keys(gravado).sort()).toEqual(['atualizado_em', 'nicho'])
+  expect(gravado.nicho).toBe('Receitas fáceis')
+  await expect(salvarNicho(fakeSimples([], false), 'u1', 'Receitas')).rejects.toThrow()
+})

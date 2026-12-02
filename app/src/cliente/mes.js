@@ -7,7 +7,7 @@ import { datasDoMes, diaMes } from '../../../supabase/functions/_shared/modelos/
 import { opcoes, telaPassos } from './quiz.js'
 import { estadoDoNegocio } from './perguntas.js'
 import { depoisDeSalvar } from './refazer.js'
-import { salvarItens, itensParaSalvar, carregarNegocio } from './negocio.js'
+import { salvarItens, itensParaSalvar, carregarNegocio, salvarNicho, validarNicho } from './negocio.js'
 import { linkWhatsApp, formatarWhatsApp } from '../contato.js'
 import { pacoteAtivo } from '../../../supabase/functions/_shared/modelos/pacote.ts'
 
@@ -61,8 +61,15 @@ export function textoParaCopiar(post, contexto) {
   return [post.legenda, whats, post.hashtags?.length ? post.hashtags.join(' ') : null].filter(Boolean).join('\n\n')
 }
 
+// Passos do quiz do mês. A criadora sem nicho (cadastro de antes da pergunta, ou ramo trocado no painel) responde
+// o nicho primeiro: sem ele o mês não é gerado e, sem meses, ela não chegaria ao "Meu negócio".
+export function perguntasDoMes(ramo, negocio) {
+  return ramo.id === 'criadora' && validarNicho(negocio?.nicho) ? ['nicho', 'itens'] : ['itens']
+}
+
 // ---------- Quiz do mês ----------
-// Passo 1: serviços/produtos (salvos ao continuar). Passo 2: estratégia e gerar. As redes vêm do cadastro (admin).
+// (Nicho, se faltar.) Serviços/produtos/temas (salvos ao continuar). Depois, a estratégia e gerar; ramo com uma
+// estratégia só (criadora) gera direto do passo dos temas. As redes vêm do cadastro (admin).
 export function telaQuizMes(ctx, antes = ctx.produtos) { // antes: serviços de antes do quiz (sobrevive ao Voltar)
   const { supabase, cliente, meses, atualizar } = ctx
   const ramo = RAMOS[cliente.ramo]
@@ -72,11 +79,12 @@ export function telaQuizMes(ctx, antes = ctx.produtos) { // antes: serviços de 
   // ramo com uma estratégia só: o passo dos itens já gera o mês (sem a tela da estratégia)
   const unica = estrategiaUnica(ramo)
   telaPassos({
-    titulo: t('mesq.seumes'), perguntas: ['itens'],
+    titulo: t('mesq.seumes'), perguntas: perguntasDoMes(ramo, ctx.negocio),
     rotuloFinal: unica ? t('mesq.gerar', { mes: nomeDoMes(alvo.anoMes) }) : t('quiz.continuar'),
     // alvo: o mês que vai ser gerado (a caixinha da data da promoção mostra só as datas dele)
     ctx: { ramo, estado, supabase, fotosInfo: ctx.fotosInfo, alvo }, aoCancelar: meses.length ? atualizar : undefined,
     aoSalvar: async (e, aoProgredir) => {
+      if (perguntasDoMes(ramo, ctx.negocio).includes('nicho')) await salvarNicho(supabase, cliente.id, e.nicho)
       await salvarItens(supabase, cliente.id, itensParaSalvar(e.itens, ramo), aoProgredir, { aoFotosInfo: (m) => { ctx.fotosInfo = m } })
       // recarrega: o Voltar refaz o passo 1 a partir do que foi gravado (não da lista antiga)
       const { negocio, produtos } = await carregarNegocio(supabase, cliente.id)

@@ -118,3 +118,8 @@ test('pergunta do nicho: título e validação (obrigatório, 2 a 60 caracteres)
 test('criadora: o rótulo dos itens vem do ramo (Temas / tema)', () => {
   expect(RAMOS.criadora).toMatchObject({ itens: 'Temas', itemOne: 'tema', itensQ: 'Sobre quais temas você quer falar este mês?' })
 })
+
+test('resumo do nicho vazio avisa que falta preencher', () => {
+  expect(resumoDaPergunta('nicho', estadoDoNegocio({ nome: 'X' }, [], RAMOS.criadora), RAMOS.criadora)).toBe('Preencher')
+  expect(resumoDaPergunta('nicho', estadoDoNegocio({ nome: 'X', nicho: '  ' }, [], RAMOS.criadora), RAMOS.criadora)).toBe('Preencher')
+})

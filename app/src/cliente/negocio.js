@@ -156,6 +156,14 @@ export function validarNicho(nicho) {
   return null
 }
 
+// Grava só o nicho da criadora (pedido no quiz do mês quando o cadastro é de antes dele).
+export async function salvarNicho(supabase, uid, nicho) {
+  const r = await supabase.from('negocios').update({ nicho: String(nicho ?? '').trim(), atualizado_em: new Date().toISOString() })
+    .eq('cliente_id', uid).select('cliente_id')
+  if (r.error) throw r.error
+  if (!r.data?.length) throw new Error('negócio não encontrado')
+}
+
 // dados: { assinatura, tom, horario, cor1, cor2, nicho? }; ramo: o ramo do cliente (o nicho só vai na criadora).
 // Grava só as escolhas do cliente na linha de `negocios` (que a administração criou) e marca o
 // questionário como respondido. Nome, Instagram e logo são da administração: não vão aqui.

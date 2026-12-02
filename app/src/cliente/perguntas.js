@@ -73,7 +73,8 @@ export function resumoDaPergunta(chave, estado, ramo) {
     const n = estado.fotosNegocio?.length ?? 0
     return n === 0 ? t('resumo.fotos.nenhuma') : n === 1 ? t('resumo.fotos.1') : t('resumo.fotos.n', { n })
   }
-  if (chave === 'nicho') return estado.nicho?.trim() ?? ''
+  // nicho vazio (cadastro antigo): avisa que falta preencher
+  if (chave === 'nicho') return estado.nicho?.trim() || t('meu.nicho.vazio')
   if (chave === 'tom') return ramo.tons.find(([v]) => v === estado.tom)?.[1] ?? ''
   if (chave === 'horario') {
     const h = HORARIOS.find(([v]) => v === estado.horario)

@@ -102,6 +102,7 @@ const pt = {
   'meu.identidade.aviso': 'Nome, Instagram e logo são configurados pelo PAT. Para mudar, fale com a administração.',
   'meu.rotulo.marca': 'Assinatura das artes',
   'meu.rotulo.nicho': 'Assunto do perfil',
+  'meu.nicho.vazio': 'Preencher',
   'meu.rotulo.tom': 'Jeito de falar',
   'meu.rotulo.horario': 'Horário',
   'meu.rotulo.cores': 'Cores',

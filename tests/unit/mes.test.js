@@ -69,3 +69,18 @@ describe('estratégias do ramo', async () => {
     expect(estrategiaUnica(RAMOS.turismo)).toBeNull()
   })
 })
+
+describe('criadora sem nicho no quiz do mês (cadastro antigo ou ramo trocado)', async () => {
+  const { perguntasDoMes } = await import('../../app/src/cliente/mes.js')
+  test('pede o nicho antes dos temas; com nicho, só os temas', () => {
+    expect(perguntasDoMes(RAMOS.criadora, { nicho: null })).toEqual(['nicho', 'itens'])
+    expect(perguntasDoMes(RAMOS.criadora, { nicho: '  ' })).toEqual(['nicho', 'itens'])
+    expect(perguntasDoMes(RAMOS.criadora, null)).toEqual(['nicho', 'itens'])
+    expect(perguntasDoMes(RAMOS.criadora, { nicho: 'Receitas fáceis' })).toEqual(['itens'])
+  })
+  test('os outros ramos nunca veem a pergunta do nicho', () => {
+    for (const id of ['beleza', 'turismo', 'advocacia', 'psicologia', 'ferramentas']) {
+      expect(perguntasDoMes(RAMOS[id], { nicho: null })).toEqual(['itens'])
+    }
+  })
+})
