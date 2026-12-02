@@ -338,6 +338,20 @@ describe('criadora de conteúdo', () => {
     const posts = gerarMes(criadora({ negocio: { ...criadora().negocio, nicho: ' TDAH adulto ' } }))
     expect(posts.some((p) => p.legenda.includes('Siga @perfil.teste para mais conteúdo sobre TDAH adulto.'))).toBe(true)
   })
+  test('status do WhatsApp com convite de criadora (não de loja)', () => {
+    const status = gerarMes(criadora()).filter((p) => p.tipo === 'status')
+    expect(status.length).toBeGreaterThan(0)
+    for (const s of status) expect(s.legenda.endsWith('Responde aqui o que você achou.')).toBe(true)
+  })
+  test('enquete do tema do dia fala do tema, não de conhecer um produto', () => {
+    const demo = gerarMes(criadora()).filter((p) => p.tipo === 'stories' && p.pilar === 'demo')
+    expect(demo.length).toBeGreaterThan(0)
+    for (const st of demo) {
+      expect(st.legenda).not.toMatch(/conhec/i)
+      expect(st.legenda).toMatch(/Enquete: Sempre penso nisso \/ Quero saber mais$/)
+    }
+    expect(demo.some((st) => st.titulo === 'Você já pensou sobre autoconfiança?')).toBe(true)
+  })
   test('o nicho não muda nada nos outros ramos', () => {
     const p = base({ estrategia: 'crescer', negocio: { ...base().negocio, insta: 'loja' } })
     expect(gerarMes({ ...p, negocio: { ...p.negocio, nicho: 'Outra coisa' } })).toEqual(gerarMes(p))

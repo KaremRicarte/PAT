@@ -1,6 +1,6 @@
 // Registro dos ramos. Para incluir um ramo novo: crie o arquivo ao lado e acrescente-o na lista abaixo
 // (passo a passo em docs/como-incluir-um-ramo.md). Nada mais precisa mudar.
-import type { Item, Ramo } from '../tipos.ts'
+import type { Estrategia, Item, Ramo } from '../tipos.ts'
 import advocacia from './advocacia.ts'
 import beleza from './beleza.ts'
 import criadora from './criadora.ts'
@@ -38,10 +38,17 @@ const simples = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowe
 // e as chaves de lugar são o nome inteiro: "Porto Seguro" não vira "Porto de Galinhas" (antes a chave era "porto").
 export function itemDoProduto(ramo: Ramo, nome: string): Item {
   const baixo = nome.toLowerCase(), limpo = ` ${simples(nome).replace(/[^a-z0-9]+/g, ' ')}`
-  const base = ramo.lib.find((l) => limpo.includes(` ${simples(l.k).replace(/[^a-z0-9]+/g, ' ')}`))
+  const base = ramo.libExata
+    ? ramo.lib.find((l) => limpo.trim() === simples(l.nome).replace(/[^a-z0-9]+/g, ' ').trim())
+    : ramo.lib.find((l) => limpo.includes(` ${simples(l.k).replace(/[^a-z0-9]+/g, ' ')}`))
   if (base) return { ...base, nome }
   return { k: 'gen', nome, cat: 'Geral', curto: baixo, ...ramo.gen(nome, baixo) }
 }
+
+// Estratégias que o ramo oferece no quiz do mês: a criadora só cresce o perfil (as outras falam de vender).
+const ESTRATEGIAS_TODAS: Estrategia[] = ['vender', 'crescer', 'credibilidade', 'tempo']
+export const estrategiasDoRamo = (id: string): Estrategia[] => (id === 'criadora' ? ['crescer'] : [...ESTRATEGIAS_TODAS])
+export const SO_CRESCER = 'Para criadora de conteúdo, a estratégia do mês é "Crescer o perfil".'
 
 // Convites usados na estratégia "Crescer o perfil".
 export const ENGAJA_CTA = [

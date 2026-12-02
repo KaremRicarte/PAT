@@ -1,4 +1,4 @@
-import { RAMOS, ramoValido, listaRamos, itemDoProduto, assuntoDoPerfil } from '../../supabase/functions/_shared/modelos/ramos/index.ts'
+import { RAMOS, ramoValido, listaRamos, itemDoProduto, assuntoDoPerfil, estrategiasDoRamo } from '../../supabase/functions/_shared/modelos/ramos/index.ts'
 import type { Ramo } from '../../supabase/functions/_shared/modelos/tipos.ts'
 
 const PROIBIDAS = /R\$|\d+\s?%|promo|desconto|oferta|black friday/i
@@ -127,4 +127,29 @@ describe('assuntoDoPerfil', () => {
     expect(assuntoDoPerfil(RAMOS.psicologia, { nicho: 'qualquer coisa' })).toBe('saúde emocional')
     expect(assuntoDoPerfil(RAMOS.beleza, {})).toBe(RAMOS.beleza.assunto)
   })
+})
+
+describe('criadora: temas digitados', () => {
+  test.each(['Rotina de treinos', 'Dicas de maquiagem', 'Mitos sobre dinheiro'])('"%s" não vira o tema geral: o assunto digitado fica no texto', (nome) => {
+    const it = itemDoProduto(RAMOS.criadora, nome)
+    expect(it.k).toBe('gen')
+    const baixo = nome.toLowerCase()
+    expect(it.titulo).toContain(baixo)
+    expect(it.gancho).toContain(baixo)
+  })
+  test('as sugestões do quiz (nome inteiro, sem depender de acento ou maiúscula) usam os textos do tema geral', () => {
+    for (const l of RAMOS.criadora.lib) expect(itemDoProduto(RAMOS.criadora, l.nome).k).toBe(l.k)
+    expect(itemDoProduto(RAMOS.criadora, '  DICAS PRATICAS ').k).toBe('dicas')
+  })
+  test('os outros ramos seguem achando pela palavra', () => {
+    expect(itemDoProduto(RAMOS.psicologia, 'Terapia online para jovens').k).toBe('online')
+  })
+  test('textos neutros, sem marcar gênero de quem lê', () => {
+    expect(textos(RAMOS.criadora).filter((s) => /\b(animad[ao]|sozinh[ao]|perdid[ao])\b/i.test(s))).toEqual([])
+  })
+})
+
+test('estratégias do ramo: criadora só crescer; os outros, as 4', () => {
+  expect(estrategiasDoRamo('criadora')).toEqual(['crescer'])
+  expect(estrategiasDoRamo('beleza')).toEqual(['vender', 'crescer', 'credibilidade', 'tempo'])
 })

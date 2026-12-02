@@ -227,7 +227,9 @@ export function gerarMes(p: Pacote): PostGerado[] {
     pilar: 'demo', titulo: limitar(titulo), formato: ramo.textOnly && !preco.preco ? 'carrossel' : 'arte',
     gancho: unq(it.gancho), meio: unq(it.beneficio), roteiro: `Como montar: ${it.demo}`,
     produto_id: pr.id, descricao: pr.descricao, conviteProprio: null, ...preco,
-    enquete: { pergunta: `Você já conhece ${nomeItem(it)}?`, opcoes: ['Já conheço', 'Quero conhecer'] },
+    enquete: ramo.enqueteDemo
+      ? { pergunta: ramo.enqueteDemo.pergunta(nomeItem(it)), opcoes: ramo.enqueteDemo.opcoes }
+      : { pergunta: `Você já conhece ${nomeItem(it)}?`, opcoes: ['Já conheço', 'Quero conhecer'] },
   })
   // a enquete de um tema de aproximação: a do próprio tema (se tiver 2 opções) ou "faz sentido?".
   // A pergunta é a abertura do tema, ou o título (se já for pergunta), ou uma pergunta própria:
@@ -412,7 +414,7 @@ export function gerarMes(p: Pacote): PostGerado[] {
       ...(doStory ? { ideia_id: doStory.id, produto_id: null } : {}) })
 
     out.push({ ...comum, rede: 'whatsapp', tipo: 'status', formato: 'texto', titulo: partes.titulo,
-      legenda: paragrafos(partes.gancho, partes.preco, CONVITE_STATUS), hashtags: [], roteiro: null })
+      legenda: paragrafos(partes.gancho, partes.preco, ramo.conviteStatus ?? CONVITE_STATUS), hashtags: [], roteiro: null })
 
     if (listas.has(data)) {
       out.push({ ...comum, rede: 'whatsapp', tipo: 'lista', formato: 'texto', titulo: limitar(`Mensagem para a lista: ${partes.titulo}`),

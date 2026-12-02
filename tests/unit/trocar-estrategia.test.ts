@@ -31,6 +31,13 @@ describe('trocarEstrategiaDoMes', () => {
     const r = await trocarEstrategiaDoMes({ mes_id: ID, estrategia: 'x' }, deps().d)
     expect(r).toEqual({ status: 400, corpo: { erro: 'Escolha uma estratégia.' } })
   })
+  test('criadora: só "Crescer o perfil"', async () => {
+    const cliente = async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'criadora' })
+    const { d, gravar } = deps({ cliente })
+    expect(await trocarEstrategiaDoMes({ mes_id: ID, estrategia: 'vender' }, d)).toEqual({ status: 400, corpo: {
+      erro: 'Para criadora de conteúdo, a estratégia do mês é "Crescer o perfil".' } })
+    expect(gravar).not.toHaveBeenCalled()
+  })
   test('id não-uuid: 404 sem consultar', async () => {
     const { d, mesFn } = deps()
     const r = await trocarEstrategiaDoMes({ mes_id: 'abc', estrategia: 'crescer' }, d)

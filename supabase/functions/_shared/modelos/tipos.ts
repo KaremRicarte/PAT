@@ -31,4 +31,12 @@ export type Ramo = {
   titulo: (it: Item) => string,
   gen: (nome: string, curto: string) => Omit<Item, 'k' | 'nome' | 'cat' | 'curto'>,
   textOnly: boolean, noPromo: boolean, cores: { cor1: string, cor2: string },
+  // Opcionais (ausentes = o de sempre):
+  // libExata: o item só usa os textos da `lib` quando o nome é o nome inteiro dela (sugestões do quiz);
+  //   qualquer outro nome vai para `gen`, que mantém o assunto digitado.
+  libExata?: boolean,
+  // conviteStatus: o fecho do Status do WhatsApp no lugar do CONVITE_STATUS.
+  conviteStatus?: string,
+  // enqueteDemo: a enquete do story no dia do item, no lugar de "Você já conhece ...?".
+  enqueteDemo?: { pergunta: (item: string) => string, opcoes: [string, string] },
 }

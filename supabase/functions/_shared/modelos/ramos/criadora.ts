@@ -16,6 +16,10 @@ const ramo: Ramo = {
   quem: "quem te segue",
   textOnly: true,
   noPromo: true,
+  // "Rotina de treinos" não vira o tema geral "Rotina e hábitos": só a sugestão do quiz, pelo nome inteiro
+  libExata: true,
+  conviteStatus: "Responde aqui o que você achou.",
+  enqueteDemo: { pergunta: (tema) => `Você já pensou sobre ${tema}?`, opcoes: ["Sempre penso nisso", "Quero saber mais"] },
   cores: {"cor1":"#3F4A5A","cor2":"#F4F1EC"},
   tags: ["#conteudodevalor","#dicasdodia"],
   ptags: {"demo":"#napratica","need":"#duvidas","aprox":"#bastidores"},
@@ -111,7 +115,7 @@ const ramo: Ramo = {
       "demo": "Explicar na prática como levar o tema para a rotina, com um exemplo do dia a dia.",
       "beneficio": "Constância vale mais do que perfeição.",
       "dor": "Começar e não manter",
-      "dorG": "Você começa animada e na segunda semana já parou?",
+      "dorG": "Você começa com tudo e na segunda semana já parou?",
       "dorT": "Mudanças grandes demais cansam. O que fica é o que cabe no dia a dia.",
       "sol": "Mostrar um hábito pequeno para repetir todos os dias."
     },
@@ -346,7 +350,7 @@ const ramo: Ramo = {
         ],
         [
           "Conexão",
-          "\"Fazer junto é mais leve do que fazer sozinha.\""
+          "\"Em boa companhia, fica mais leve.\""
         ],
         [
           "Convite",

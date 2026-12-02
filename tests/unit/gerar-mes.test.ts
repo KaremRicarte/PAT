@@ -246,3 +246,10 @@ test('criadora com nicho que fala de promoção → 400 dizendo o que revisar', 
   expect(await gerarMesDoCliente({ estrategia: 'crescer' }, deps)).toEqual({ status: 400, corpo: {
     erro: 'Revise "promoções de viagem": em Criadora de conteúdo os textos não podem falar de preço nem de promoção.' } })
 })
+
+test.each(['vender', 'credibilidade', 'tempo'])('criadora com estratégia %s → 400 (só "Crescer o perfil")', async (estrategia) => {
+  const deps = criadora('Autoestima feminina')
+  expect(await gerarMesDoCliente({ estrategia }, deps)).toEqual({ status: 400, corpo: {
+    erro: 'Para criadora de conteúdo, a estratégia do mês é "Crescer o perfil".' } })
+  expect(deps.salvar).not.toHaveBeenCalled()
+})

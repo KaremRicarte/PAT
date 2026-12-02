@@ -3,7 +3,7 @@
 import type { Resposta } from '../admin-clientes/acoes.ts'
 import type { Estrategia, Rede, Tom } from '../_shared/modelos/tipos.ts'
 import { lerFrequencia } from '../_shared/modelos/tipos.ts'
-import { RAMOS, ramoValido } from '../_shared/modelos/ramos/index.ts'
+import { RAMOS, SO_CRESCER, estrategiasDoRamo, ramoValido } from '../_shared/modelos/ramos/index.ts'
 import { agendaDoPacote, gerarMes, type Pacote, type PostGerado } from '../_shared/modelos/gerar.ts'
 import { validarMes, validarPost } from '../_shared/modelos/validar.ts'
 import { lerRedes } from '../gerar-mes/acoes.ts'
@@ -34,6 +34,7 @@ export async function trocarEstrategiaDoMes(entrada: unknown, deps: DepsTrocaEst
   const e = (entrada && typeof entrada === 'object' ? entrada : {}) as Record<string, unknown>
   const estrategia = e.estrategia
   if (typeof estrategia !== 'string' || !ESTRATEGIAS.includes(estrategia)) return r(400, 'Escolha uma estratégia.')
+  if (!(estrategiasDoRamo(cliente.ramo) as string[]).includes(estrategia)) return r(400, SO_CRESCER)
 
   const naoAchou = r(404, 'Mês não encontrado.')
   if (typeof e.mes_id !== 'string' || !UUID.test(e.mes_id)) return naoAchou

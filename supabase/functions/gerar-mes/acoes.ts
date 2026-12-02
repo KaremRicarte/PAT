@@ -3,7 +3,7 @@
 import type { Resposta } from '../admin-clientes/acoes.ts'
 import { REDES, type Estrategia, type Rede, type Tom } from '../_shared/modelos/tipos.ts'
 import { lerFrequencia } from '../_shared/modelos/tipos.ts'
-import { RAMOS, ramoValido } from '../_shared/modelos/ramos/index.ts'
+import { RAMOS, SO_CRESCER, estrategiasDoRamo, ramoValido } from '../_shared/modelos/ramos/index.ts'
 import { mesAlvo } from '../_shared/modelos/calendario.ts'
 import { agendaDoPacote, gerarMes, type Pacote, type PostGerado } from '../_shared/modelos/gerar.ts'
 import { temPromocao, validarMes, validarPost } from '../_shared/modelos/validar.ts'
@@ -51,6 +51,7 @@ export async function gerarMesDoCliente(entrada: unknown, deps: DepsMes): Promis
   const e = (entrada && typeof entrada === 'object' ? entrada : {}) as Record<string, unknown>
   const estrategia = e.estrategia
   if (typeof estrategia !== 'string' || !ESTRATEGIAS.includes(estrategia)) return r(400, 'Escolha uma estratégia.')
+  if (!(estrategiasDoRamo(cliente.ramo) as string[]).includes(estrategia)) return r(400, SO_CRESCER)
   const redes = lerRedes(cliente.redes)
 
   const [negocio, produtos, gerados] = await Promise.all([deps.negocio(), deps.produtos(), deps.mesesGerados()])
