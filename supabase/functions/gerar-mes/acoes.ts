@@ -100,6 +100,9 @@ export async function gerarMesDoCliente(entrada: unknown, deps: DepsMes): Promis
   const salvo = await deps.salvar(alvo.anoMes, est, posts, redes, ids)
   if (salvo === 'repetido') return r(409, 'Este mês já foi gerado.')
   // Chave ligada e o mês tem posts de ideia: eles saem da fila da IA já na criação (Refazer volta a pô-los na fila)
-  if (cliente.ideias_sem_ia === true && deps.pularIdeias && posts.some((p) => p.ideia_id)) await deps.pularIdeias(salvo.id)
+  if (cliente.ideias_sem_ia === true && deps.pularIdeias && posts.some((p) => p.ideia_id)) {
+    // o mês já está gravado: se o pulo falhar, só registra (os posts de ideia ficam na fila e usam a IA)
+    try { await deps.pularIdeias(salvo.id) } catch (e) { console.error('gerar-mes: não consegui pular as ideias', salvo.id, e) }
+  }
   return { status: 201, corpo: { id: salvo.id, anoMes: alvo.anoMes, total: posts.length } }
 }

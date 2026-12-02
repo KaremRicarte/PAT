@@ -192,6 +192,19 @@ describe('banco de ideias', () => {
     expect(pularIdeias).toHaveBeenCalledWith('m1')
   })
 
+  test('chave ligada e pularIdeias falha: o mês continua 201 com o id', async () => {
+    const erro = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const deps = turismo({
+      cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'turismo', ideias_sem_ia: true }),
+      ideias: async () => ['a', 'b', 'c'].map((id) => linhaIdeia(id)), pularIdeias: async () => { throw new Error('x') },
+    })
+    const r = await gerarMesDoCliente({ estrategia: 'tempo' }, deps)
+    expect(r.status).toBe(201)
+    expect(r.corpo).toMatchObject({ id: 'm1' })
+    expect(erro).toHaveBeenCalled()
+    erro.mockRestore()
+  })
+
   test('chave desligada (ou ausente): ninguém é pulado, tudo segue para a fila como antes', async () => {
     for (const ideias_sem_ia of [false, null, undefined]) {
       const pularIdeias = vi.fn(async () => {})
