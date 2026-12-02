@@ -1,11 +1,11 @@
 // Escreve um post com a IA (Etapa 4A, spec §3.3 e §4). Puro: a chamada de verdade ao Claude entra como `chamar`
 // (o adaptador com o SDK fica na função Edge); aqui só montamos o pedido, juntamos a resposta e checamos.
 import type { Estrategia, Pilar, Rede, Tom } from '../modelos/tipos.ts'
-import { RAMOS } from '../modelos/ramos/index.ts'
+import { assuntoDoPerfil, RAMOS } from '../modelos/ramos/index.ts'
 import { brl, daData, paragrafos, textoDoPreco, TEXTO_CONTATO, type Ocasiao, type PostGerado } from '../modelos/gerar.ts'
 import { diaMes } from '../modelos/datas.ts'
 import { MAX_HASHTAGS, ofertaDaData, semTextoDoCliente, temPromocao, validarPost } from '../modelos/validar.ts'
-import { INSTRUCOES_POST } from './instrucoes.ts'
+import { instrucoesDoRamo } from './instrucoes.ts'
 import { fraseDoPacote } from '../modelos/pacote.ts'
 
 export type ConteudoIA = { tipo: 'texto', texto: string } | { tipo: 'imagem', url: string }
@@ -35,7 +35,8 @@ export const motivoDoErroHttp = (status: number | undefined): 'ocupado' | 'erro'
 
 export type EntradaPost = {
   ramo: string,
-  negocio: { nome: string, insta: string | null, tom: Tom },
+  // nicho: o assunto do perfil digitado pela criadora ("Sobre o que é o seu perfil?"); nos outros ramos não conta
+  negocio: { nome: string, insta: string | null, tom: Tom, nicho?: string | null },
   estrategia: Estrategia,
   lugar: {
     data: string, rede: Rede, tipo: PostGerado['tipo'], formato: PostGerado['formato'], pilar: Pilar,
@@ -143,18 +144,28 @@ function dadosDoPost(e: EntradaPost, noPromo: boolean): string {
   const insta = comArroba(e.negocio.insta)
   const preco = precoDoPost(e, noPromo)
   const l = e.lugar
+  // criadora: o assunto é o nicho digitado, quem publica é um perfil (não um negócio) e o item do post é um tema.
+  // Nos outros ramos as linhas ficam exatamente como antes.
+  const criadora = e.ramo === 'criadora'
+  const assunto = assuntoDoPerfil(ramo, e.negocio)
   const linhas = [
     '# Dados deste post',
-    `Ramo: ${ramo.nome} (${ramo.desc}). Assunto do perfil: ${ramo.assunto}.`,
-    `Negócio: ${e.negocio.nome}${insta ? ` (Instagram ${insta})` : ''}.`,
+    criadora ? `Nicho do perfil: ${assunto}.` : `Ramo: ${ramo.nome} (${ramo.desc}). Assunto do perfil: ${assunto}.`,
+    `${criadora ? 'Perfil' : 'Negócio'}: ${e.negocio.nome}${insta ? ` (Instagram ${insta})` : ''}.`,
     `Tom de voz: ${tom ? `${tom[1]} (${tom[2]})` : e.negocio.tom}.`,
     `Estratégia do mês: ${ESTRATEGIAS[e.estrategia]}.`,
     `Onde e quando: ${REDES[l.rede]}, ${TIPOS[l.tipo]}, formato ${FORMATOS[l.formato]}, dia ${l.data} (${dataPorExtenso(l.data)}). Pilar: ${PILARES[l.pilar]}.`,
+    criadora
+      ? (e.produto
+        ? `Tema do post: ${e.produto.nome}${e.produto.descricao ? `. Descrição da criadora: ${e.produto.descricao}` : ''}.`
+        : 'Post sobre o nicho em geral, sem um tema específico.')
+      : e.produto
+        ? `Serviço ou produto do post: ${e.produto.nome}${e.produto.descricao ? `. Descrição do cliente: ${e.produto.descricao}` : ''}.`
+        : 'Post de tema geral, sem um serviço específico.',
     e.produto
-      ? `Serviço ou produto do post: ${e.produto.nome}${e.produto.descricao ? `. Descrição do cliente: ${e.produto.descricao}` : ''}.`
-      : 'Post de tema geral, sem um serviço específico.',
-    e.produto
-      ? `O post é sobre ${e.produto.nome}: se o texto de modelo abaixo citar outro lugar, produto ou serviço, ignore e fale só de ${e.produto.nome}.`
+      ? (criadora
+        ? `O post é sobre ${e.produto.nome}, dentro do nicho ${assunto}: se o texto de modelo abaixo citar outro tema, ignore e fale só de ${e.produto.nome}.`
+        : `O post é sobre ${e.produto.nome}: se o texto de modelo abaixo citar outro lugar, produto ou serviço, ignore e fale só de ${e.produto.nome}.`)
       : null,
     e.produto?.pacote ? `Detalhes do pacote (use só estes fatos, não invente outros): ${e.produto.pacote}.` : null,
     e.foto
@@ -177,7 +188,9 @@ function dadosDoPost(e: EntradaPost, noPromo: boolean): string {
   const o = l.ocasiao
   if (o) {
     const quando = `${diaMes(o.data)} (${dataPorExtenso(o.data)})`
-    if (o.fase === 'tema' && o.nome) {
+    if (o.fase === 'tema' && o.nome && criadora) {
+      linhas.push(`Este post é do dia ${o.nome}, ${quando}: fale da data pelo olhar do nicho (${assunto}), mostrando o que ela tem a ver com o assunto do perfil e com a vida de quem segue, de forma natural e respeitosa.`)
+    } else if (o.fase === 'tema' && o.nome) {
       linhas.push(`Este post é do dia ${o.nome}, ${quando}: ligue o tema do post a essa data de forma natural e respeitosa${noPromo ? '' : ', sem falar de preço, promoção ou desconto'}.`)
     } else if (o.fase === 'aquecimento') {
       linhas.push(`Este post é de aquecimento: a oferta ${o.nome ? `${daData(o.nome)} ` : ''}vale só no dia ${quando}. Anuncie que ela vem aí, crie expectativa e diga o dia; não diga que já está valendo.`)
@@ -185,10 +198,12 @@ function dadosDoPost(e: EntradaPost, noPromo: boolean): string {
       linhas.push(`Este é o post do dia da oferta${o.nome ? ` ${daData(o.nome)}` : ''}: ela vale só hoje, ${quando}. Passe urgência (é hoje, só hoje) sem exagero.`)
     }
   }
-  if (noPromo) {
+  if (criadora) {
+    linhas.push('Este perfil não vende nada: sem preço, promoção, desconto, oferta, orçamento ou convite para agendar ou comprar, e sem promessa de resultado. O convite é para salvar, mandar para alguém, comentar ou seguir.')
+  } else if (noPromo) {
     linhas.push('Este ramo tem conselho profissional: sem preço, promoção, desconto ou oferta, e sem promessa de resultado.')
   }
-  if (l.rede === 'facebook') linhas.push('O app acrescenta a assinatura do negócio no fim da legenda.')
+  if (l.rede === 'facebook') linhas.push(`O app acrescenta a assinatura do ${criadora ? 'perfil' : 'negócio'} no fim da legenda.`)
   if (l.tipo === 'stories') {
     linhas.push('Este story é uma ENQUETE sobre o assunto do dia (o mesmo dos outros posts do dia): o título e o gancho são a mesma pergunta, curta (até 80 caracteres) e terminando com "?"; o meio é exatamente "Enquete: opção 1 / opção 2", com duas opções curtas (até 20 caracteres cada) que respondem à pergunta; o convite fica vazio.')
   }
@@ -212,6 +227,10 @@ function lerPartes(d: unknown): Partes | null {
     roteiro: typeof o.roteiro === 'string' && o.roteiro.trim() ? o.roteiro.trim() : null,
   }
 }
+
+// Convite de venda que a criadora não faz: agendar/agende/agendamento/orçamento. "A agenda da semana" (substantivo)
+// continua livre; "agenda já", "agenda seu horário" (imperativo) não.
+const VENDA_CRIADORA = /(?<!\p{L})(agend(e|em|ar|ou|amentos?|ad[oa]s?)|or[çc]amentos?)(?!\p{L})|(?<!\p{L})agenda\s+(j[áa]|agora|aqui|seu|sua|o\s+seu|a\s+sua|um|uma|hor[áa]rio)(?!\p{L})/iu
 
 const VALOR = /R\$\s*\d[\d.]*(?:,\d{1,2})?/g
 // compara os valores sem nenhum espaço: "R$ 49,90", "R$49,90" e com espaço não separável são o mesmo valor
@@ -253,6 +272,11 @@ function montar(e: EntradaPost, p: Partes, noPromo: boolean): { post: CamposDaIA
       problemas.push('fala de promoção/desconto/oferta num post sem preço')
     }
   }
+  // Criadora: além do preço e da promoção (barrados no validarPost, como nos ramos noPromo), nada de convite de venda.
+  if (e.ramo === 'criadora') {
+    const daIA = [p.titulo, p.gancho, p.meio, p.convite, p.roteiro ?? '', ...p.hashtags]
+    if (daIA.some((t) => VENDA_CRIADORA.test(t))) problemas.push('convite de venda (agendar, orçamento) num perfil de criadora de conteúdo')
+  }
   // Promoção: a oferta aparece no título (a de hoje não parecia promoção: o título só descrevia a foto).
   if ((preco?.preco_de != null || ofertaDaData(e.lugar)) && !temPromocao(p.titulo) && !/especial|vem a[ií]|s[oó] hoje/i.test(p.titulo)) {
     problemas.push('título de promoção sem falar da oferta')
@@ -283,7 +307,7 @@ export async function escreverPost(
   let conteudo = base
 
   for (let tentativa = 1; tentativa <= 2; tentativa++) {
-    const r = await chamar({ sistema: INSTRUCOES_POST, conteudo, esquema: ESQUEMA_POST, maxTokens: MAX_TOKENS_POST })
+    const r = await chamar({ sistema: instrucoesDoRamo(entrada.ramo), conteudo, esquema: ESQUEMA_POST, maxTokens: MAX_TOKENS_POST })
     tokens.entrada += r.tokensEntrada ?? 0
     tokens.saida += r.tokensSaida ?? 0
     if (!r.ok) return null

@@ -35,7 +35,8 @@ export const fotosDoProduto = (p: { fotos?: string[] | null, foto_path?: string 
 export type DadosDoCliente = {
   ramo: string,
   estrategia: Estrategia,
-  negocio: { nome: string, insta: string | null, tom: Tom },
+  // nicho: o assunto digitado pela criadora (vai para a IA como "Nicho do perfil")
+  negocio: { nome: string, insta: string | null, tom: Tom, nicho?: string | null },
   // todos os serviços do cliente (os textos dele não contam nas checagens)
   // pacote: detalhes do pacote de viagem (Turismo), como vêm do banco
   produtos: { id: string, nome: string, descricao: string | null, pacote?: unknown, ocultar_preco?: boolean | null }[],
@@ -55,7 +56,7 @@ export function montarEntradaPost(
   const produto = post.produto_id ? c.produtos.find((p) => p.id === post.produto_id) ?? null : null
   return {
     ramo: c.ramo,
-    negocio: { nome: c.negocio.nome, insta: c.negocio.insta, tom: c.negocio.tom },
+    negocio: { nome: c.negocio.nome, insta: c.negocio.insta, tom: c.negocio.tom, nicho: c.negocio.nicho ?? null },
     estrategia: c.estrategia,
     lugar: {
       data: post.data, rede: post.rede, tipo: post.tipo, formato: post.formato, pilar: post.pilar,

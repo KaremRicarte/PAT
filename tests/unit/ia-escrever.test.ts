@@ -1,5 +1,5 @@
 import { dataPorExtenso, escreverPost, falhaDaConta, manterQuadro, manterQuadroNaLegenda, motivoDoErroHttp, type ChamarIA, type EntradaPost } from '../../supabase/functions/_shared/ia/escrever.ts'
-import { INSTRUCOES_POST } from '../../supabase/functions/_shared/ia/instrucoes.ts'
+import { INSTRUCOES_CRIADORA, INSTRUCOES_POST, instrucoesDoRamo } from '../../supabase/functions/_shared/ia/instrucoes.ts'
 import { custoUsd } from '../../supabase/functions/_shared/ia/custo.ts'
 
 type Pedido = Parameters<ChamarIA>[0]
@@ -346,5 +346,125 @@ describe('manterQuadroNaLegenda (quadro que não coube no título, na 1ª linha 
   test('legenda de antes sem a linha do quadro (só parágrafos): fica a da IA', () => {
     expect(manterQuadroNaLegenda('Gancho.\n\nMeio.\n\nConvite.', 'Novo.')).toBe('Novo.')
     expect(manterQuadroNaLegenda('Uma linha só', 'Novo.')).toBe('Novo.')
+  })
+})
+
+describe('criadora de conteúdo: instruções próprias e o nicho digitado', () => {
+  const criadora = (extra: Partial<EntradaPost> = {}, lugar: Partial<EntradaPost['lugar']> = {}) => entrada({
+    ramo: 'criadora',
+    negocio: { nome: 'Perfil da Ana', insta: 'perfildaana', tom: 'proximo', nicho: 'Autoestima feminina' },
+    estrategia: 'crescer',
+    produto: { nome: 'Amor-próprio', descricao: null },
+    foto: null,
+    textoModelo: 'Três sinais de que você está se cobrando demais.',
+    textosDoCliente: ['Perfil da Ana', 'Amor-próprio'],
+    ...extra,
+  }, { formato: 'texto', ...lugar })
+  const daCriadora = (extra: Record<string, unknown> = {}) => resposta({
+    titulo: 'Três sinais de que você se cobra demais',
+    gancho: 'Você pede desculpa até quando não errou?',
+    meio: 'Esse é o primeiro sinal.\n\nO segundo: você só descansa quando tudo está perfeito.',
+    convite: 'Salva para lembrar e manda para uma amiga que precisa ler isso.',
+    hashtags: ['#amorproprio'],
+    roteiro: 'Como montar: o título grande sobre fundo claro.',
+    ...extra,
+  })
+
+  test('instrucoesDoRamo: criadora tem as suas; os outros ramos, as de sempre', () => {
+    expect(instrucoesDoRamo('criadora')).toBe(INSTRUCOES_CRIADORA)
+    for (const id of ['beleza', 'turismo', 'psicologia', 'advocacia', 'ferramentas', 'xyz']) {
+      expect(instrucoesDoRamo(id)).toBe(INSTRUCOES_POST)
+    }
+  })
+
+  test('as instruções da criadora falam com quem segue, sem venda e sem nicho fixo', () => {
+    const t = INSTRUCOES_CRIADORA
+    expect(t).not.toBe(INSTRUCOES_POST)
+    expect(t).toMatch(/criadora de conteúdo/i)
+    expect(t).toMatch(/segue/i)
+    expect(t).toMatch(/nicho/i)
+    expect(t).toMatch(/salvar/i)
+    expect(t).toMatch(/datas? comemorativa/i)
+    // mesmas regras de qualidade: clichês e nada inventado
+    expect(t).toContain('Evite clichês')
+    expect(t).toContain('Nunca invente')
+    // nada do perfil de uma criadora específica
+    expect(t).not.toMatch(/autoestima|floresça|@floresca/i)
+    // nenhum convite de venda é sugerido
+    expect(t).not.toMatch(/agendar, visitar|Vender mais|chamar no WhatsApp, agendar/)
+  })
+
+  test('criadora: sistema próprio e "Nicho do perfil" no lugar do ramo', async () => {
+    const { chamar, pedidos } = falsa(ok(daCriadora()))
+    const r = await escreverPost(chamar, criadora())
+    expect(r).not.toBeNull()
+    expect(pedidos[0].sistema).toBe(INSTRUCOES_CRIADORA)
+    const texto = textoDo(pedidos[0])
+    expect(texto).toContain('Nicho do perfil: Autoestima feminina')
+    expect(texto).not.toContain('Ramo: Criadora')
+    expect(texto).not.toContain('conselho profissional')
+    expect(texto).toContain('Perfil: Perfil da Ana (Instagram @perfildaana).')
+  })
+
+  test('criadora sem nicho (cadastro antigo): não quebra, usa o assunto de reserva', async () => {
+    const { chamar, pedidos } = falsa(ok(daCriadora()))
+    const r = await escreverPost(chamar, criadora({ negocio: { nome: 'Perfil da Ana', insta: null, tom: 'proximo', nicho: null } }))
+    expect(r).not.toBeNull()
+    expect(textoDo(pedidos[0])).toContain('Nicho do perfil: este assunto')
+  })
+
+  test('criadora: data comemorativa vista pelo olhar do nicho', async () => {
+    const { chamar, pedidos } = falsa(ok(daCriadora()))
+    await escreverPost(chamar, criadora({}, { ocasiao: { fase: 'tema', nome: 'Dia das Mães', data: '2026-05-10' } }))
+    expect(textoDo(pedidos[0])).toMatch(/Dia das Mães.*Autoestima feminina|Autoestima feminina.*Dia das Mães/)
+  })
+
+  test('criadora: "Agende seu horário" é reprovado e vai para a nova tentativa; 2ª ruim → null', async () => {
+    const ruim = ok(daCriadora({ convite: 'Agende seu horário comigo.' }))
+    const { chamar, pedidos } = falsa(ruim, ruim)
+    expect(await escreverPost(chamar, criadora())).toBeNull()
+    expect(pedidos).toHaveLength(2)
+    expect(textoDo(pedidos[1])).toMatch(/agend/i)
+  })
+
+  test('criadora: "R$ 50" é reprovado como nos ramos noPromo', async () => {
+    const ruim = ok(daCriadora({ meio: 'Meu curso sai por R$ 50 esta semana.' }))
+    const { chamar, pedidos } = falsa(ruim, ok(daCriadora()))
+    const r = await escreverPost(chamar, criadora())
+    expect(r!.tentativas).toBe(2)
+    expect(textoDo(pedidos[1])).toContain('preço ou promoção num ramo que não permite')
+  })
+
+  test('criadora: falar da "agenda" da semana não é venda', async () => {
+    const { chamar } = falsa(ok(daCriadora({ meio: 'Olhe para a sua agenda da semana e risque uma cobrança.' })))
+    const r = await escreverPost(chamar, criadora())
+    expect(r!.tentativas).toBe(1)
+  })
+
+  test('outro ramo com "agende" continua valendo (a checagem é só da criadora)', async () => {
+    const { chamar } = falsa(ok(resposta({ convite: 'Agende seu horário pelo WhatsApp.' })))
+    const r = await escreverPost(chamar, entrada())
+    expect(r!.tentativas).toBe(1)
+  })
+
+  test('beleza: o pedido é igual, byte a byte, ao de antes', async () => {
+    const { chamar, pedidos } = falsa(ok(resposta()))
+    await escreverPost(chamar, entrada({ textosDoCliente: [] }))
+    expect(pedidos[0].sistema).toBe(INSTRUCOES_POST)
+    const dados = pedidos[0].conteudo.filter((c) => c.tipo === 'texto').map((c) => (c as { texto: string }).texto)
+    expect(dados).toEqual([
+      '# Dados deste post\n' +
+      'Ramo: Beleza e bem-estar (Salões, estética, unhas e spa). Assunto do perfil: beleza e autocuidado.\n' +
+      'Negócio: Studio Lia (Instagram @studiolia).\n' +
+      'Tom de voz: Leve e bem-humorado (Como um amigo).\n' +
+      'Estratégia do mês: Vender mais.\n' +
+      'Onde e quando: Instagram, feed, formato arte com uma foto, dia 2026-12-04 (sexta-feira, 4 de dezembro). Pilar: demonstração.\n' +
+      'Serviço ou produto do post: Escova progressiva. Descrição do cliente: Alisamento com acabamento natural.\n' +
+      'O post é sobre Escova progressiva: se o texto de modelo abaixo citar outro lugar, produto ou serviço, ignore e fale só de Escova progressiva.\n' +
+      'Foto do post (anexada): Cabelo castanho liso e brilhante, visto de costas, em salão claro.\n' +
+      '\n' +
+      '# Texto de modelo que estava neste lugar (só referência de tema; não copie)\n' +
+      'Cabelo liso o dia todo?\n\nConheça a escova progressiva.',
+    ])
   })
 })

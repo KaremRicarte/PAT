@@ -50,7 +50,7 @@ function criarDeps(): { deps: DepsMelhorar, pegar: (n: number) => Promise<PostDa
       if (!mes) return null
       const [cliente, negocio, produtos] = await Promise.all([
         ler<{ situacao: string, ramo: string | null }>(db.from('clientes').select('situacao, ramo').eq('id', mes.cliente_id).maybeSingle()),
-        ler(db.from('negocios').select('nome, insta, tom, fotos').eq('cliente_id', mes.cliente_id).maybeSingle()),
+        ler(db.from('negocios').select('nome, insta, tom, fotos, nicho').eq('cliente_id', mes.cliente_id).maybeSingle()),
         ler(db.from('produtos').select('id, nome, descricao, pacote, ocultar_preco, fotos, foto_path').eq('cliente_id', mes.cliente_id).order('ordem')),
       ])
       if (!cliente) return null

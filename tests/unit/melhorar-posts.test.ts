@@ -3,6 +3,7 @@ import {
   ESQUEMA_ESCOLHA, melhorarUmPost, processarFila,
   type Contexto, type DepsMelhorar, type LinhaFotoIA, type PostDaFila,
 } from '../../supabase/functions/melhorar-posts/acoes.ts'
+import { INSTRUCOES_CRIADORA, INSTRUCOES_POST } from '../../supabase/functions/_shared/ia/instrucoes.ts'
 import { ESQUEMA_POST, type ChamarIA, type PedidoIA, type RespostaIA } from '../../supabase/functions/_shared/ia/escrever.ts'
 import { ESQUEMA_PALAVRAS } from '../../supabase/functions/_shared/ia/palavras.ts'
 import { ESQUEMA_FOTO } from '../../supabase/functions/_shared/ia/descrever.ts'
@@ -424,6 +425,25 @@ describe('sem foto e ramos só de texto', () => {
     expect(m.urls).toEqual([])
     expect(r).toBe('pronto')
     expect(m.gravados[0].campos.foto_path).toBeNull()
+  })
+
+  test('criadora: a IA escreve com as instruções da criadora e o nicho digitado', async () => {
+    const ctx = contexto({
+      ramo: 'criadora', estrategia: 'crescer',
+      negocio: { nome: 'Perfil da Ana', insta: null, tom: 'proximo', fotos: [], nicho: 'Autoestima feminina' },
+      produtos: [{ id: 's1', nome: 'Amor-próprio', descricao: null, fotos: [], foto_path: null }],
+    })
+    const m = montar({ ctx, escrever: () => ok({ ...TEXTO_PSICO, convite: 'Salva para ler de novo.' }) })
+    expect(await melhorarUmPost(m.deps, post({ produto_id: null }))).toBe('pronto')
+    const escrita = m.pedidos.find((p) => p.esquema === ESQUEMA_POST)!
+    expect(escrita.sistema).toBe(INSTRUCOES_CRIADORA)
+    expect(escrita.conteudo.map((c) => (c.tipo === 'texto' ? c.texto : '')).join('\n')).toContain('Nicho do perfil: Autoestima feminina')
+  })
+
+  test('outro ramo segue com as instruções de sempre', async () => {
+    const m = montar({ ctx: psico(), escrever: () => ok(TEXTO_PSICO) })
+    await melhorarUmPost(m.deps, post({ produto_id: null }))
+    expect(m.pedidos.find((p) => p.esquema === ESQUEMA_POST)!.sistema).toBe(INSTRUCOES_POST)
   })
 
   test('ramo só de texto: post de serviço continua com a foto do serviço', async () => {
