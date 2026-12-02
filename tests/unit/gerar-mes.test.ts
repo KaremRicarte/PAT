@@ -182,6 +182,38 @@ describe('banco de ideias', () => {
     expect(usados).toEqual(new Set(['a', 'b', 'c']))
   })
 
+  test('chave ligada: os posts de ideia do mês saem da fila da IA (pularIdeias com o id do mês)', async () => {
+    const pularIdeias = vi.fn(async () => {})
+    const deps = turismo({
+      cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'turismo', ideias_sem_ia: true }),
+      ideias: async () => ['a', 'b', 'c'].map((id) => linhaIdeia(id)), pularIdeias,
+    })
+    expect((await gerarMesDoCliente({ estrategia: 'tempo' }, deps)).status).toBe(201)
+    expect(pularIdeias).toHaveBeenCalledWith('m1')
+  })
+
+  test('chave desligada (ou ausente): ninguém é pulado, tudo segue para a fila como antes', async () => {
+    for (const ideias_sem_ia of [false, null, undefined]) {
+      const pularIdeias = vi.fn(async () => {})
+      const deps = turismo({
+        cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'turismo', ideias_sem_ia }),
+        ideias: async () => ['a', 'b', 'c'].map((id) => linhaIdeia(id)), pularIdeias, mesesGerados: async () => ['2026-11'],
+      })
+      expect((await gerarMesDoCliente({ estrategia: 'tempo' }, deps)).status).toBe(201)
+      expect(pularIdeias).not.toHaveBeenCalled()
+    }
+  })
+
+  test('chave ligada mas sem ideias no mês: nada a pular', async () => {
+    const pularIdeias = vi.fn(async () => {})
+    const deps = turismo({
+      cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'turismo', ideias_sem_ia: true }),
+      ideias: async () => [], pularIdeias,
+    })
+    expect((await gerarMesDoCliente({ estrategia: 'tempo' }, deps)).status).toBe(201)
+    expect(pularIdeias).not.toHaveBeenCalled()
+  })
+
   test('histórico dos 6 meses antes do alvo: ideiasRecentes("2026-06", "2026-12")', async () => {
     const ideiasRecentes = vi.fn(async () => [])
     const deps = turismo({ ideias: async () => [linhaIdeia('a')], ideiasRecentes })

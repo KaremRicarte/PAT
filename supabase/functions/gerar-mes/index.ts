@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
   }
 
   const deps: DepsMes = {
-    cliente: () => ler(db.from('clientes').select('id, situacao, senha_provisoria, ramo, redes, frequencia').eq('id', quem.id).maybeSingle()),
+    cliente: () => ler(db.from('clientes').select('id, situacao, senha_provisoria, ramo, redes, frequencia, ideias_sem_ia').eq('id', quem.id).maybeSingle()),
     negocio: () => ler(db.from('negocios').select('nome, insta, tom, horario, nicho').eq('cliente_id', quem.id).maybeSingle()),
     produtos: async () => precosVisiveis((await ler(db.from('produtos').select('id, nome, descricao, preco, preco_promo, promo_data, ocultar_preco, pacote')
       .eq('cliente_id', quem.id).order('ordem'))) ?? []),
@@ -64,6 +64,11 @@ Deno.serve(async (req) => {
         }
         if (pagina.length < 1000) return saida
       }
+    },
+    // posts de ideia deste mês saem da fila da IA ('pulado'): o texto da ideia fica como está
+    async pularIdeias(mesId) {
+      const { error } = await db.from('posts').update({ ia_estado: 'pulado' }).eq('mes_id', mesId).eq('ia_estado', 'fila').not('ideia_id', 'is', null)
+      if (error) throw error
     },
     async salvar(anoMes, estrategia, posts, redes, ideias) {
       const { data, error } = await db.rpc('criar_mes', {

@@ -314,7 +314,7 @@ describe('Refazer com o banco de ideias', () => {
     expect(await refazerPostsDoCliente({ post_id: ID }, d)).toEqual({ status: 200, corpo: { refeitos: 1 } })
     expect(d.ideiasDoMes).toHaveBeenCalledWith('m1')
     const [[mudancas]] = (d.gravar as ReturnType<typeof vi.fn>).mock.calls
-    expect(mudancas[0].campos).toMatchObject({ ideia_id: 'i3', titulo: mes[i].titulo, legenda: mes[i].legenda })
+    expect(mudancas[0].campos).toMatchObject({ ideia_id: 'i3', titulo: mes[i].titulo, legenda: mes[i].legenda, ia_estado: 'fila' })
   })
   test('sem as ideias do mês (apagadas do banco), o post refeito fica sem ideia: ideia_id null', async () => {
     const d = deps({ ideiasDoMes: async () => [] })

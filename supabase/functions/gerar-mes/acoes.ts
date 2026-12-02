@@ -11,7 +11,7 @@ import { textosDoItem } from '../_shared/modelos/pacote.ts'
 import { escolherIdeias, lerIdeia, normalizarNicho, MESES_SEM_REPETIR, type Ideia } from '../_shared/modelos/ideias.ts'
 
 export type DepsMes = {
-  cliente: () => Promise<{ id: string, situacao: string, senha_provisoria: boolean, ramo: string | null, redes?: string[] | null, frequencia?: string | null } | null>,
+  cliente: () => Promise<{ id: string, situacao: string, senha_provisoria: boolean, ramo: string | null, redes?: string[] | null, frequencia?: string | null, ideias_sem_ia?: boolean | null } | null>,
   negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string, nicho?: string | null } | null>,
   produtos: () => Promise<Pacote['produtos']>,
   mesesGerados: () => Promise<string[]>,
@@ -19,6 +19,8 @@ export type DepsMes = {
   // Banco de ideias: as ativas do ramo e as usadas pelo cliente nos meses [desde, ate).
   ideias: (ramo: string, nicho: string | null) => Promise<unknown[]>,
   ideiasRecentes: (desde: string, ate: string) => Promise<{ ideia_id: string, ano_mes: string }[]>,
+  // Chave "usar o texto das ideias como está": marca os posts com ideia do mês como 'pulado' (a IA não os reescreve).
+  pularIdeias?: (mesId: string) => Promise<void>,
   salvar: (anoMes: string, estrategia: Estrategia, posts: PostGerado[], redes: Rede[], ideias: string[]) => Promise<{ id: string } | 'repetido'>,
 }
 
@@ -97,5 +99,7 @@ export async function gerarMesDoCliente(entrada: unknown, deps: DepsMes): Promis
 
   const salvo = await deps.salvar(alvo.anoMes, est, posts, redes, ids)
   if (salvo === 'repetido') return r(409, 'Este mês já foi gerado.')
+  // Chave ligada e o mês tem posts de ideia: eles saem da fila da IA já na criação (Refazer volta a pô-los na fila)
+  if (cliente.ideias_sem_ia === true && deps.pularIdeias && posts.some((p) => p.ideia_id)) await deps.pularIdeias(salvo.id)
   return { status: 201, corpo: { id: salvo.id, anoMes: alvo.anoMes, total: posts.length } }
 }
