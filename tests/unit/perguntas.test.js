@@ -75,3 +75,46 @@ test('datasDaCaixa: gerando um mês, as datas de promoção daquele mês em dian
   expect(faixaDaCaixa('2026-11-27', { anoMes: '2026-12', inicio: '2026-12-01' })).toMatchObject({ min: '2026-12-01', max: null, soDaqui: true })
   expect(faixaDaCaixa('2026-11-27')).toEqual({ min: '2026-11-27', max: null })
 })
+
+// ---------- Criadora de conteúdo: pergunta do nicho ----------
+import { perguntasDoNegocio, pergunta } from '../../app/src/cliente/perguntas.js'
+import { instalarFalsoDom } from './falsoDom.js'
+
+test('criadora: a pergunta do nicho vem logo depois da marca; nos outros ramos, não aparece', () => {
+  expect(perguntasDoNegocio(RAMOS.criadora)).toEqual(['marca', 'nicho', 'tom', 'horario', 'cores'])
+  for (const id of ['beleza', 'turismo', 'advocacia', 'psicologia', 'ferramentas']) {
+    expect(perguntasDoNegocio(RAMOS[id])).toEqual(PERGUNTAS_FIXAS)
+  }
+})
+
+test('estadoDoNegocio lê o nicho (vazio quando não há)', () => {
+  expect(estadoDoNegocio({ nome: 'X', nicho: 'Receitas fáceis' }, [], RAMOS.criadora).nicho).toBe('Receitas fáceis')
+  expect(estadoDoNegocio(null, [], RAMOS.criadora).nicho).toBe('')
+  expect(estadoDoNegocio({ nome: 'X', nicho: null }, [], RAMOS.criadora).nicho).toBe('')
+})
+
+test('resumo do nicho: o texto digitado', () => {
+  const e = estadoDoNegocio({ nome: 'X', nicho: 'Receitas fáceis' }, [], RAMOS.criadora)
+  expect(resumoDaPergunta('nicho', e, RAMOS.criadora)).toBe('Receitas fáceis')
+})
+
+test('pergunta do nicho: título e validação (obrigatório, 2 a 60 caracteres)', () => {
+  instalarFalsoDom()
+  const estado = estadoDoNegocio(null, [], RAMOS.criadora)
+  const p = pergunta('nicho', { ramo: RAMOS.criadora, estado })
+  expect(p.titulo).toBe('Sobre o que é o seu perfil?')
+  expect(p.validar()).toBe('Escreva sobre o que é o seu perfil.')
+  estado.nicho = '   '
+  expect(p.validar()).toBe('Escreva sobre o que é o seu perfil.')
+  estado.nicho = 'a'
+  expect(p.validar()).toBe('Use pelo menos 2 letras.')
+  estado.nicho = 'a'.repeat(61)
+  expect(p.validar()).toBe('Use no máximo 60 letras.')
+  estado.nicho = 'Receitas fáceis'
+  expect(p.validar()).toBeNull()
+})
+
+// a pergunta dos itens usa ramo.itensQ (título) e ramo.itemOne (legenda de cada item): nada muda no código
+test('criadora: o rótulo dos itens vem do ramo (Temas / tema)', () => {
+  expect(RAMOS.criadora).toMatchObject({ itens: 'Temas', itemOne: 'tema', itensQ: 'Sobre quais temas você quer falar este mês?' })
+})

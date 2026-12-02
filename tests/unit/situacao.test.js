@@ -279,3 +279,11 @@ test('pecasDaArte: "Sem assinatura" não leva logo nem @', () => {
   const n = { nome: 'Loja', insta: '@loja', assinatura: 'nada' }
   expect(pecasDaArte({ titulo: 'T', legenda: 'a' }, n, RAMOS.beleza).assinatura).toEqual({ texto: null, logo: false })
 })
+
+test('pecasDaArte: o Siga da criadora fala do nicho; nos outros ramos, nada muda', () => {
+  const p = { titulo: 'Oi', legenda: 'a\n\nb' }
+  expect(pecasDaArte(p, { nome: 'Perfil', insta: '@perfil', nicho: 'Receitas fáceis' }, RAMOS.criadora).fecho.siga)
+    .toBe('Siga @perfil para mais conteúdo sobre receitas fáceis.')
+  expect(pecasDaArte(p, { nome: 'Loja', insta: '@loja', nicho: 'Receitas fáceis' }, RAMOS.beleza).fecho.siga)
+    .toBe('Siga @loja para mais dicas de beleza.')
+})

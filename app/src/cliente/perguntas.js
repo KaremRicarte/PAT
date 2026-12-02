@@ -5,7 +5,7 @@ import { el, campo } from '../comum.js'
 import { REDES } from '../../../supabase/functions/_shared/modelos/tipos.ts'
 import { datasParaPromocao, diaMes } from '../../../supabase/functions/_shared/modelos/datas.ts'
 import { hojeEmSaoPaulo } from '../../../supabase/functions/_shared/modelos/calendario.ts'
-import { MAX_ITENS, validarItens, MAX_FOTOS_NEGOCIO, itensRepetidos, textoDosRepetidos } from './negocio.js'
+import { MAX_ITENS, validarItens, MAX_FOTOS_NEGOCIO, itensRepetidos, textoDosRepetidos, validarNicho, NICHO_MAX } from './negocio.js'
 import { montarImportacao, faixaDeFotos } from './importarTela.js'
 import { normalizarWhatsApp, formatarWhatsApp } from '../contato.js'
 import { lerPacote, voltaAntesDaIda } from '../../../supabase/functions/_shared/modelos/pacote.ts'
@@ -15,6 +15,13 @@ const ASSINATURAS = ['ambos', 'logo', 'insta', 'nada']
 
 // Nome, Instagram e logo são da administração: aparecem só para leitura (ver identidadeDoNegocio).
 export const PERGUNTAS_FIXAS = ['marca', 'tom', 'horario', 'cores']
+
+// Perguntas do negócio do ramo: a criadora de conteúdo responde também sobre o que é o perfil (logo depois da marca).
+export function perguntasDoNegocio(ramo) {
+  if (ramo?.id !== 'criadora') return PERGUNTAS_FIXAS
+  const i = PERGUNTAS_FIXAS.indexOf('marca') + 1
+  return [...PERGUNTAS_FIXAS.slice(0, i), 'nicho', ...PERGUNTAS_FIXAS.slice(i)]
+}
 
 // Lista de opções em cartões (rádio). `lista`: [valor, rótulo, descrição?, selo?]
 export function opcoes(nome, lista, atual, aoMudar) {
@@ -34,6 +41,8 @@ export function estadoDoNegocio(negocio, produtos, ramo) {
     nome: n?.nome ?? '', insta: n?.insta ?? '',
     // WhatsApp como o cliente vê (formatado); salvarDadosNegocio guarda só os dígitos
     whatsapp: n?.whatsapp ? formatarWhatsApp(n.whatsapp) : '',
+    // sobre o que é o perfil (só criadora de conteúdo)
+    nicho: n?.nicho ?? '',
     assinatura: n?.assinatura ?? 'ambos',
     tom: n?.tom ?? 'proximo', horario: n?.horario ?? '19:00',
     cor1: n?.cor1 ?? ramo.cores.cor1, cor2: n?.cor2 ?? ramo.cores.cor2,
@@ -64,6 +73,7 @@ export function resumoDaPergunta(chave, estado, ramo) {
     const n = estado.fotosNegocio?.length ?? 0
     return n === 0 ? t('resumo.fotos.nenhuma') : n === 1 ? t('resumo.fotos.1') : t('resumo.fotos.n', { n })
   }
+  if (chave === 'nicho') return estado.nicho?.trim() ?? ''
   if (chave === 'tom') return ramo.tons.find(([v]) => v === estado.tom)?.[1] ?? ''
   if (chave === 'horario') {
     const h = HORARIOS.find(([v]) => v === estado.horario)
@@ -312,6 +322,16 @@ const BLOCOS = {
       titulo: t('meu.rotulo.fotos'),
       corpo: [el('p', { class: 'muted', texto: t('meu.fotos.dica', { max: MAX_FOTOS_NEGOCIO }) }),
         faixaDeFotos({ item, supabase, urls: [], selos, fotosInfo, max: MAX_FOTOS_NEGOCIO })],
+    }
+  },
+  // texto livre e obrigatório; só aparece para a criadora de conteúdo (perguntasDoNegocio)
+  nicho: ({ estado }) => {
+    const [r, i] = campo(t('quiz.nicho.rotulo'), { value: estado.nicho, maxlength: NICHO_MAX, autocomplete: 'off' })
+    i.addEventListener('input', () => { estado.nicho = i.value })
+    return {
+      titulo: t('quiz.nicho'),
+      corpo: [r, i, el('p', { class: 'muted pequeno', texto: t('quiz.nicho.dica') })],
+      validar: () => { const k = validarNicho(estado.nicho); return k ? t(k) : null },
     }
   },
   tom: ({ ramo, estado }) => ({

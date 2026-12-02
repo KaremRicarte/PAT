@@ -3,13 +3,13 @@
 import { t } from '../textos.js'
 import { el, logo, mostrar } from '../comum.js'
 import { RAMOS } from '../../../supabase/functions/_shared/modelos/ramos/index.ts'
-import { PERGUNTAS_FIXAS, estadoDoNegocio, resumoDaPergunta, nomesDasRedes, identidadeDoNegocio } from './perguntas.js'
+import { perguntasDoNegocio, estadoDoNegocio, resumoDaPergunta, nomesDasRedes, identidadeDoNegocio } from './perguntas.js'
 import { telaPassos } from './quiz.js'
 import { salvarDadosNegocio, salvarFotosDoNegocio, carregarNegocio, carregarFotosInfo } from './negocio.js'
 
-// Linhas puras: [{ chave, rotulo, resumo }] na ordem de PERGUNTAS_FIXAS (cores têm resumo vazio).
+// Linhas puras: [{ chave, rotulo, resumo }] na ordem das perguntas do ramo (cores têm resumo vazio).
 export function linhasDoResumo(estado, ramo) {
-  return [...PERGUNTAS_FIXAS, 'fotos'].map((chave) => ({ chave, rotulo: t(`meu.rotulo.${chave}`), resumo: resumoDaPergunta(chave, estado, ramo) }))
+  return [...perguntasDoNegocio(ramo), 'fotos'].map((chave) => ({ chave, rotulo: t(`meu.rotulo.${chave}`), resumo: resumoDaPergunta(chave, estado, ramo) }))
 }
 
 // ctx: { supabase, cliente, negocio, produtos, atualizar }
@@ -56,7 +56,7 @@ export function telaMeuNegocio(ctx) {
           // o mesmo objeto: a descrição que chega depois (aoFotosInfo) atualiza o ctx da tela mostrada
           return telaMeuNegocio(Object.assign(ctx, { negocio, produtos, fotosInfo }))
         }
-        await salvarDadosNegocio(supabase, cliente.id, novo)
+        await salvarDadosNegocio(supabase, cliente.id, novo, ramo)
         const { negocio, produtos } = await carregarNegocio(supabase, cliente.id)
         telaMeuNegocio(Object.assign(ctx, { negocio, produtos }))
       },

@@ -54,3 +54,18 @@ describe('linha do WhatsApp na legenda (pacote do Turismo)', async () => {
     expect(textoParaCopiar(post('instagram'))).toBe('Oi\n\n#a')
   })
 })
+
+describe('estratégias do ramo', async () => {
+  const { estrategiasDoRamo, estrategiaUnica } = await import('../../app/src/cliente/mes.js')
+  test('criadora só tem "Crescer o perfil"; os outros ramos, as 4 de sempre', () => {
+    expect(estrategiasDoRamo('criadora')).toEqual(['crescer'])
+    for (const id of ['beleza', 'turismo', 'advocacia', 'psicologia', 'ferramentas']) {
+      expect(estrategiasDoRamo(id)).toEqual(['vender', 'crescer', 'credibilidade', 'tempo'])
+    }
+  })
+  test('com uma estratégia só, o quiz do mês pula a escolha e usa ela', () => {
+    expect(estrategiaUnica(RAMOS.criadora)).toBe('crescer')
+    expect(estrategiaUnica(RAMOS.beleza)).toBeNull()
+    expect(estrategiaUnica(RAMOS.turismo)).toBeNull()
+  })
+})

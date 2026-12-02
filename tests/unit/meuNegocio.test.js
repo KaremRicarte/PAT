@@ -18,3 +18,10 @@ test('linha "Minhas fotos" mostra N fotos, 1 foto ou Nenhuma foto', () => {
   expect(resumo([]).resumo).toBe('Nenhuma foto')
   expect(resumo(undefined).resumo).toBe('Nenhuma foto')
 })
+
+test('criadora: Meu negócio tem a linha do assunto do perfil, depois da assinatura', () => {
+  const ramo = RAMOS.criadora
+  const linhas = linhasDoResumo(estadoDoNegocio({ nome: 'Perfil', nicho: 'Receitas fáceis' }, [], ramo), ramo)
+  expect(linhas.map((l) => l.chave)).toEqual(['marca', 'nicho', 'tom', 'horario', 'cores', 'fotos'])
+  expect(linhas[1]).toEqual({ chave: 'nicho', rotulo: 'Assunto do perfil', resumo: 'Receitas fáceis' })
+})

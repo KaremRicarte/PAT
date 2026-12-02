@@ -3,7 +3,7 @@ import { el, logo, mostrar, telaEntrar, botaoSair, formSenha, aviso } from '../c
 import { CONTATO_ADMIN, linkWhatsApp } from '../contato.js'
 import { telaPassos } from './quiz.js'
 import { RAMOS } from '../../../supabase/functions/_shared/modelos/ramos/index.ts'
-import { PERGUNTAS_FIXAS, estadoDoNegocio } from './perguntas.js'
+import { perguntasDoNegocio, estadoDoNegocio } from './perguntas.js'
 import { salvarDadosNegocio } from './negocio.js'
 import { telaQuizMes } from './mes.js'
 import { telaCalendario } from './calendario.js'
@@ -67,10 +67,10 @@ export function desenhar(tela, ctx) {
   if (tela === 'quiz-negocio') {
     const ramo = RAMOS[cliente.ramo]
     return telaPassos({
-      perguntas: PERGUNTAS_FIXAS, rotuloFinal: t('quiz.salvar'),
+      perguntas: perguntasDoNegocio(ramo), rotuloFinal: t('quiz.salvar'),
       ctx: { ramo, estado: estadoDoNegocio(ctx.negocio, ctx.produtos, ramo), supabase, fotosInfo: ctx.fotosInfo },
       aoSalvar: async (estado) => {
-        await salvarDadosNegocio(supabase, cliente.id, estado)
+        await salvarDadosNegocio(supabase, cliente.id, estado, ramo)
         await atualizar()
       },
     })

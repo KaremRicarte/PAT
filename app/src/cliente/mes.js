@@ -1,7 +1,7 @@
 // Quiz do mês (serviços e estratégia) e geração. O calendário fica em calendario.js.
 import { t } from '../textos.js'
 import { el, logo, mostrar, botaoSair, invocar } from '../comum.js'
-import { RAMOS } from '../../../supabase/functions/_shared/modelos/ramos/index.ts'
+import { RAMOS, estrategiasDoRamo } from '../../../supabase/functions/_shared/modelos/ramos/index.ts'
 import { mesAlvo, hojeEmSaoPaulo, nomeDoMes } from '../../../supabase/functions/_shared/modelos/calendario.ts'
 import { datasDoMes, diaMes } from '../../../supabase/functions/_shared/modelos/datas.ts'
 import { opcoes, telaPassos } from './quiz.js'
@@ -11,7 +11,14 @@ import { salvarItens, itensParaSalvar, carregarNegocio } from './negocio.js'
 import { linkWhatsApp, formatarWhatsApp } from '../contato.js'
 import { pacoteAtivo } from '../../../supabase/functions/_shared/modelos/pacote.ts'
 
-const ESTRATEGIAS = ['vender', 'crescer', 'credibilidade', 'tempo']
+// As estratégias de cada ramo vêm do registro dos ramos (o servidor usa a mesma lista).
+export { estrategiasDoRamo }
+
+// A estratégia quando o ramo só tem uma (criadora: "Crescer o perfil"): o quiz do mês pula a escolha. Senão, null.
+export function estrategiaUnica(ramo) {
+  const lista = estrategiasDoRamo(ramo.id)
+  return lista.length === 1 ? lista[0] : null
+}
 
 // Em ramos com regras de conselho (noPromo), "Vender mais" vira "Atrair contatos".
 export function rotuloEstrategia(estrategia, ramo) {
@@ -22,7 +29,7 @@ const descricaoEstrategia = (estrategia, ramo) =>
 
 // Cartões de escolha da estratégia (atual/sugerida marcada com `selo`, se houver).
 export const cartoesEstrategia = (ramo, escolhida, aoMudar, sugerida = null) =>
-  opcoes('estrategia', ESTRATEGIAS.map((e) => [e, rotuloEstrategia(e, ramo), descricaoEstrategia(e, ramo),
+  opcoes('estrategia', estrategiasDoRamo(ramo.id).map((e) => [e, rotuloEstrategia(e, ramo), descricaoEstrategia(e, ramo),
     e === sugerida ? t('mesq.sugerido') : null]), escolhida, aoMudar)
 
 export function sugestaoEstrategia(mesAnterior) {
@@ -62,8 +69,11 @@ export function telaQuizMes(ctx, antes = ctx.produtos) { // antes: serviços de 
   const alvo = mesAlvo(hojeEmSaoPaulo(), meses.map((m) => m.ano_mes))
   if (!alvo) return atualizar()
   const estado = estadoDoNegocio(ctx.negocio, ctx.produtos, ramo)
+  // ramo com uma estratégia só: o passo dos itens já gera o mês (sem a tela da estratégia)
+  const unica = estrategiaUnica(ramo)
   telaPassos({
-    titulo: t('mesq.seumes'), perguntas: ['itens'], rotuloFinal: t('quiz.continuar'),
+    titulo: t('mesq.seumes'), perguntas: ['itens'],
+    rotuloFinal: unica ? t('mesq.gerar', { mes: nomeDoMes(alvo.anoMes) }) : t('quiz.continuar'),
     // alvo: o mês que vai ser gerado (a caixinha da data da promoção mostra só as datas dele)
     ctx: { ramo, estado, supabase, fotosInfo: ctx.fotosInfo, alvo }, aoCancelar: meses.length ? atualizar : undefined,
     aoSalvar: async (e, aoProgredir) => {
@@ -72,7 +82,9 @@ export function telaQuizMes(ctx, antes = ctx.produtos) { // antes: serviços de 
       const { negocio, produtos } = await carregarNegocio(supabase, cliente.id)
       ctx.negocio = negocio
       ctx.produtos = produtos
-      telaEstrategia({ ctx, ramo, alvo, antes, voltar: () => telaQuizMes(ctx, antes) })
+      const voltar = () => telaQuizMes(ctx, antes)
+      if (unica) return telaGerando({ supabase, atualizar, aposGerar: aposGerarMes(ctx, antes), estrategia: unica, voltar })
+      telaEstrategia({ ctx, ramo, alvo, antes, voltar })
     },
   })
 }
@@ -148,7 +160,7 @@ export async function gravarDatasDasPromocoes(supabase, produtos, mudancas) {
 }
 
 function telaEstrategia({ ctx, ramo, alvo, antes, voltar: aoVoltar }) {
-  const { supabase, cliente, meses, atualizar } = ctx
+  const { supabase, meses, atualizar } = ctx
   let escolhida = sugestaoEstrategia(meses[0] ?? null) // meses vem do mais recente para o mais antigo
   const sugerida = escolhida
   const gerar = el('button', { type: 'submit', texto: t('mesq.gerar', { mes: nomeDoMes(alvo.anoMes) }) })
@@ -177,11 +189,14 @@ function telaEstrategia({ ctx, ramo, alvo, antes, voltar: aoVoltar }) {
       gerar.disabled = false
       return
     }
-    // Com meses anteriores, mudou serviço? Oferece refazer os posts que faltam (só dos meses de antes).
-    const aposGerar = meses.length ? () => depoisDeSalvar({ supabase, cliente, produtos: antes, meses, atualizar }) : atualizar
-    telaGerando({ supabase, atualizar, aposGerar, estrategia: escolhida, voltar: () => telaEstrategia({ ctx, ramo, alvo, antes, voltar: aoVoltar }) })
+    telaGerando({ supabase, atualizar, aposGerar: aposGerarMes(ctx, antes), estrategia: escolhida, voltar: () => telaEstrategia({ ctx, ramo, alvo, antes, voltar: aoVoltar }) })
   })
   mostrar(logo(), form)
+}
+
+// Depois de gerar: com meses anteriores, mudou serviço? Oferece refazer os posts que faltam (só dos meses de antes).
+function aposGerarMes({ supabase, cliente, meses, atualizar }, antes) {
+  return meses.length ? () => depoisDeSalvar({ supabase, cliente, produtos: antes, meses, atualizar }) : atualizar
 }
 
 // ---------- Gerando ----------

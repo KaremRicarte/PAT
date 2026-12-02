@@ -87,3 +87,19 @@ test('o nome do negócio aparece uma vez só: só com o @ sem a logo', () => {
   // sem logo e sem @: nada de nome
   expect(nomeNoAlto('MALIBU TURISMO', { texto: null, logo: false })).toBe('')
 })
+
+test('criadora: o Siga fala do nicho do perfil', () => {
+  expect(fraseDoFecho({ titulo: 'Oi' }, 'criadora', '@perfil', 'Autoestima feminina').siga)
+    .toBe('Siga @perfil para mais conteúdo sobre autoestima feminina.')
+  expect(fraseDoFecho({ titulo: 'Oi' }, 'criadora', '@perfil', '  Receitas  fáceis ').siga)
+    .toBe('Siga @perfil para mais conteúdo sobre receitas fáceis.')
+  // sigla fica como foi digitada
+  expect(fraseDoFecho({ titulo: 'Oi' }, 'criadora', '@perfil', 'TDAH na vida adulta').siga)
+    .toBe('Siga @perfil para mais conteúdo sobre TDAH na vida adulta.')
+  // sem nicho: a frase geral
+  expect(fraseDoFecho({ titulo: 'Oi' }, 'criadora', '@perfil').siga).toBe('Siga @perfil para mais conteúdos como este.')
+})
+
+test('o nicho não muda o Siga dos outros ramos', () => {
+  expect(fraseDoFecho({ titulo: 'Oi' }, 'beleza', '@x', 'Qualquer coisa').siga).toBe('Siga @x para mais dicas de beleza.')
+})

@@ -54,9 +54,19 @@ function hash(s) {
   return h >>> 0
 }
 
-// post: { titulo, legenda, pilar }; ramoId: 'turismo', 'beleza'...; insta: o @ do cliente (com ou sem arroba).
+// Assunto do Siga da criadora de conteúdo: "mais conteúdo sobre <nicho>". O nicho vai como foi digitado, só com a
+// primeira letra minúscula (siglas como "TDAH" ficam iguais) e sem espaços sobrando.
+function sigaDoNicho(nicho) {
+  const n = String(nicho ?? '').trim().replace(/\s+/g, ' ')
+  if (!n) return null
+  const sigla = /^\p{Lu}{2}/u.test(n)
+  return `conteúdo sobre ${sigla ? n : n.charAt(0).toLowerCase() + n.slice(1)}`
+}
+
+// post: { titulo, legenda, pilar }; ramoId: 'turismo', 'beleza'...; insta: o @ do cliente (com ou sem arroba);
+// nicho: sobre o que é o perfil (só a criadora de conteúdo usa).
 // Devolve { siga, salve, envie }; siga = null quando o cliente não tem Instagram.
-export function fraseDoFecho(post, ramoId, insta) {
+export function fraseDoFecho(post, ramoId, insta, nicho) {
   const titulo = sem(post?.titulo)
   const comeco = sem(String(post?.legenda ?? '').split(/\n\s*\n/).slice(0, 2).join(' '))
   const lista = ASSUNTOS[ramoId] ?? []
@@ -66,7 +76,7 @@ export function fraseDoFecho(post, ramoId, insta) {
   const h = hash(post?.titulo ?? '')
   const arroba = String(insta ?? '').trim().replace(/^@+/, '')
   return {
-    siga: arroba ? `Siga @${arroba} para mais ${SIGA[ramoId] ?? SIGA_GERAL}.` : null,
+    siga: arroba ? `Siga @${arroba} para mais ${(ramoId === 'criadora' && sigaDoNicho(nicho)) || SIGA[ramoId] || SIGA_GERAL}.` : null,
     salve: SALVE[h % SALVE.length](para),
     envie: ENVIE[(h >>> 3) % ENVIE.length](quem),
   }

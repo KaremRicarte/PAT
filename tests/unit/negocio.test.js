@@ -339,3 +339,27 @@ test('validarItens Turismo: a data da promoção (fora do pacote) continua confe
   const item = { id: 'a', nome: 'Gramado', descricao: '', precoTexto: '', promoTexto: '', fotos: [], pacote: { ativo: false } }
   expect(validarItens([{ ...item, promoData: '' }], RAMOS.turismo)).toBe('quiz.itens.datainvalida')
 })
+
+test('salvarDadosNegocio envia o nicho só quando o ramo é criadora (sem espaços nas pontas)', async () => {
+  const { salvarDadosNegocio } = await import('../../app/src/cliente/negocio.js')
+  const { RAMOS } = await import('../../supabase/functions/_shared/modelos/ramos/index.ts')
+  const dados = { assinatura: 'ambos', tom: 'proximo', horario: '12:00', cor1: '#000000', cor2: '#ffffff', nicho: '  Receitas fáceis ' }
+  const gravado = async (ramo) => {
+    const chamadas = []
+    await salvarDadosNegocio(fakeSimples(chamadas), 'u1', dados, ramo)
+    return chamadas.find(([t, v]) => t === 'negocios' && v)[1]
+  }
+  expect((await gravado(RAMOS.criadora)).nicho).toBe('Receitas fáceis')
+  expect(await gravado(RAMOS.beleza)).not.toHaveProperty('nicho')
+  expect(await gravado(undefined)).not.toHaveProperty('nicho')
+})
+
+test('carregarNegocio lê o nicho', async () => {
+  const { carregarNegocio } = await import('../../app/src/cliente/negocio.js')
+  const colunas = []
+  const q = { select: (c) => { colunas.push(c); return q }, eq: () => q, order: async () => ({ data: [], error: null }),
+    maybeSingle: async () => ({ data: { nicho: 'Receitas fáceis' }, error: null }) }
+  const { negocio } = await carregarNegocio({ from: () => q }, 'u1')
+  expect(colunas[0]).toMatch(/\bnicho\b/)
+  expect(negocio.nicho).toBe('Receitas fáceis')
+})

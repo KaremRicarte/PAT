@@ -109,7 +109,7 @@ export async function reduzirFoto(arquivo, maximo, tipo) {
 
 export async function carregarNegocio(supabase, uid) {
   const [n, p] = await Promise.all([
-    supabase.from('negocios').select('nome, insta, whatsapp, assinatura, tom, horario, cor1, cor2, logo_path, fotos, pronto')
+    supabase.from('negocios').select('nome, insta, whatsapp, nicho, assinatura, tom, horario, cor1, cor2, logo_path, fotos, pronto')
       .eq('cliente_id', uid).maybeSingle(),
     supabase.from('produtos').select('id, nome, descricao, preco, preco_promo, promo_data, ocultar_preco, pacote, fotos, foto_path').eq('cliente_id', uid).order('ordem'),
   ])
@@ -144,14 +144,28 @@ function enviadorDeArquivos(supabase) {
   return { marcas, enviar }
 }
 
-// dados: { assinatura, tom, horario, cor1, cor2 }
+// Nicho da criadora de conteúdo: obrigatório, de 2 a 60 caracteres (sem os espaços das pontas).
+// Devolve a chave de texto do problema, ou null se está bom.
+export const NICHO_MIN = 2
+export const NICHO_MAX = 60
+export function validarNicho(nicho) {
+  const n = String(nicho ?? '').trim().length
+  if (!n) return 'quiz.nicho.erro.vazio'
+  if (n < NICHO_MIN) return 'quiz.nicho.erro.curto'
+  if (n > NICHO_MAX) return 'quiz.nicho.erro.longo'
+  return null
+}
+
+// dados: { assinatura, tom, horario, cor1, cor2, nicho? }; ramo: o ramo do cliente (o nicho só vai na criadora).
 // Grava só as escolhas do cliente na linha de `negocios` (que a administração criou) e marca o
 // questionário como respondido. Nome, Instagram e logo são da administração: não vão aqui.
-export async function salvarDadosNegocio(supabase, uid, dados) {
+export async function salvarDadosNegocio(supabase, uid, dados, ramo) {
   const r1 = await supabase.from('negocios').update({
     // WhatsApp da empresa (opcional): só dígitos; a tela já validou
     whatsapp: normalizarWhatsApp(dados.whatsapp) ?? null,
     assinatura: dados.assinatura, tom: dados.tom, horario: dados.horario, cor1: dados.cor1, cor2: dados.cor2,
+    // nicho só na criadora: nos outros ramos a coluna fica como está
+    ...(ramo?.id === 'criadora' ? { nicho: String(dados.nicho ?? '').trim() } : {}),
     pronto: true, atualizado_em: new Date().toISOString(),
   }).eq('cliente_id', uid).select('cliente_id')
   if (r1.error) throw r1.error
