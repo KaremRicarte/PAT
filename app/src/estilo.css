@@ -260,20 +260,20 @@ button.pequeno { padding: 8px 14px; font-size: 14px; }
 .selo.ruim { background: var(--bad-soft); color: var(--bad); }
 .selo.neutro { background: var(--sunk); color: var(--muted); }
 .selo.teste { background: var(--pri); color: var(--pri-ink); margin-left: 8px; }
-table.clientes { width: 100%; border-collapse: collapse; }
-table.clientes th { text-align: left; font-size: 13px; font-weight: 700; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); }
-table.clientes td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
-.acoes-linha { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-
-/* No celular, cada cliente vira um cartão */
-@media (max-width: 720px) {
-  table.clientes thead { display: none; }
-  table.clientes, table.clientes tbody, table.clientes tr, table.clientes td { display: block; width: 100%; }
-  table.clientes tr { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; }
-  table.clientes td { border: 0; padding: 4px 0; }
-  table.clientes td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: 12px; color: var(--muted); }
-  .acoes-linha { justify-content: flex-start; padding-top: 12px !important; }
+/* Cada cliente é um cartão em qualquer tela (12 colunas não cabem numa tabela).
+   Dentro do cartão, os campos se arrumam em colunas conforme a largura: 1 no celular, 2 a 4 no computador. */
+table.clientes, table.clientes tbody { display: block; width: 100%; }
+table.clientes thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+table.clientes tr {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px 20px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; margin-bottom: 14px;
 }
+table.clientes td { display: block; min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+table.clientes td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+table.clientes select { max-width: 100%; }
+table.clientes label.rede-caixa { margin: 0; }
+table.clientes td > label.rede-caixa { display: flex; }
+.acoes-linha { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-start; grid-column: 1 / -1; padding-top: 12px !important; border-top: 1px solid var(--line) !important; }
 
 /* ===== Lembretes: sino no topo, aviso no calendário e passo a passo do iPhone ===== */
 .topo-dir { flex-wrap: wrap; justify-content: flex-end; }
