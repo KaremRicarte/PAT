@@ -1,8 +1,9 @@
 import { t } from '../textos.js'
 import { el, logo, campo, mostrar, aoEnviar, botaoSair } from '../comum.js'
-import { listarClientes, criarCliente, redefinirSenha, definirSituacao, definirRamo, definirRedes, definirFrequencia, definirTeste, definirCota, carregarConfigIA, carregarUsoDoMes, salvarNegocioDoAdmin, iaParada, recolocarNaFila, gastoAnthropicDesde, salvarConfigIA, informarSaldo } from './dados.js'
+import { listarClientes, criarCliente, redefinirSenha, definirSituacao, definirRamo, definirRedes, definirFrequencia, definirTeste, definirIdeiasSemIa, definirCota, carregarConfigIA, carregarUsoDoMes, salvarNegocioDoAdmin, iaParada, recolocarNaFila, gastoAnthropicDesde, salvarConfigIA, informarSaldo } from './dados.js'
 import { resumoDoUso, textoDoUso, fatorBrl, situacaoDaCota, virgula } from './uso.js'
 import { resumoDoCredito, gastosDoMes, diasDoMes, dataHora } from './credito.js'
+import { linhaDoNicho } from './criadora.js'
 import { validarNegocio } from './negocio.js'
 import { reduzirFoto, LOGO_MAX } from '../cliente/negocio.js'
 import { FREQUENCIAS } from '../../../supabase/functions/_shared/modelos/tipos.ts'
@@ -356,6 +357,19 @@ function linha(c, aviso, recarregar, uso, config) {
     await recarregar()
   })
 
+  // chave das ideias: o mês mantém o texto dos posts que vêm do banco de ideias (sem IA)
+  const ideiasSemIa = el('input', { type: 'checkbox', checked: Boolean(c.ideias_sem_ia), 'aria-label': t('admin.ideiasSemIa') + ': ' + c.nome })
+  ideiasSemIa.addEventListener('change', async () => {
+    if (!confirm(t(ideiasSemIa.checked ? 'admin.ideiasSemIa.liga' : 'admin.ideiasSemIa.desliga', { nome: c.nome }))) { ideiasSemIa.checked = !ideiasSemIa.checked; return }
+    ideiasSemIa.disabled = true
+    const r = await definirIdeiasSemIa(c.id, ideiasSemIa.checked)
+    ideiasSemIa.disabled = false
+    if (r.erro) { ideiasSemIa.checked = !ideiasSemIa.checked; return aviso.replaceChildren(el('p', { class: 'erro', role: 'alert', texto: r.erro })) }
+    aviso.replaceChildren()
+    await recarregar()
+  })
+  const nicho = linhaDoNicho(c)
+
   // cota de IA em R$ por mês: vazia na tabela = vale a cota padrão
   const cotaVale = c.cota_brl ?? config?.cotaPadrao ?? 0
   const cota = el('input', { type: 'number', step: '0.01', min: '0', value: String(cotaVale), 'aria-label': t('admin.cota') + ': ' + c.nome })
@@ -395,6 +409,7 @@ function linha(c, aviso, recarregar, uso, config) {
     celula(t('admin.negocio'),
       n ? el('strong', { texto: n.nome }) : el('span', { class: 'selo ruim', texto: t('admin.negocio.falta') }),
       n?.insta ? el('div', { class: 'muted', texto: n.insta }) : null,
+      nicho ? el('div', { class: 'muted', texto: nicho }) : null,
       n ? el('div', { class: 'muted', texto: n.logo_path ? t('resumo.logo') : t('resumo.semlogo') }) : null,
       alterarNegocio),
     celula(t('admin.email'), c.email),
@@ -409,6 +424,8 @@ function linha(c, aviso, recarregar, uso, config) {
       c.senha_provisoria ? el('span', { class: 'selo neutro', texto: t('admin.provisoria') }) : null),
     celula(t('admin.uso'), ...usoCelula,
       el('label', { class: 'cota-campo' }, el('span', { class: 'muted', texto: t('admin.cota') }), cota)),
-    celula(t('admin.teste'), el('label', { class: 'rede-caixa' }, teste, ' ', t('admin.teste'))),
+    celula(t('admin.teste'),
+      el('label', { class: 'rede-caixa' }, teste, ' ', t('admin.teste')),
+      el('label', { class: 'rede-caixa' }, ideiasSemIa, ' ', t('admin.ideiasSemIa'))),
     el('td', { class: 'acoes-linha' }, redefinir, alternar))
 }

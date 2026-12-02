@@ -10,6 +10,7 @@ test('listarClientes marca cotasCarregadas e loga quando cotas_ia falha', async 
   const erro = vi.spyOn(console, 'error').mockImplementation(() => {})
   respostas.clientes = { data: [{ id: 'A', nome: 'A' }], error: null }
   respostas.negocios = { data: [], error: null }
+  respostas.ideias = { data: [], error: null }
   respostas.cotas_ia = { data: [{ cliente_id: 'A', cota_brl: '30' }], error: null }
   let r = await listarClientes()
   expect(r[0].cotasCarregadas).toBe(true)

@@ -277,6 +277,34 @@ describe('melhorarUmPost', () => {
   })
 })
 
+describe('chave "usar o texto das ideias como está"', () => {
+  const info = { [`${UID}/produtos/a.jpg`]: { descricao: 'Cabelo liso.', serve: true } }
+  const mes = () => [
+    post({ id: 'a1', ideia_id: 'i1' }), post({ id: 'a2', ideia_id: 'i2' }),
+    post({ id: 'b1' }), post({ id: 'b2' }),
+  ]
+  test('ligada: os posts de ideia ficam como estão (sem IA, sem uso); os outros são escritos', async () => {
+    const m = montar({ info, ctx: contexto({ ideiasSemIa: true }) })
+    const r: string[] = []
+    for (const p of mes()) r.push(await melhorarUmPost(m.deps, p))
+    expect(r).toEqual(['desistiu', 'desistiu', 'pronto', 'pronto'])
+    expect(m.gravados.map((g) => g.post.id)).toEqual(['b1', 'b2'])
+    expect(m.marcados).toEqual([{ id: 'a1', estado: 'desistiu' }, { id: 'a2', estado: 'desistiu' }])
+    expect(m.pedidos.length).toBeGreaterThan(0)
+  })
+  test('ligada: nenhum pedido à IA para um post de ideia', async () => {
+    const m = montar({ info, ctx: contexto({ ideiasSemIa: true }) })
+    await melhorarUmPost(m.deps, post({ ideia_id: 'i1' }))
+    expect(m.pedidos).toEqual([])
+    expect(m.usos).toEqual([])
+  })
+  test('desligada: os 4 vão para a IA', async () => {
+    const m = montar({ info, ctx: contexto({ ideiasSemIa: false }) })
+    for (const p of mes()) expect(await melhorarUmPost(m.deps, p)).toBe('pronto')
+    expect(m.gravados).toHaveLength(4)
+  })
+})
+
 describe('post de ideia com quadro', () => {
   const info = { [`${UID}/produtos/a.jpg`]: { descricao: 'Cabelo liso.', serve: true } }
   test('o título da IA volta a levar o quadro na frente', async () => {

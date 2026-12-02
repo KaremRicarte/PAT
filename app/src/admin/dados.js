@@ -1,16 +1,19 @@
 import supabase from '../supabase.js'
 import { invocar } from '../comum.js'
 import { t } from '../textos.js'
+import { normalizarNicho } from '../../../supabase/functions/_shared/modelos/ideias.ts'
 import { linhaNovaDoNegocio, caminhoDoLogo } from './negocio.js'
 
 // Cada cliente vem com o negócio (nome, Instagram e logo) em c.negocio, ou null.
 export async function listarClientes() {
-  const [c, n, q] = await Promise.all([
+  const [c, n, q, i] = await Promise.all([
     supabase.from('clientes')
-      .select('id, nome, email, telefone, idioma, ramo, redes, frequencia, situacao, senha_provisoria, teste, teste_fim')
+      .select('id, nome, email, telefone, idioma, ramo, redes, frequencia, situacao, senha_provisoria, teste, teste_fim, ideias_sem_ia')
       .order('nome'),
-    supabase.from('negocios').select('cliente_id, nome, insta, logo_path'),
+    supabase.from('negocios').select('cliente_id, nome, insta, logo_path, nicho'),
     supabase.from('cotas_ia').select('cliente_id, cota_brl'),
+    // ideias ativas da criadora, só o nicho (para contar por cliente)
+    supabase.from('ideias').select('nicho').eq('ramo', 'criadora').eq('ativa', true),
   ])
   if (c.error) throw c.error
   if (n.error) throw n.error
@@ -19,7 +22,16 @@ export async function listarClientes() {
   if (q.error) console.error('cotas_ia', q.error)
   const cotasCarregadas = !q.error
   const cotas = new Map((q.data ?? []).map((x) => [x.cliente_id, x.cota_brl == null ? null : Number(x.cota_brl)]))
-  return c.data.map((x) => ({ ...x, negocio: porId.get(x.id) ?? null, cota_brl: cotas.get(x.id) ?? null, cotasCarregadas }))
+  // a contagem de ideias também é extra: sem ela, a linha do nicho da criadora mostra só o nicho
+  if (i.error) console.error('ideias', i.error)
+  const porNicho = new Map()
+  for (const x of i.data ?? []) porNicho.set(x.nicho, (porNicho.get(x.nicho) ?? 0) + 1)
+  return c.data.map((x) => {
+    const negocio = porId.get(x.id) ?? null
+    const extra = x.ramo === 'criadora'
+      ? { ideiasAtivas: i.error ? null : (porNicho.get(normalizarNicho(negocio?.nicho)) ?? 0) } : {}
+    return { ...x, negocio, cota_brl: cotas.get(x.id) ?? null, cotasCarregadas, ...extra }
+  })
 }
 
 // Grava nome, Instagram e logo do negócio (dados já validados). cliente: { id, ramo, negocio }.
@@ -80,6 +92,12 @@ export async function definirFrequencia(id, frequencia) {
 // Conta de teste: IA e trocas sem limite e "Recomeçar o mês" no app.
 export async function definirTeste(id, teste) {
   const { error } = await supabase.from('clientes').update({ teste }).eq('id', id)
+  return error ? { erro: t('erro.geral') } : {}
+}
+
+// Chave "Usar o texto das ideias como está": só o admin altera (RLS clientes_admin_altera).
+export async function definirIdeiasSemIa(id, ligado) {
+  const { error } = await supabase.from('clientes').update({ ideias_sem_ia: ligado }).eq('id', id)
   return error ? { erro: t('erro.geral') } : {}
 }
 

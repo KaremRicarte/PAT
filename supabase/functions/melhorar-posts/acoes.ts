@@ -37,6 +37,8 @@ export type PostDaFila = {
 export type ProdutoDoCliente = { id: string, nome: string, descricao: string | null, fotos: string[] | null, foto_path: string | null, pacote?: unknown, ocultar_preco?: boolean | null }
 export type Contexto = {
   clienteId: string, situacao: string, ramo: string | null, estrategia: string,
+  // chave do admin: posts de ideia do banco ficam com o texto que têm (sem IA)
+  ideiasSemIa?: boolean,
   negocio: { nome: string, insta: string | null, tom: Tom, fotos: string[] | null, nicho?: string | null } | null,
   produtos: ProdutoDoCliente[],
 }
@@ -173,6 +175,8 @@ async function melhorarComPrazo(
   if (!ctx || ctx.situacao !== 'ativo' || !ramoValido(ctx.ramo) || !ctx.negocio || !ESTRATEGIAS.includes(ctx.estrategia)) {
     return desistir()
   }
+  // chave ligada: o post que veio do banco de ideias fica como está (nenhuma chamada à IA, nenhum custo)
+  if (ctx.ideiasSemIa && post.ideia_id) return desistir()
   const { clienteId, negocio } = ctx
   const ramo = ctx.ramo as string
   const pasta = `${clienteId}/`
