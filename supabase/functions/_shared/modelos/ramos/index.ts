@@ -3,11 +3,12 @@
 import type { Item, Ramo } from '../tipos.ts'
 import advocacia from './advocacia.ts'
 import beleza from './beleza.ts'
+import criadora from './criadora.ts'
 import ferramentas from './ferramentas.ts'
 import psicologia from './psicologia.ts'
 import turismo from './turismo.ts'
 
-const TODOS: Ramo[] = [ferramentas, turismo, beleza, psicologia, advocacia]
+const TODOS: Ramo[] = [ferramentas, turismo, beleza, psicologia, advocacia, criadora]
 
 export const RAMOS: Readonly<Record<string, Ramo>> = Object.freeze(
   Object.fromEntries(TODOS.map((r) => [r.id, r])),
@@ -20,6 +21,13 @@ export function ramoValido(id: unknown): id is string {
 export function listaRamos(): { id: string, nome: string, desc: string }[] {
   return TODOS.map(({ id, nome, desc }) => ({ id, nome, desc }))
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt'))
+}
+
+// O assunto do perfil: na criadora, o nicho que ela digitou ("Sobre o que é o seu perfil?"); nos outros ramos
+// (e na criadora ainda sem nicho), o assunto do ramo.
+export function assuntoDoPerfil(ramo: Ramo, negocio: { nicho?: string | null }): string {
+  const nicho = negocio.nicho?.trim()
+  return ramo.id === 'criadora' && nicho ? nicho : ramo.assunto
 }
 
 // sem acento e em minúsculas, para "Reveillon" achar "réveillon"

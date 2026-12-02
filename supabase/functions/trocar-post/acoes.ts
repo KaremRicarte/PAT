@@ -33,7 +33,7 @@ export type DepsTroca = DepsNaHora & {
   cliente: () => Promise<{ id: string, situacao: string, senha_provisoria: boolean, ramo: string | null, frequencia?: string | null, teste?: boolean | null } | null>,
   post: (id: string) => Promise<PostDoMes | null>,
   trocasDoMes: (mesId: string) => Promise<number>,
-  negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string } | null>,
+  negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string, nicho?: string | null } | null>,
   produtos: () => Promise<ProdutoTroca[]>,
   gravar: (id: string, campos: CamposTroca) => Promise<void>,
   // linhas de `ideias` cujos ids estão em meses.ideias, na ordem de meses.ideias (ativas ou não)

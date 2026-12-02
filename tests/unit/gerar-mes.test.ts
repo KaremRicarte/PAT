@@ -219,3 +219,30 @@ describe('banco de ideias', () => {
     expect(chamada(deps)[4]).toEqual(['a'])
   })
 })
+
+// Criadora: o nicho ("Sobre o que é o seu perfil?") é obrigatório para gerar o mês.
+const criadora = (nicho: string | null) => falsos({
+  cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'criadora' }),
+  negocio: async () => ({ nome: 'Perfil', insta: '@perfil.teste', tom: 'proximo', horario: '19:00', nicho }),
+  produtos: async () => [{ id: 't1', nome: 'Autoconfiança', descricao: null, preco: null }],
+})
+
+test.each([null, '', '   '])('criadora sem nicho (%s) → 400 pedindo a resposta em Meu negócio', async (nicho) => {
+  const deps = criadora(nicho)
+  expect(await gerarMesDoCliente({ estrategia: 'crescer' }, deps)).toEqual({ status: 400, corpo: {
+    erro: 'Responda "Sobre o que é o seu perfil?" em Meu negócio antes de gerar o mês.' } })
+  expect(deps.salvar).not.toHaveBeenCalled()
+})
+
+test('criadora com nicho gera o mês, e o "Siga" fala do nicho', async () => {
+  const deps = criadora('Autoestima feminina')
+  expect((await gerarMesDoCliente({ estrategia: 'crescer' }, deps)).status).toBe(201)
+  const posts = chamada(deps)[2] as { legenda: string }[]
+  expect(posts.some((p) => p.legenda.includes('para mais conteúdo sobre autoestima feminina.'))).toBe(true)
+})
+
+test('criadora com nicho que fala de promoção → 400 dizendo o que revisar', async () => {
+  const deps = criadora('promoções de viagem')
+  expect(await gerarMesDoCliente({ estrategia: 'crescer' }, deps)).toEqual({ status: 400, corpo: {
+    erro: 'Revise "promoções de viagem": em Criadora de conteúdo os textos não podem falar de preço nem de promoção.' } })
+})

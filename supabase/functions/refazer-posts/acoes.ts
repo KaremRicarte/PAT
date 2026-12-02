@@ -30,7 +30,7 @@ export type CamposRefeitos = Pick<PostGerado, 'titulo' | 'legenda' | 'hashtags' 
 
 export type DepsRefazer = {
   cliente: () => Promise<{ id: string, situacao: string, senha_provisoria: boolean, ramo: string | null, frequencia?: string | null } | null>,
-  negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string } | null>,
+  negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string, nicho?: string | null } | null>,
   produtos: () => Promise<Pacote['produtos']>,
   hoje: () => string,
   // posts do cliente com data >= hoje e ainda não postados

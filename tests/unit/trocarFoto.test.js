@@ -40,10 +40,10 @@ test('opcoesDeFoto: a foto enviada para o post entra primeiro, marcada', () => {
   expect(fotos.filter((f) => f.atual)).toHaveLength(1)
 })
 
-test('opcoesDeFoto: "Sem foto" só em advocacia e psicologia', () => {
+test('opcoesDeFoto: "Sem foto" só nos ramos só de texto (advocacia, criadora e psicologia)', () => {
   const post = { produto_id: 'a', foto_path: null, sem_foto: false }
   const comSemFoto = Object.values(RAMOS).filter((r) => opcoesDeFoto(produtos, r, post).semFoto).map((r) => r.id).sort()
-  expect(comSemFoto).toEqual(['advocacia', 'psicologia'])
+  expect(comSemFoto).toEqual(['advocacia', 'criadora', 'psicologia'])
 })
 
 test('opcoesDeFoto: com sem_foto num ramo textOnly, nenhuma foto é a atual', () => {

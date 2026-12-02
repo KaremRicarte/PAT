@@ -12,7 +12,7 @@ import { escolherIdeias, lerIdeia, MESES_SEM_REPETIR, type Ideia } from '../_sha
 
 export type DepsMes = {
   cliente: () => Promise<{ id: string, situacao: string, senha_provisoria: boolean, ramo: string | null, redes?: string[] | null, frequencia?: string | null } | null>,
-  negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string } | null>,
+  negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string, nicho?: string | null } | null>,
   produtos: () => Promise<Pacote['produtos']>,
   mesesGerados: () => Promise<string[]>,
   hoje: () => string,
@@ -56,10 +56,15 @@ export async function gerarMesDoCliente(entrada: unknown, deps: DepsMes): Promis
   const [negocio, produtos, gerados] = await Promise.all([deps.negocio(), deps.produtos(), deps.mesesGerados()])
   if (!negocio || !produtos.length) return r(400, 'Complete o cadastro do seu negócio antes.')
 
-  // Em ramos com regras de conselho, o texto escrito pelo cliente também não pode falar de preço/promoção.
   const ramo = RAMOS[cliente.ramo]
+  // Criadora: o nicho ("Sobre o que é o seu perfil?") entra nos textos; cadastro antigo ou ramo trocado no painel
+  // pode estar sem ele.
+  const nicho = ramo.id === 'criadora' ? negocio.nicho?.trim() ?? '' : ''
+  if (ramo.id === 'criadora' && !nicho) return r(400, 'Responda "Sobre o que é o seu perfil?" em Meu negócio antes de gerar o mês.')
+
+  // Em ramos com regras de conselho, o texto escrito pelo cliente também não pode falar de preço/promoção.
   if (ramo.noPromo) {
-    const textos = [negocio.nome, ...produtos.flatMap(textosDoItem)]
+    const textos = [negocio.nome, ...(nicho ? [nicho] : []), ...produtos.flatMap(textosDoItem)]
     const ruim = textos.find(temPromocao)
     if (ruim) return r(400, `Revise "${ruim}": em ${ramo.nome} os textos não podem falar de preço nem de promoção.`)
   }
@@ -68,7 +73,7 @@ export async function gerarMesDoCliente(entrada: unknown, deps: DepsMes): Promis
   if (!alvo) return r(409, 'O próximo mês fica disponível a partir do dia 21.')
 
   const est = estrategia as Estrategia
-  const doCliente = [negocio.nome, ...produtos.flatMap(textosDoItem)]
+  const doCliente = [negocio.nome, ...(nicho ? [nicho] : []), ...produtos.flatMap(textosDoItem)]
   const frequencia = lerFrequencia(cliente.frequencia)
 
   // Ideias do mês: ativas do ramo, sem repetir as dos últimos MESES_SEM_REPETIR meses (o mês alvo fica de fora).

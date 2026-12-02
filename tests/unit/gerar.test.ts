@@ -314,3 +314,32 @@ test.each([['ferramentas', base()], ['turismo', turismo()], ['psicologia', base(
     expect(status.length).toBeGreaterThan(0)
     for (const s of status) expect(s.legenda.endsWith('Me chama aqui que eu te passo os detalhes.')).toBe(true)
   })
+
+describe('criadora de conteúdo', () => {
+  const criadora = (extra: Partial<Pacote> = {}) => base({
+    ramo: 'criadora', estrategia: 'crescer',
+    negocio: { nome: 'Perfil Teste', insta: '@perfil.teste', tom: 'proximo', horario: '19:00', nicho: 'Autoestima feminina' },
+    produtos: [
+      { id: 't1', nome: 'Autoconfiança', descricao: null, preco: null, preco_promo: null },
+      { id: 't2', nome: 'Corpo real', descricao: null, preco: null, preco_promo: null },
+    ],
+    ...extra,
+  })
+  test('crescer: todo post passa na validação, sem R$, e o "Siga" fala do nicho digitado', () => {
+    const posts = gerarMes(criadora())
+    const problemas = posts.flatMap((p) => validarPost(p, RAMOS.criadora).map((e) => `${p.data} ${p.rede}/${p.tipo}: ${e}`))
+    expect(problemas).toEqual([])
+    expect(posts.filter((p) => p.legenda.includes('R$'))).toEqual([])
+    const feed = posts.filter((p) => p.rede === 'instagram' && p.tipo === 'feed')
+    expect(feed.some((p) => p.legenda.includes('Siga @perfil.teste para mais conteúdo sobre autoestima feminina.'))).toBe(true)
+    expect(posts.some((p) => p.legenda.includes('para mais conteúdo sobre ' + RAMOS.criadora.assunto))).toBe(false)
+  })
+  test('sigla no nicho fica em maiúsculas no "Siga"', () => {
+    const posts = gerarMes(criadora({ negocio: { ...criadora().negocio, nicho: ' TDAH adulto ' } }))
+    expect(posts.some((p) => p.legenda.includes('Siga @perfil.teste para mais conteúdo sobre TDAH adulto.'))).toBe(true)
+  })
+  test('o nicho não muda nada nos outros ramos', () => {
+    const p = base({ estrategia: 'crescer', negocio: { ...base().negocio, insta: 'loja' } })
+    expect(gerarMes({ ...p, negocio: { ...p.negocio, nicho: 'Outra coisa' } })).toEqual(gerarMes(p))
+  })
+})

@@ -1,4 +1,4 @@
-import { RAMOS, ramoValido, listaRamos, itemDoProduto } from '../../supabase/functions/_shared/modelos/ramos/index.ts'
+import { RAMOS, ramoValido, listaRamos, itemDoProduto, assuntoDoPerfil } from '../../supabase/functions/_shared/modelos/ramos/index.ts'
 import type { Ramo } from '../../supabase/functions/_shared/modelos/tipos.ts'
 
 const PROIBIDAS = /R\$|\d+\s?%|promo|desconto|oferta|black friday/i
@@ -40,13 +40,13 @@ describe.each(Object.values(RAMOS))('ramo $id', (r) => {
   })
 })
 
-test('os 5 ramos atuais estão registrados', () => {
-  expect(Object.keys(RAMOS).sort()).toEqual(['advocacia', 'beleza', 'ferramentas', 'psicologia', 'turismo'])
+test('os 6 ramos atuais estão registrados', () => {
+  expect(Object.keys(RAMOS).sort()).toEqual(['advocacia', 'beleza', 'criadora', 'ferramentas', 'psicologia', 'turismo'])
 })
 
-test('psicologia e advocacia têm noPromo e textOnly; os outros não', () => {
+test('psicologia, advocacia e criadora têm noPromo e textOnly; os outros não', () => {
   for (const r of Object.values(RAMOS)) {
-    const especial = r.id === 'psicologia' || r.id === 'advocacia'
+    const especial = r.id === 'psicologia' || r.id === 'advocacia' || r.id === 'criadora'
     expect([r.id, r.noPromo, r.textOnly]).toEqual([r.id, especial, especial])
   }
 })
@@ -86,4 +86,45 @@ test('itemDoProduto: chave como palavra inteira (Porto Seguro não vira Porto de
   // a chave vale no começo de uma palavra, não no meio de outra
   expect(itemDoProduto(RAMOS.ferramentas, 'Chaveiro').k).toBe('chave')
   expect(itemDoProduto(RAMOS.turismo, 'Aeroporto de Galinhas').k).toBe('gen')
+})
+
+// Criadora de conteúdo: fala com quem a segue, sobre o nicho que ela digitou. Nunca texto de loja.
+describe('ramo criadora', () => {
+  const r = RAMOS.criadora
+  test('valores fixos do ramo', () => {
+    expect(r).toBeDefined()
+    expect([r.id, r.nome, r.textOnly, r.noPromo, r.itens, r.itemOne, r.itensQ, r.quem]).toEqual([
+      'criadora', 'Criadora de conteúdo', true, true, 'Temas', 'tema', 'Sobre quais temas você quer falar este mês?', 'quem te segue',
+    ])
+  })
+  test('nenhum texto de modelo fala como loja', () => {
+    const LOJA = /agend|whats|orçament|promo|desconto|R\$|nossa equipe|serviço/i
+    const todos = [...textos(r), ...r.tags, ...Object.values(r.ptags), ...r.tons.flatMap(([, rotulo, desc]) => [rotulo, desc])]
+    expect(todos.filter((s) => LOJA.test(s))).toEqual([])
+  })
+  test('nenhum nicho fixo no ramo (o nicho é o que a criadora digita)', () => {
+    expect(JSON.stringify([r.lib, r.aprox, r.convite, r.tags, r.assunto, r.gen('x', 'x')])).not.toMatch(/autoestima|floresça|@/i)
+  })
+  test('cores com contraste de pelo menos 4,5 entre cor1 e cor2', () => {
+    const lum = (hex: string) => {
+      const [a, b, c] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * a + 0.7152 * b + 0.0722 * c
+    }
+    const [x, y] = [lum(r.cores.cor1), lum(r.cores.cor2)].sort((m, n) => n - m)
+    expect((x + 0.05) / (y + 0.05)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('assuntoDoPerfil', () => {
+  test('criadora com nicho: o nicho digitado, sem espaços nas pontas', () => {
+    expect(assuntoDoPerfil(RAMOS.criadora, { nicho: '  Finanças pessoais ' })).toBe('Finanças pessoais')
+  })
+  test.each([null, undefined, '', '   '])('criadora sem nicho (%s): o assunto do ramo', (nicho) => {
+    expect(assuntoDoPerfil(RAMOS.criadora, { nicho })).toBe(RAMOS.criadora.assunto)
+  })
+  test('outros ramos ignoram o nicho', () => {
+    expect(assuntoDoPerfil(RAMOS.psicologia, { nicho: 'qualquer coisa' })).toBe('saúde emocional')
+    expect(assuntoDoPerfil(RAMOS.beleza, {})).toBe(RAMOS.beleza.assunto)
+  })
 })
