@@ -112,13 +112,36 @@ function dividirLongo(p) {
   return partes
 }
 
+// Pedidos que o fecho do carrossel já faz (artes/fecho.js: Siga, Salve, Envie): salvar/guardar, mandar/enviar/
+// compartilhar, marcar alguém e seguir. Mandar/enviar uma mensagem (contato) não é pedido de compartilhar.
+const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const PEDIDOS = [
+  /\b(salv[ae]|salvem|salvar|guard[ae]|guardem|guardar)\b(?!-)/,
+  /\bcompartilh/,
+  /\b(marque|marquem|marca|marcar)\b.*\b(alguem|quem|amig|@)/,
+  /\b(siga|sigam)\b|\bsegue (a gente|o perfil|a pagina|@)|\bseguir (a gente|o perfil|a pagina|o @|@|nosso|nossa)/,
+]
+const COMPARTILHAR = /\b(mand[ae]|mandem|mandar|envi[ae]|enviem|enviar)\b/
+const CONTATO = /mensage|direct|\bdm\b|whats|zap|inbox|audio|orcamento|e-?mail/
+
+function pedeOQueOFechoPede(frase) {
+  const f = semAcento(frase)
+  return PEDIDOS.some((re) => re.test(f)) || (COMPARTILHAR.test(f) && !CONTATO.test(f))
+}
+
+// O convite sem as frases que pedem o que o fecho já pede (a legenda do post não muda; é só a arte).
+export function conviteSemPedidos(texto) {
+  return String(texto ?? '').split(/(?<=[.!?…])\s+/).filter((fr) => fr.trim() && !pedeOQueOFechoPede(fr)).join(' ').trim()
+}
+
 // Gancho (2ª página), os blocos do meio (uma página cada, no máximo MAX_MEIOS) e o convite (penúltima).
 // A assinatura no fim da legenda ("Siga @...", "Nome · Instagram @...") não vira página.
+// O convite perde os pedidos que o fecho já faz; se não sobrar nada, não há página de convite.
 export function blocosDoCarrossel(legenda) {
   const par = String(legenda ?? '').split(/\n\s*\n+/).map((x) => x.trim()).filter(Boolean)
   while (par.length > 1 && ASSINATURA.test(par.at(-1))) par.pop()
   if (!par.length) return { gancho: '', meios: [], convite: '' }
-  const convite = par.length >= 2 ? par.at(-1) : ''
+  const convite = par.length >= 2 ? conviteSemPedidos(par.at(-1)) : ''
   let meios = par.slice(1, par.length >= 2 ? -1 : 1).flatMap(dividirLongo)
   // sobrou página: junta o par vizinho mais curto (o texto não se perde, só divide a página)
   while (meios.length > MAX_MEIOS) {

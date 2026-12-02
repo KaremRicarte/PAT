@@ -4,7 +4,7 @@
 // A escolha (escolherArte) é pura e testada; o desenho usa só o ctx do canvas.
 import { t } from '../textos.js'
 import { logoBranca, logoNaCor } from './logoBranca.js'
-import { desenharIcone, iconesDoFecho } from './desenho.js'
+import { desenharIcone, fechoEmLinhas } from './desenho.js'
 import { corTexto } from './texto.js'
 
 // ---------- escolha da arte de cada post ----------
@@ -288,7 +288,8 @@ function folha(ctx, { pecas, cores, logo, foto, estilo, W, H, tipo, pagina, pagi
     // sem itálico, o destaque do fim do título fica só na cor: mais forte
     destaque: cores.destaque ?? (voz.italico ? misturar(c2, c1, 0.15) : misturar(c2, c1, 0.45)),
     titulo: pecas.titulo ?? '',
-    fecho: pecas.fecho ?? '',
+    // última página do carrossel: { siga, salve, envie } (artes/fecho.js)
+    fecho: pecas.fecho ?? null,
     // stories: o título grande e o começo da legenda embaixo; capa de vídeo: só o título; carrossel: "Arraste"
     apoio: tipo === 'capa' ? '' : tipo === 'car' ? t('arte.arraste') : (pecas.gancho ?? ''),
     gancho: pecas.gancho || pecas.titulo || '',
@@ -733,19 +734,13 @@ function cabecalhoClaro(f, cor) {
   rotulo(f, marca(f), W - x, 8 * u, 2.9 * u, alfa(cor, 0.75), { alinhar: 'right' })
   ctx.fillStyle = alfa(cor, 0.25); ctx.fillRect(x, 13 * u, W - 18 * u, 0.18 * u)
 }
-// Última página: os ícones de salvar e de enviar (na cor da marca, ajustada para ler no fundo da página) e embaixo
-// o convite para salvar e compartilhar, que fala do assunto do post (artes/fecho.js). O nome não entra em destaque:
+// Última página: Siga, Salve e Envie, um por linha, cada um com o seu ícone (na cor da marca, ajustada para ler no
+// fundo da página) e a frase que fala do assunto do post (artes/fecho.js). O nome não entra em destaque:
 // a logo ou o @ ficam pequenos no pé, como nas outras páginas.
 function fechoDoCarrossel(f, cor, corFrase, fundo) {
   const { ctx, W, H, u } = f
-  const largura = W - 24 * u, tam = 7 * u, gap = 6 * u
-  const corIcone = corDoIcone(f.c1, fundo)
-  const bf = f.fecho ? montar(ctx, f.fecho, { tam: 4.8 * u, largura, altura: 28 * u, fonte: f.corrido(600), lh: 1.35 }) : null
-  const hIcones = tam * 1.7
-  let y = (H - hIcones - (bf ? gap + bf.h : 0)) / 2
-  iconesDoFecho(ctx, W / 2, y, tam, corIcone)
-  y += hIcones + gap
-  if (bf) pintar(ctx, bf, 12 * u, y, corFrase, { alinhar: 'center', largura })
+  const bloco = fechoEmLinhas(ctx, f.fecho, { cx: W / 2, largura: W - 24 * u, altura: H - 56 * u, tam: 7 * u, fonte: f.corrido(600) })
+  bloco.desenhar((H - bloco.h) / 2, corDoIcone(f.c1, fundo), corFrase)
   assinar(f, cor, { centro: true })
 }
 
@@ -821,15 +816,14 @@ function internaArco(f, { tipo, texto, k }) {
       textoDoMeio(f, texto, 12 * u, 46 * u, H - 22 * u, W - 24 * u, luz, 5.8)
     }
   } else {
+    // o arco no alto (menor, para caber as três linhas do fecho embaixo)
     const w = 44 * u
-    ctx.fillStyle = f.c1; arco(ctx, (W - w) / 2, H * 0.22, w, H * 0.4); ctx.fill()
-    ctx.fillStyle = luz; circulo(ctx, W / 2 + w / 2 - 2 * u, H * 0.23, 4.5 * u); ctx.fill()
-    // os ícones de salvar e de enviar e o convite para salvar e compartilhar, sobre o assunto do post
-    const tam = 6.4 * u
-    iconesDoFecho(ctx, W / 2, H * 0.66, tam, corDoIcone(f.c1, f.c2))
-    const topo = H * 0.66 + tam * 1.7 + 4 * u
-    const bf = f.fecho ? montar(ctx, f.fecho, { tam: 4.4 * u, largura: W - 24 * u, altura: H - 14 * u - topo, fonte: f.corrido(500), lh: 1.35 }) : null
-    if (bf) pintar(ctx, bf, 12 * u, topo, luz, { alinhar: 'center', largura: W - 24 * u })
+    ctx.fillStyle = f.c1; arco(ctx, (W - w) / 2, H * 0.12, w, H * 0.3); ctx.fill()
+    ctx.fillStyle = luz; circulo(ctx, W / 2 + w / 2 - 2 * u, H * 0.13, 4.5 * u); ctx.fill()
+    // Siga, Salve e Envie, um por linha com o seu ícone, sobre o assunto do post
+    const topo = H * 0.48, pe = H - 16 * u
+    const bloco = fechoEmLinhas(ctx, f.fecho, { cx: W / 2, largura: W - 24 * u, altura: pe - topo, tam: 6.4 * u, fonte: f.corrido(500) })
+    bloco.desenhar(topo + (pe - topo - bloco.h) / 2, corDoIcone(f.c1, f.c2), luz)
     return assinar(f, luz, { centro: true })
   }
   assinar(f, luz)

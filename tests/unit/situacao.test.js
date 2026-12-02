@@ -108,8 +108,13 @@ test('pecasDaArte: legenda de 5 parágrafos', () => {
     ocasiao: null,
     enquete: false,
     preco: null, assinatura: { texto: '@ana', logo: true },
-    fecho: expect.stringMatching(/^(Salve|Guarde)/),
+    fecho: { siga: 'Siga @ana para mais dicas de beleza.', salve: expect.stringMatching(/^Salve/), envie: expect.stringMatching(/^Envie/) },
   })
+})
+
+test('pecasDaArte: sem Instagram, o fecho fica só com Salve e Envie', () => {
+  const n = { nome: 'Ana', insta: '', assinatura: 'logo' }
+  expect(pecasDaArte({ titulo: 'T', legenda: 'g' }, n, RAMOS.beleza).fecho.siga).toBeNull()
 })
 
 test('pecasDaArte: preço do selo', () => {

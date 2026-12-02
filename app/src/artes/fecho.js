@@ -1,10 +1,10 @@
-// Frase da última página do carrossel: um convite para salvar e compartilhar que fala do assunto do post
-// (mala, documentos, cabelo...), sem chamar a IA. O assunto sai do título e do começo da legenda; a forma da frase
-// varia de post para post (pelo título), para não ficar igual em todos.
+// Frases da última página do carrossel, uma por ação: Siga (o @ do cliente), Salve e Envie. Cada frase fala só da
+// sua ação; Salve e Envie falam do assunto do post (mala, documentos, cabelo...), sem chamar a IA. O assunto sai do
+// título e do começo da legenda; a forma da frase varia de post para post (pelo título), para não ficar igual em todos.
 
 const sem = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-// Por ramo: [palavras do assunto, para que salvar, com quem compartilhar]. A primeira que bater no texto vale.
+// Por ramo: [palavras do assunto, para que salvar, para quem enviar]. A primeira que bater no texto vale.
 const ASSUNTOS = {
   turismo: [
     [/\b(mala|malas|bagage|franquia|despach)/, 'arrumar a mala sem surpresa no aeroporto', 'quem vai embarcar com você'],
@@ -34,11 +34,19 @@ const PADRAO = {
 }
 const GERAL = ['ver de novo quando precisar', 'quem precisa saber disso']
 
-const FORMAS = [
-  (para, quem) => `Salve este post para ${para} e compartilhe com ${quem}.`,
-  (para, quem) => `Salve para ${para}. E mande para ${quem}!`,
-  (para, quem) => `Guarde este post para ${para} e marque ${quem}.`,
-]
+// O que a pessoa encontra no perfil, por ramo (a frase do Siga).
+const SIGA = {
+  turismo: 'dicas de viagem',
+  beleza: 'dicas de beleza',
+  advocacia: 'informação sobre os seus direitos',
+  psicologia: 'conteúdos sobre saúde emocional',
+  ferramentas: 'dicas de obra e reparo',
+}
+const SIGA_GERAL = 'conteúdos como este'
+
+// formas de cada frase (a escolha é pelo título)
+const SALVE = [(para) => `Salve para ${para}.`, (para) => `Salve este post para ${para}.`]
+const ENVIE = [(quem) => `Envie para ${quem}.`, (quem) => `Envie este post para ${quem}.`]
 
 function hash(s) {
   let h = 2166136261
@@ -46,13 +54,20 @@ function hash(s) {
   return h >>> 0
 }
 
-// post: { titulo, legenda, pilar }; ramoId: 'turismo', 'beleza'...
-export function fraseDoFecho(post, ramoId) {
+// post: { titulo, legenda, pilar }; ramoId: 'turismo', 'beleza'...; insta: o @ do cliente (com ou sem arroba).
+// Devolve { siga, salve, envie }; siga = null quando o cliente não tem Instagram.
+export function fraseDoFecho(post, ramoId, insta) {
   const titulo = sem(post?.titulo)
   const comeco = sem(String(post?.legenda ?? '').split(/\n\s*\n/).slice(0, 2).join(' '))
   const lista = ASSUNTOS[ramoId] ?? []
   // o título manda; só sem assunto no título é que o começo da legenda decide
   const achado = lista.find(([re]) => re.test(titulo)) ?? lista.find(([re]) => re.test(comeco))
   const [para, quem] = achado ? achado.slice(1) : (PADRAO[ramoId] ?? GERAL)
-  return FORMAS[hash(post?.titulo ?? '') % FORMAS.length](para, quem)
+  const h = hash(post?.titulo ?? '')
+  const arroba = String(insta ?? '').trim().replace(/^@+/, '')
+  return {
+    siga: arroba ? `Siga @${arroba} para mais ${SIGA[ramoId] ?? SIGA_GERAL}.` : null,
+    salve: SALVE[h % SALVE.length](para),
+    envie: ENVIE[(h >>> 3) % ENVIE.length](quem),
+  }
 }

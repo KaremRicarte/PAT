@@ -1,7 +1,7 @@
 // Desenho das artes no canvas: a composição do v1 (drawSingle, drawSlide em bancada/index.html),
 // com parâmetros explícitos no lugar das variáveis globais. Os cálculos ficam em texto.js.
 import { LOOKS } from './looks.js'
-import { corTexto, contrasteBom, quebrarLinhas, encaixarTexto } from './texto.js'
+import { corTexto, contrasteBom, quebrarLinhas, encaixarTexto, conviteSemPedidos } from './texto.js'
 import { t } from '../textos.js'
 import { desenharDaFamilia, marcaDagua } from './familia.js'
 import { logoNaCor } from './logoBranca.js'
@@ -235,7 +235,8 @@ const ICONES = {
   transfer: 'M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h12v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-8l-2.08-5.99zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 11l1.5-4.5h11L19 11H5z',
   data: 'M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11z',
   refeicao: 'M20 3H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 5h-2V5h2v3zM2 19h18v2H2z',
-  // fecho do carrossel: salvar (marcador) e enviar (aviãozinho de papel)
+  // fecho do carrossel: seguir (pessoa com "+"), salvar (marcador) e enviar (aviãozinho de papel)
+  seguir: 'M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0-6c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm0 8c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4zm-6 4c.22-.72 3.31-2 6-2 2.7 0 5.8 1.29 6 2H9zm-3-3v-3h3v-2H6V7H4v3H1v2h3v3z',
   salvar: 'M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2zm0 15-5-2.18L7 18V5h10v13z',
   enviar: 'M2.01 21 23 12 2.01 3 2 10l15 2-15 2z',
   whats: 'M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.2-.8-2.7-1.1-4.4-3.9-4.5-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9.9-2.2c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.3z',
@@ -257,16 +258,43 @@ export function desenharIcone(ctx, nome, x, y, tam, cor) {
   ctx.restore()
 }
 
-// Fecho do carrossel: os ícones de salvar e de enviar, cada um num círculo vazado, centrados em cx. Devolve a altura.
-export function iconesDoFecho(ctx, cx, y, tam, cor) {
-  const r = tam * 0.85, gap = tam * 0.9
-  for (const [i, nome] of ['salvar', 'enviar'].entries()) {
-    const ox = cx + (i === 0 ? -1 : 1) * (r + gap / 2)
-    ctx.save(); ctx.strokeStyle = cor; ctx.lineWidth = Math.max(1, tam * 0.06)
-    ctx.beginPath(); ctx.arc(ox, y + r, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore()
-    desenharIcone(ctx, nome, ox - tam / 2 + (nome === 'enviar' ? tam * 0.06 : 0), y + r - tam / 2, tam, cor)
+// Fecho do carrossel (artes/fecho.js): uma linha por ação, nesta ordem: Siga, Salve e Envie (sem Instagram, sem o
+// Siga). Cada linha tem o ícone num círculo vazado à esquerda e a frase à direita; as linhas ficam alinhadas à
+// esquerda e o bloco, centrado em cx. Ícones e letra diminuem juntos até o bloco caber em largura × altura.
+// fonte(s) -> a fonte da frase no tamanho s. Devolve { h, desenhar(y, corIcone, corFrase) }, y = topo do bloco.
+const ACOES_DO_FECHO = [['siga', 'seguir'], ['salve', 'salvar'], ['envie', 'enviar']]
+
+export function fechoEmLinhas(ctx, fecho, { cx, largura, altura, tam, fonte, lh = 1.3 }) {
+  const linhas = ACOES_DO_FECHO.filter(([k]) => fecho?.[k]).map(([k, icone]) => ({ icone, texto: fecho[k] }))
+  const medir = (t) => {
+    const r = t * 0.85, d = r * 2, folga = t * 0.7, s = t * 0.68, entre = t * 0.6
+    ctx.font = fonte(s)
+    const partes = linhas.map((l) => quebrarLinhas(l.texto, largura - d - folga, medidor(ctx)))
+    const alturas = partes.map((p) => Math.max(d, p.length * s * lh))
+    const w = d + folga + Math.max(0, ...partes.flat().map((x) => ctx.measureText(x).width))
+    const h = linhas.length ? alturas.reduce((a, b) => a + b, 0) + entre * (linhas.length - 1) : 0
+    return { t, r, d, folga, s, entre, partes, alturas, w, h }
   }
-  return r * 2
+  let m = medir(tam)
+  for (let i = 0; i < 24 && (m.h > altura || m.w > largura); i++) m = medir(m.t * 0.94)
+  return {
+    h: m.h,
+    desenhar(y, corIcone, corFrase) {
+      const x0 = cx - m.w / 2
+      linhas.forEach(({ icone }, i) => {
+        const meio = y + m.alturas[i] / 2
+        ctx.save(); ctx.strokeStyle = corIcone; ctx.lineWidth = Math.max(1, m.t * 0.06)
+        ctx.beginPath(); ctx.arc(x0 + m.r, meio, m.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore()
+        desenharIcone(ctx, icone, x0 + m.r - m.t / 2 + (icone === 'enviar' ? m.t * 0.06 : 0), meio - m.t / 2, m.t, corIcone)
+        // a frase centrada na altura do círculo
+        ctx.save(); ctx.font = fonte(m.s); ctx.fillStyle = corFrase; ctx.textAlign = 'left'; ctx.textBaseline = 'top'
+        const topo = meio - (m.partes[i].length * m.s * lh) / 2 + (lh - 1) * m.s / 2
+        m.partes[i].forEach((p, j) => ctx.fillText(p, x0 + m.d + m.folga, topo + j * m.s * lh))
+        ctx.restore()
+        y += m.alturas[i] + m.entre
+      })
+    },
+  }
 }
 
 // Pílula com texto (e ícone opcional) centralizado ou à esquerda.
@@ -510,9 +538,9 @@ export function assinar(f, assinatura, logo, cor, corDaLogo = null) {
 }
 
 // Fecho do carrossel: o logo grande e o nome no centro (o endSig do v1).
-function fecho(f, assinatura, logo, alternativa, frase) {
-  // os ícones de salvar e de enviar e o convite (artes/fecho.js); a logo ou o @ ficam pequenos no pé
-  if (frase) return fechoComIcones(f, assinatura, logo, frase)
+function fecho(f, assinatura, logo, alternativa, frases) {
+  // Siga, Salve e Envie, um por linha com o seu ícone (artes/fecho.js); a logo ou o @ ficam pequenos no pé
+  if (frases) return fechoComIcones(f, assinatura, logo, frases)
   const { ctx, W, H, u, look, mw } = f
   let lw = 0, lh = 0
   // a logo só com os nomes, na cor do texto da página (como a marca d'água, mas grande)
@@ -525,23 +553,15 @@ function fecho(f, assinatura, logo, alternativa, frase) {
   const tam = lw ? 5.5 * u : 9 * u
   const bloco = texto ? montarTexto({ ...f, alinhar: 'center' }, texto, tam, 30 * u, { fonte: look.fd, peso: look.dw, entrelinha: 1.2 }) : null
   const gap = lw && bloco ? 4 * u : 0
-  // embaixo, o convite para salvar e compartilhar, sobre o assunto do post (artes/fecho.js)
-  const conv = frase ? montarTexto({ ...f, alinhar: 'center' }, frase, 4.6 * u, 24 * u, { peso: 600, entrelinha: 1.35 }) : null
-  const gapF = conv ? 5 * u : 0
-  let y = (H - lh - gap - (bloco?.h ?? 0) - gapF - (conv?.h ?? 0)) / 2
+  let y = (H - lh - gap - (bloco?.h ?? 0)) / 2
   if (lw) { ctx.drawImage(marca, (W - lw) / 2, y, lw, lh); y += lh + gap }
-  if (bloco) { pintarTexto({ ...f, alinhar: 'center', mw }, bloco, y, f.b2i); y += bloco.h }
-  if (conv) pintarTexto({ ...f, alinhar: 'center', mw }, conv, y + gapF, f.b2i)
+  if (bloco) pintarTexto({ ...f, alinhar: 'center', mw }, bloco, y, f.b2i)
 }
 
-function fechoComIcones(f, assinatura, logo, frase) {
-  const { ctx, W, H, u } = f
-  const tam = 7 * u, gap = 6 * u
-  const conv = montarTexto({ ...f, alinhar: 'center' }, frase, 5 * u, 28 * u, { peso: 600, entrelinha: 1.35 })
-  let y = (H - tam * 1.7 - gap - conv.h) / 2
-  iconesDoFecho(ctx, W / 2, y, tam, f.corOk ? f.b1 : f.b2i)
-  y += tam * 1.7 + gap
-  pintarTexto({ ...f, alinhar: 'center' }, conv, y, f.b2i)
+function fechoComIcones(f, assinatura, logo, frases) {
+  const { ctx, W, H, u, look } = f
+  const bloco = fechoEmLinhas(ctx, frases, { cx: W / 2, largura: W - 20 * u, altura: H - 50 * u, tam: 7 * u, fonte: (s) => `600 ${s}px ${look.fb}` })
+  bloco.desenhar((H - bloco.h) / 2, f.corOk ? f.b1 : f.b2i, f.b2i)
   assinar(f, assinatura, logo, f.b2i)
 }
 
@@ -628,7 +648,8 @@ function paginaDoCarrossel(f, { pecas, foto, logo, pagina }) {
   } else if (pagina === 4) {
     f.ctx.fillStyle = f.b1; f.ctx.fillRect(0, 0, f.W, f.H)
     rotulo(f, '4/5', 9 * u, f.b1i, { realce: false })
-    textoNoMeio(f, pecas.convite || pecas.titulo, 8 * u, f.b1i)
+    // sem os pedidos que o fecho (5/5) já faz: seguir, salvar e enviar
+    textoNoMeio(f, conviteSemPedidos(pecas.convite) || pecas.titulo, 8 * u, f.b1i)
     assinar(f, pecas.assinatura, logo, f.b1i)
   } else {
     fundoLiso(f); enfeiteSuave(f)

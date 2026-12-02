@@ -90,7 +90,7 @@ function canvasFalso() {
     },
     save() {}, restore() {}, clearRect() {}, fillRect() {}, strokeRect() {}, beginPath() {}, rect() {},
     roundRect(x, y, w, h) { caixas.push({ esq: x, dir: x + w, topo: y, base: y + h }) },
-    fill() {}, arc() {}, drawImage() {}, createLinearGradient: () => ({ addColorStop() {} }),
+    fill() {}, stroke() {}, arc() {}, drawImage() {}, createLinearGradient: () => ({ addColorStop() {} }),
   }
   return { ctx, textos, caixas }
 }
@@ -102,6 +102,7 @@ test('desenharArte: nenhum texto sai da arte, em todos os estilos e formas, com 
   const pecas = {
     rotulo: 'FERRAGENS E MATERIAIS DE CONSTRUÇÃO SÃO JOÃO DA BOA VISTA', titulo: `${palavra} ${longo}`, gancho: `O ${palavra} ${longo}`, meio: longo + ' ' + longo, convite: longo,
     assinatura: { texto: '@lojadoteste', logo: false },
+    fecho: { siga: `Siga @${palavra} para mais dicas de obra e reparo.`, salve: `Salve este post para ${longo}`, envie: `Envie este post para ${longo}` },
   }
   const formas = [
     { W: 1080, H: 1350, paginas: 1 }, { W: 1080, H: 1350, paginas: 5 }, { W: 1080, H: 1920, paginas: 1 }, { W: 720, H: 1280, paginas: 1, capaDeVideo: true },
@@ -260,4 +261,24 @@ describe('marca d\'água da logo (todos os ramos)', () => {
     expect(desenhos[0].w).toBeLessThanOrEqual(1080 * 0.16)
     expect(desenhos[0].alfa).toBeLessThan(1)
   })
+})
+
+test('carrossel com preço: o fecho (5/5) tem Siga, Salve e Envie e o convite (4/5) não repete esses pedidos', async () => {
+  const { desenharArte } = await import('../../app/src/artes/desenho.js')
+  const pecas = {
+    rotulo: 'LOJA', titulo: 'Oferta da semana', gancho: 'Aproveite', meio: 'Meio', convite: 'Chame no WhatsApp. Salve este post e mande para uma amiga.',
+    assinatura: { texto: '@loja', logo: false }, preco: { de: null, por: 'R$ 99' },
+    fecho: { siga: 'Siga @loja para mais dicas de beleza.', salve: 'Salve para cuidar dos fios.', envie: 'Envie para uma amiga.' },
+  }
+  const pagina = (n) => {
+    const { ctx, textos } = canvasFalso()
+    desenharArte(ctx, { pecas, look: Object.values(LOOKS)[0], cores: { cor1: '#1D4E89', cor2: '#FFFFFF' }, foto: null, logo: null, W: 1080, H: 1350, paginas: 5, pagina: n })
+    return textos.map((t) => t.s).join(' ')
+  }
+  expect(pagina(4)).toContain('WhatsApp')
+  expect(pagina(4)).not.toMatch(/Salve|mande/)
+  const fim = pagina(5)
+  expect(fim.indexOf('Siga')).toBeGreaterThanOrEqual(0)
+  expect(fim.indexOf('Siga')).toBeLessThan(fim.indexOf('Salve'))
+  expect(fim.indexOf('Salve')).toBeLessThan(fim.indexOf('Envie'))
 })

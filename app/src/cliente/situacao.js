@@ -217,8 +217,8 @@ export function pecasDaArte(post, negocio, ramo, produtos = []) {
     convite,
     // carrossel: o texto da legenda dividido em páginas (artes/texto.js)
     blocos: blocosDoCarrossel(post.legenda),
-    // última página do carrossel: salvar e compartilhar, falando do assunto do post (artes/fecho.js)
-    fecho: fraseDoFecho(post, ramo?.id),
+    // última página do carrossel: Siga (o @ do cliente), Salve e Envie, falando do assunto do post (artes/fecho.js)
+    fecho: fraseDoFecho(post, ramo?.id, insta),
     // data especial do post: as cores e a faixa da data na arte (artes/temas.js)
     ocasiao: post.ocasiao ?? null,
     preco: precoDaArte(post, ramo),

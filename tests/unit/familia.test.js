@@ -112,3 +112,89 @@ test('Turismo: o desenho das páginas de dentro varia entre páginas e entre pos
   const naSegunda = new Set(titulos.map((t) => desenhoDaLimpa(t, 2)))
   expect(naSegunda.size).toBeGreaterThan(1)
 })
+
+describe('convite do carrossel sem pedido repetido (o fecho já pede para seguir, salvar e enviar)', () => {
+  const legenda = (convite) => `Mala pronta?\n\nItem 1.\n\nItem 2.\n\n${convite}`
+  test('caso real: o convite só pedia para salvar, mandar e seguir: a página some e a contagem cai 1', () => {
+    const real = 'Salva este post para conferir na hora de arrumar a mala e manda para quem sempre esquece o carregador. Siga @Malibu.turismo para mais dicas de viagem.'
+    expect(blocosDoCarrossel(legenda(real)).convite).toBe('')
+    expect(paginasDoCarrossel(legenda(real))).toBe(paginasDoCarrossel(legenda('Comente aqui.')) - 1)
+    expect(paginasDoCarrossel(legenda(real))).toBe(5) // capa, gancho, 2 do meio, fecho
+  })
+  test('fica só o que pede outra coisa', () => {
+    const b = blocosDoCarrossel(legenda('Comente qual dessas praias você quer conhecer primeiro. Salve este post para a próxima viagem.'))
+    expect(b.convite).toBe('Comente qual dessas praias você quer conhecer primeiro.')
+  })
+  test('guardar, compartilhar, enviar e marcar alguém também saem; contato e "a seguir" ficam', () => {
+    for (const pedido of ['Guarde este post.', 'Compartilhe com quem vai viajar.', 'Envie para a sua amiga!', 'Marque alguém que precisa ver isso.', 'Segue a gente para mais dicas.']) {
+      expect(blocosDoCarrossel(legenda(`${pedido} Chame no WhatsApp.`)).convite).toBe('Chame no WhatsApp.')
+    }
+    expect(blocosDoCarrossel(legenda('Me mande uma mensagem no direct.')).convite).toBe('Me mande uma mensagem no direct.')
+    expect(blocosDoCarrossel(legenda('Veja a seguir o roteiro completo.')).convite).toBe('Veja a seguir o roteiro completo.')
+  })
+})
+
+import { desenharDaFamilia } from '../../app/src/artes/familia.js'
+
+// Canvas de mentira: guarda cada texto pintado com a caixa que ele ocupa (letra = 0,6 do tamanho).
+function canvasFalso() {
+  const textos = []
+  const tamanho = (font) => Number(/([\d.]+)px/.exec(font)?.[1] ?? 10)
+  const base = {
+    font: '10px x', textAlign: 'left', textBaseline: 'alphabetic',
+    measureText(s) { return { width: s.length * tamanho(this.font) * 0.6 } },
+    fillText(s, x, y, max) {
+      const tam = tamanho(this.font), w = Math.min(this.measureText(s).width, max ?? Infinity)
+      const esq = this.textAlign === 'center' ? x - w / 2 : this.textAlign === 'right' ? x - w : x
+      const topo = this.textBaseline === 'middle' ? y - tam / 2 : this.textBaseline === 'bottom' ? y - tam : y
+      textos.push({ s, esq, dir: esq + w, topo, base: topo + tam })
+    },
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+  }
+  const ctx = new Proxy(base, { get: (o, k) => (k in o ? o[k] : () => ({ addColorStop() {} })) })
+  return { ctx, textos }
+}
+
+describe('fecho do carrossel: Siga, Salve e Envie, um em cada linha', () => {
+  const fecho = {
+    siga: 'Siga @Malibu.turismo para mais dicas de viagem.',
+    salve: 'Salve para arrumar a mala sem surpresa no aeroporto.',
+    envie: 'Envie para quem vai embarcar com você.',
+  }
+  const pecas = (extra) => ({
+    rotulo: 'MALIBU TURISMO', titulo: 'Mala pronta', blocos: { gancho: 'G.', meios: ['M.'], convite: '' },
+    assinatura: { texto: '@Malibu.turismo', logo: false }, fecho, ...extra,
+  })
+  const W = 1080, H = 1350
+  const casos = [...FAMILIA.map((a) => ({ nome: a.id, arte: a.id, extra: {} })), { nome: 'turismo (páginas limpas)', arte: 'papel', extra: { palavra: 'MALA' } }]
+
+  test.each(casos)('$nome: as três frases aparecem, em ordem, dentro da arte e sem se encostar', ({ arte, extra }) => {
+    const { ctx, textos } = canvasFalso()
+    desenharDaFamilia(ctx, { arte, estilo: 'sereno', pecas: pecas(extra), cores: { cor1: '#1D4E89', cor2: '#F3EBDD' }, W, H, tipo: 'car', pagina: 4, paginas: 4 })
+    const tudo = textos.map((t) => t.s).join(' ')
+    const pos = ['Siga', 'Salve', 'Envie'].map((p) => textos.findIndex((t) => t.s.startsWith(p) || t.s === p))
+    for (const p of pos) expect(p).toBeGreaterThanOrEqual(0)
+    expect(pos).toEqual([...pos].sort((a, b) => a - b))
+    for (const palavra of ['@Malibu.turismo', 'aeroporto.', 'embarcar']) expect(tudo).toContain(palavra)
+    const [siga, salve, envie] = pos.map((i) => textos[i])
+    expect(siga.base).toBeLessThanOrEqual(salve.topo)
+    expect(salve.base).toBeLessThanOrEqual(envie.topo)
+    // o texto das três linhas começa na mesma coluna (alinhado à esquerda)
+    expect(salve.esq).toBeCloseTo(siga.esq)
+    expect(envie.esq).toBeCloseTo(siga.esq)
+    for (const t of textos) {
+      expect(t.esq).toBeGreaterThanOrEqual(0); expect(t.dir).toBeLessThanOrEqual(W)
+      expect(t.topo).toBeGreaterThanOrEqual(0); expect(t.base).toBeLessThanOrEqual(H)
+    }
+  })
+
+  test('sem Instagram: só Salve e Envie', () => {
+    const { ctx, textos } = canvasFalso()
+    desenharDaFamilia(ctx, { arte: 'papel', estilo: 'sereno', pecas: pecas({ fecho: { ...fecho, siga: null } }), cores: { cor1: '#1D4E89', cor2: '#F3EBDD' }, W, H, tipo: 'car', pagina: 4, paginas: 4 })
+    const tudo = textos.map((t) => t.s).join(' ')
+    expect(tudo).not.toContain('Siga')
+    expect(tudo).toContain('Salve')
+    expect(tudo).toContain('Envie')
+  })
+})
