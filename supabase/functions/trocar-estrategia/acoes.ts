@@ -52,7 +52,9 @@ export async function trocarEstrategiaDoMes(entrada: unknown, deps: DepsTrocaEst
   const redes: Rede[] = lerRedes(mes.redes)
   const est = estrategia as Estrategia
   const ramo = RAMOS[cliente.ramo]
-  const doCliente = [negocio.nome, ...produtos.flatMap(textosDoItem)]
+  // Criadora: o nicho digitado também é texto do cliente (o "Siga ... sobre <nicho>" não pode ser barrado)
+  const nicho = ramo.id === 'criadora' ? negocio.nicho?.trim() ?? '' : ''
+  const doCliente = [negocio.nome, ...(nicho ? [nicho] : []), ...produtos.flatMap(textosDoItem)]
   const frequencia = lerFrequencia(cliente.frequencia)
   const posts = gerarMes({ ramo: cliente.ramo, estrategia: est, anoMes: mes.ano_mes, inicio: desde, negocio, produtos, redes, frequencia })
   const problemas = [

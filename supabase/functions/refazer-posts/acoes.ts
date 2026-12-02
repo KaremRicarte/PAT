@@ -69,7 +69,9 @@ export async function refazerPostsDoCliente(entrada: unknown, deps: DepsRefazer)
 
   const hoje = deps.hoje()
   const ramo = RAMOS[cliente.ramo]
-  const doCliente = [negocio.nome, ...produtos.flatMap(textosDoItem)]
+  // Criadora: o nicho digitado também é texto do cliente (o "Siga ... sobre <nicho>" não pode ser barrado)
+  const nicho = ramo.id === 'criadora' ? negocio.nicho?.trim() ?? '' : ''
+  const doCliente = [negocio.nome, ...(nicho ? [nicho] : []), ...produtos.flatMap(textosDoItem)]
   // as ideias do banco de cada mês (lidas uma vez por mês): o mês regerado usa as mesmas, na mesma ordem
   const lidas = new Map<string, Promise<Ideia[]>>()
   const ideiasDe = (mesId: string | undefined): Promise<Ideia[]> => {

@@ -38,6 +38,16 @@ describe('trocarEstrategiaDoMes', () => {
       erro: 'Para criadora de conteúdo, a estratégia do mês é "Crescer o perfil".' } })
     expect(gravar).not.toHaveBeenCalled()
   })
+  test('criadora com nicho: o mês sai com o "Siga" falando do nicho', async () => {
+    const cliente = async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'criadora' })
+    const negocio = async () => ({ ...NEGOCIO, insta: '@perfil.teste', nicho: ' Autoestima feminina ' })
+    const produtos = async () => [{ id: 't1', nome: 'Autoconfiança', descricao: null, preco: null, preco_promo: null }]
+    const { d, gravar } = deps({ cliente, negocio, produtos })
+    expect((await trocarEstrategiaDoMes(entrada, d)).status).toBe(200)
+    expect(gravar).toHaveBeenCalled()
+    const posts = (gravar.mock.calls[0] as unknown[])[3] as { legenda: string }[]
+    expect(posts.some((p) => p.legenda.includes('para mais conteúdo sobre autoestima feminina.'))).toBe(true)
+  })
   test('id não-uuid: 404 sem consultar', async () => {
     const { d, mesFn } = deps()
     const r = await trocarEstrategiaDoMes({ mes_id: 'abc', estrategia: 'crescer' }, d)

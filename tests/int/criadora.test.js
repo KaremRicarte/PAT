@@ -2,7 +2,6 @@
 import { servico, novoCliente, novaAdmin, limpar, criados } from './ajuda.js'
 
 afterEach(() => limpar(criados.splice(0)))
-// cliente liberado (ativo e sem senha provisória): a política de negocios só deixa gravar assimconst liberado = async () => {  const a = await novoCliente()  const r = await servico().from('clientes').update({ senha_provisoria: false }).eq('id', a.id)  if (r.error) throw r.error  return a}
 
 // cliente liberado (ativo e sem senha provisória): a política de negocios só deixa gravar assim
 const liberado = async () => {

@@ -1,7 +1,7 @@
 // Uso: node scripts/carregar-ideias.mjs <ramo>
 // Lê supabase/ideias/<ramo>.json (cada ideia pode trazer "nicho", gravado normalizado), valida com lerIdeia e faz upsert. Nunca mexe em `ativa` (novas entram desligadas).
 import fs from 'node:fs'
-import { lerIdeia } from '../supabase/functions/_shared/modelos/ideias.ts'
+import { validarLinhaIdeia } from './_validar-ideia.mjs'
 import { sql, lit, arrTxt, arrInt } from './_sql-ideias.mjs'
 
 const ramo = process.argv[2]
@@ -10,11 +10,8 @@ if (!ramo) { console.error('Uso: node scripts/carregar-ideias.mjs <ramo>'); proc
 const linhas = JSON.parse(fs.readFileSync(`supabase/ideias/${ramo}.json`, 'utf8'))
 const ids = new Set()
 const valores = linhas.map((l, n) => {
-  const i = lerIdeia(l)
-  const extras = ['subcategoria', 'tema', 'objetivo', 'etapa_funil', 'publico']
-  if (!i || i.ramo !== ramo || extras.some(k => typeof l[k] !== 'string' || !l[k].trim()) || ids.has(i.id)) {
-    console.error(`Linha ${n + 1} (${l?.id}) inválida ou repetida`); process.exit(1)
-  }
+  const { ideia: i, erro } = validarLinhaIdeia(l, ramo, ids, n + 1)
+  if (erro) { console.error(erro); process.exit(1) }
   ids.add(i.id)
   return `(${[lit(i.id), lit(i.ramo), lit(i.categoria), lit(l.subcategoria), lit(l.tema), lit(i.titulo), lit(i.formato),
     lit(l.objetivo), lit(l.etapa_funil), lit(l.publico), arrInt(i.sazonalidade), lit(i.quadro), lit(i.destino), lit(i.nicho),

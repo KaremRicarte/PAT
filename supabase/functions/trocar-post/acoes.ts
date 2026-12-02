@@ -92,7 +92,9 @@ export async function trocarPostDoCliente(entrada: unknown, deps: DepsTroca): Pr
   const novo = gerarTroca(pacote, alvo, post.trocas + 1, evitar)
   // Nenhum texto que o cliente ainda não viu: não grava e não conta a troca.
   if (!novo) return r(422, 'Não encontrei outro texto diferente para este post. Você pode usar "Só descartar".')
-  const doCliente = [negocio.nome, ...produtos.flatMap(textosDoItem)]
+  // Criadora: o nicho digitado também é texto do cliente (o "Siga ... sobre <nicho>" não pode ser barrado)
+  const nicho = RAMOS[cliente.ramo].id === 'criadora' ? negocio.nicho?.trim() ?? '' : ''
+  const doCliente = [negocio.nome, ...(nicho ? [nicho] : []), ...produtos.flatMap(textosDoItem)]
   const problemas = validarPost(novo, RAMOS[cliente.ramo], doCliente)
   if (problemas.length) {
     console.error('trocar-post: validação recusou o post', cliente.id, post.id, problemas)

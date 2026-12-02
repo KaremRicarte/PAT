@@ -38,6 +38,8 @@ type Regra = {
   nome: string, quando: (ano: number) => string,
   // ramos em que a data aparece; ausente = todos
   ramos?: string[],
+  // ramos em que a data não aparece (data que só faz sentido para quem tem loja)
+  exceto?: string[],
   // false = data de conscientização/homenagem (nunca sugere promoção)
   promo?: boolean, soPromo?: boolean,
 }
@@ -59,7 +61,7 @@ const REGRAS: Regra[] = [
   { nome: 'Dia do Psicólogo', quando: fixa(8, 27), ramos: SAUDE_MENTAL, promo: false },
   { nome: 'Dia da Beleza', quando: fixa(9, 9), ramos: ['beleza'] },
   { nome: 'Setembro Amarelo', quando: fixa(9, 10), ramos: SAUDE_MENTAL, promo: false },
-  { nome: 'Dia do Cliente', quando: fixa(9, 15) },
+  { nome: 'Dia do Cliente', quando: fixa(9, 15), exceto: ['criadora'] },
   { nome: 'Dia Mundial do Turismo', quando: fixa(9, 27), ramos: ['turismo'] },
   { nome: 'Dia Mundial da Saúde Mental', quando: fixa(10, 10), ramos: SAUDE_MENTAL, promo: false },
   { nome: 'Dia das Crianças', quando: fixa(10, 12) },
@@ -74,6 +76,7 @@ export function datasDoMes(anoMes: string, ramo: { id: string, noPromo: boolean 
   const ano = Number(anoMes.slice(0, 4))
   return REGRAS
     .filter((r) => !r.ramos || r.ramos.includes(ramo.id))
+    .filter((r) => !r.exceto?.includes(ramo.id))
     .filter((r) => !(ramo.noPromo && r.soPromo))
     .map((r) => ({ data: r.quando(ano), nome: r.nome, promo: !ramo.noPromo && r.promo !== false, soPromo: !!r.soPromo }))
     .filter((d) => d.data.startsWith(anoMes))

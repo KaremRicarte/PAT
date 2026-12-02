@@ -22,6 +22,12 @@ describe('datas especiais', () => {
     expect(set.every((d) => !d.promo)).toBe(true)
     expect(nomes(datasDoMes('2026-09', turismo))).toEqual(['Dia do Cliente', 'Dia Mundial do Turismo'])
   })
+  test('criadora não tem "Dia do Cliente" (data de loja); os outros ramos continuam com ela', () => {
+    expect(nomes(datasDoMes('2026-09', RAMOS.criadora))).toEqual([])
+    for (const ramo of Object.values(RAMOS).filter((x) => x.id !== 'criadora')) {
+      expect(nomes(datasDoMes('2026-09', ramo))).toContain('Dia do Cliente')
+    }
+  })
   test('datas para a promoção do item: as próximas boas para promoção; nenhuma em psicologia', () => {
     const l = datasParaPromocao('2026-11-19', turismo)
     expect(nomes(l).slice(0, 4)).toEqual(['Black Friday', 'Natal', 'Réveillon', 'Ano Novo'])
