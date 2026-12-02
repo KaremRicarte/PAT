@@ -116,13 +116,16 @@ function dividirLongo(p) {
 // compartilhar, marcar alguém e seguir. Mandar/enviar uma mensagem (contato) não é pedido de compartilhar.
 const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const PEDIDOS = [
-  /\b(salv[ae]|salvem|salvar|guard[ae]|guardem|guardar)\b(?!-)/,
+  /\b(salv[ae]|salvem|salvar)\b(?!-)/,
+  // guardar só no sentido de salvar ("guarde este post"); "a guarda dos filhos" fica
+  /\bguard(e|em|ar|a)\s+(est[ea]s?|ess[ea]s?|o post|os posts|a dica|as dicas|o conteudo|os conteudos|nos salvos|nos favoritos)\b/,
   /\bcompartilh/,
-  /\b(marque|marquem|marca|marcar)\b.*\b(alguem|quem|amig|@)/,
+  // marcar alguém ("marque aquela amiga"); "uma marca forte" fica
+  /\b(marque|marquem|marcar|marca)\s+(alguem|quem|aquel[ea]|a amiga|o amigo|uma amiga|um amigo|sua amiga|seu amigo|as amigas|os amigos|@)/,
   /\b(siga|sigam)\b|\bsegue (a gente|o perfil|a pagina|@)|\bseguir (a gente|o perfil|a pagina|o @|@|nosso|nossa)/,
 ]
 const COMPARTILHAR = /\b(mand[ae]|mandem|mandar|envi[ae]|enviem|enviar)\b/
-const CONTATO = /mensage|direct|\bdm\b|whats|zap|inbox|audio|orcamento|e-?mail/
+const CONTATO = /mensage|direct|\bdm\b|whats|zap|inbox|audio|orcamento|e-?mail|documento|\bfotos?\b|comprovante/
 
 function pedeOQueOFechoPede(frase) {
   const f = semAcento(frase)

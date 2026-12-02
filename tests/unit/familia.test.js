@@ -132,6 +132,16 @@ describe('convite do carrossel sem pedido repetido (o fecho já pede para seguir
     expect(blocosDoCarrossel(legenda('Me mande uma mensagem no direct.')).convite).toBe('Me mande uma mensagem no direct.')
     expect(blocosDoCarrossel(legenda('Veja a seguir o roteiro completo.')).convite).toBe('Veja a seguir o roteiro completo.')
   })
+  test('guarda e marca como substantivo e envio de documentos não são pedidos do fecho', () => {
+    const ficam = 'Entenda a guarda dos filhos. Uma marca forte fala com quem importa. Envie seus documentos para análise.'
+    expect(blocosDoCarrossel(legenda(ficam)).convite).toBe(ficam)
+    // os pedidos de verdade continuam saindo
+    for (const pedido of ['Guarda este post.', 'Guarde esse conteúdo para depois.', 'Marca aquela amiga que ama viajar.', 'Marque alguém que precisa ver isso.']) {
+      expect(blocosDoCarrossel(legenda(`${pedido} Comente aqui.`)).convite).toBe('Comente aqui.')
+    }
+    const real = 'Salva este post para conferir na hora de arrumar a mala e manda para quem sempre esquece o carregador. Siga @Malibu.turismo para mais dicas de viagem.'
+    expect(blocosDoCarrossel(legenda(real)).convite).toBe('')
+  })
 })
 
 import { desenharDaFamilia } from '../../app/src/artes/familia.js'
