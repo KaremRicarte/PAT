@@ -45,7 +45,12 @@ Deno.serve(async (req) => {
     mesesGerados: async () => ((await ler(db.from('meses').select('ano_mes').eq('cliente_id', quem.id))) ?? [])
       .map((m: { ano_mes: string }) => m.ano_mes),
     hoje: () => hojeEmSaoPaulo(),
-    ideias: async (ramo) => (await ler(db.from('ideias').select('*').eq('ramo', ramo).eq('ativa', true))) ?? [],
+    // Criadora: só as ideias do nicho digitado (sem nicho, nenhuma); os outros ramos ignoram o nicho.
+    ideias: async (ramo, nicho) => {
+      if (ramo !== 'criadora') return (await ler(db.from('ideias').select('*').eq('ramo', ramo).eq('ativa', true))) ?? []
+      if (!nicho) return []
+      return (await ler(db.from('ideias').select('*').eq('ramo', ramo).eq('nicho', nicho).eq('ativa', true))) ?? []
+    },
     // Posts do cliente que vieram de ideia nos meses [desde, ate). Em páginas: a API devolve no máximo 1000 linhas.
     async ideiasRecentes(desde, ate) {
       const saida: { ideia_id: string, ano_mes: string }[] = []

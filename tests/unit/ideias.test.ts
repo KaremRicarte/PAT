@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { lerIdeia, escolherIdeias, ideiaParaAprox, ehDeStories, CATEGORIAS, LIMITE_IDEIAS_DO_MES, type Ideia } from '../../supabase/functions/_shared/modelos/ideias.ts'
+import { lerIdeia, normalizarNicho, escolherIdeias, ideiaParaAprox, ehDeStories, CATEGORIAS, LIMITE_IDEIAS_DO_MES, type Ideia } from '../../supabase/functions/_shared/modelos/ideias.ts'
 
 let n = 0
 const ideia = (extra: Partial<Ideia> = {}): Ideia => ({
   id: `i${String(++n).padStart(3, '0')}`, ramo: 'agencia-viagens', categoria: 'Dicas e informação', titulo: 'Título', formato: 'carrossel',
-  sazonalidade: null, quadro: null, destino: null, gancho: 'g', conteudo: 'c', conexao: 'x', convite: 'v', enquete: null, pede_material: false, ...extra,
+  sazonalidade: null, quadro: null, destino: null, gancho: 'g', conteudo: 'c', conexao: 'x', convite: 'v', enquete: null, pede_material: false, nicho: null, ...extra,
 })
 const base = { estrategia: 'tempo' as const, anoMes: '2026-07', produtos: [], recentes: [] }
 
@@ -22,6 +22,25 @@ describe('lerIdeia', () => {
     expect(lerIdeia({ ...ideia(), sazonalidade: [0] })).toBeNull()
     expect(lerIdeia({ ...ideia(), enquete: ['só uma'] })).toBeNull()
     expect(lerIdeia(null)).toBeNull()
+  })
+})
+
+describe('normalizarNicho', () => {
+  it('tira espaços sobrando, acento e maiúscula', () => {
+    expect(normalizarNicho('  Autoestima   Feminina ')).toBe('autoestima feminina')
+    expect(normalizarNicho('Autoestima Femínina')).toBe('autoestima feminina')
+  })
+  it('vazio vira null', () => {
+    expect(normalizarNicho('  ')).toBeNull()
+    expect(normalizarNicho(null)).toBeNull()
+    expect(normalizarNicho(undefined)).toBeNull()
+  })
+})
+
+describe('lerIdeia e nicho', () => {
+  it('mantém o nicho; sem nicho fica null', () => {
+    expect(lerIdeia(ideia({ nicho: 'autoestima feminina' }))?.nicho).toBe('autoestima feminina')
+    expect(lerIdeia({ ...ideia(), nicho: undefined })?.nicho).toBeNull()
   })
 })
 

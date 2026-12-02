@@ -241,6 +241,22 @@ test('criadora com nicho gera o mês, e o "Siga" fala do nicho', async () => {
   expect(posts.some((p) => p.legenda.includes('para mais conteúdo sobre autoestima feminina.'))).toBe(true)
 })
 
+test('criadora pede as ideias pelo nicho normalizado', async () => {
+  const ideias = vi.fn(async (_ramo: string, _nicho: string | null) => [] as unknown[])
+  const deps = criadora('Autoestima  Feminina ')
+  deps.ideias = ideias
+  expect((await gerarMesDoCliente({ estrategia: 'crescer' }, deps)).status).toBe(201)
+  expect(ideias).toHaveBeenCalledWith('criadora', 'autoestima feminina')
+})
+
+test('turismo continua pedindo as ideias pelo ramo (nicho null)', async () => {
+  const ideias = vi.fn(async (_ramo: string, _nicho: string | null) => ['a', 'b'].map((id) => linhaIdeia(id)))
+  const deps = turismo({ ideias })
+  expect((await gerarMesDoCliente({ estrategia: 'tempo' }, deps)).status).toBe(201)
+  expect(ideias).toHaveBeenCalledWith('turismo', null)
+  expect(chamada(deps)[4]).toEqual(['a', 'b'])
+})
+
 test('criadora com nicho que fala de promoção → 400 dizendo o que revisar', async () => {
   const deps = criadora('promoções de viagem')
   expect(await gerarMesDoCliente({ estrategia: 'crescer' }, deps)).toEqual({ status: 400, corpo: {

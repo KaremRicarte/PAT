@@ -8,7 +8,7 @@ import { mesAlvo } from '../_shared/modelos/calendario.ts'
 import { agendaDoPacote, gerarMes, type Pacote, type PostGerado } from '../_shared/modelos/gerar.ts'
 import { temPromocao, validarMes, validarPost } from '../_shared/modelos/validar.ts'
 import { textosDoItem } from '../_shared/modelos/pacote.ts'
-import { escolherIdeias, lerIdeia, MESES_SEM_REPETIR, type Ideia } from '../_shared/modelos/ideias.ts'
+import { escolherIdeias, lerIdeia, normalizarNicho, MESES_SEM_REPETIR, type Ideia } from '../_shared/modelos/ideias.ts'
 
 export type DepsMes = {
   cliente: () => Promise<{ id: string, situacao: string, senha_provisoria: boolean, ramo: string | null, redes?: string[] | null, frequencia?: string | null } | null>,
@@ -17,7 +17,7 @@ export type DepsMes = {
   mesesGerados: () => Promise<string[]>,
   hoje: () => string,
   // Banco de ideias: as ativas do ramo e as usadas pelo cliente nos meses [desde, ate).
-  ideias: (ramo: string) => Promise<unknown[]>,
+  ideias: (ramo: string, nicho: string | null) => Promise<unknown[]>,
   ideiasRecentes: (desde: string, ate: string) => Promise<{ ideia_id: string, ano_mes: string }[]>,
   salvar: (anoMes: string, estrategia: Estrategia, posts: PostGerado[], redes: Rede[], ideias: string[]) => Promise<{ id: string } | 'repetido'>,
 }
@@ -79,7 +79,7 @@ export async function gerarMesDoCliente(entrada: unknown, deps: DepsMes): Promis
 
   // Ideias do mês: ativas do ramo, sem repetir as dos últimos MESES_SEM_REPETIR meses (o mês alvo fica de fora).
   const [linhas, recentes] = await Promise.all([
-    deps.ideias(cliente.ramo), deps.ideiasRecentes(mesesAntes(alvo.anoMes, MESES_SEM_REPETIR), alvo.anoMes),
+    deps.ideias(cliente.ramo, ramo.id === 'criadora' ? normalizarNicho(nicho) : null), deps.ideiasRecentes(mesesAntes(alvo.anoMes, MESES_SEM_REPETIR), alvo.anoMes),
   ])
   const ativas = linhas.map(lerIdeia).filter((i): i is Ideia => i !== null)
   const ids = escolherIdeias({ ideias: ativas, estrategia: est, anoMes: alvo.anoMes, produtos, recentes })

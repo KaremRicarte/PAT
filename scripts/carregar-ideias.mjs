@@ -1,5 +1,5 @@
 // Uso: node scripts/carregar-ideias.mjs <ramo>
-// Lê supabase/ideias/<ramo>.json, valida com lerIdeia e faz upsert. Nunca mexe em `ativa` (novas entram desligadas).
+// Lê supabase/ideias/<ramo>.json (cada ideia pode trazer "nicho", gravado normalizado), valida com lerIdeia e faz upsert. Nunca mexe em `ativa` (novas entram desligadas).
 import fs from 'node:fs'
 import { lerIdeia } from '../supabase/functions/_shared/modelos/ideias.ts'
 import { sql, lit, arrTxt, arrInt } from './_sql-ideias.mjs'
@@ -17,12 +17,12 @@ const valores = linhas.map((l, n) => {
   }
   ids.add(i.id)
   return `(${[lit(i.id), lit(i.ramo), lit(i.categoria), lit(l.subcategoria), lit(l.tema), lit(i.titulo), lit(i.formato),
-    lit(l.objetivo), lit(l.etapa_funil), lit(l.publico), arrInt(i.sazonalidade), lit(i.quadro), lit(i.destino),
+    lit(l.objetivo), lit(l.etapa_funil), lit(l.publico), arrInt(i.sazonalidade), lit(i.quadro), lit(i.destino), lit(i.nicho),
     lit(i.gancho), lit(i.conteudo), lit(i.conexao), lit(i.convite), arrTxt(i.enquete), i.pede_material].join(',')})`
 })
 
 const cols = ['id', 'ramo', 'categoria', 'subcategoria', 'tema', 'titulo', 'formato', 'objetivo', 'etapa_funil', 'publico',
-  'sazonalidade', 'quadro', 'destino', 'gancho', 'conteudo', 'conexao', 'convite', 'enquete', 'pede_material']
+  'sazonalidade', 'quadro', 'destino', 'nicho', 'gancho', 'conteudo', 'conexao', 'convite', 'enquete', 'pede_material']
 const upd = cols.slice(1).map(c => `${c} = excluded.${c}`).join(', ')
 await sql(`insert into public.ideias (${cols.join(', ')}) values\n${valores.join(',\n')}\non conflict (id) do update set ${upd}`)
 

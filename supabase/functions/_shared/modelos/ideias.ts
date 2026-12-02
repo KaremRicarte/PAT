@@ -9,6 +9,8 @@ export type Ideia = {
   sazonalidade: number[] | null, quadro: string | null, destino: string | null,
   gancho: string, conteudo: string, conexao: string, convite: string,
   enquete: [string, string] | null, pede_material: boolean,
+  // Só as ideias de criadora têm nicho (já normalizado); as dos outros ramos ficam com null.
+  nicho: string | null,
 }
 
 export const CATEGORIAS = ['Inspiração e desejo', 'Dicas e informação', 'Vendas e ofertas', 'Engajamento', 'Autoridade e confiança'] as const
@@ -19,6 +21,12 @@ export const ehDeStories = (i: Pick<Ideia, 'formato'>) => i.formato.startsWith('
 
 const texto = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
 const textoOuNulo = (v: unknown): string | null => (texto(v) ? v : null)
+
+// Nicho para comparar: sem acento, minúsculas, sem espaços nas pontas e sem espaços repetidos; vazio vira null.
+export function normalizarNicho(s: string | null | undefined): string | null {
+  const n = (s ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()
+  return n === '' ? null : n
+}
 
 // Lê uma linha do banco ou do JSON do catálogo; chaves a mais são ignoradas e linha inválida vira null.
 export function lerIdeia(linha: unknown): Ideia | null {
@@ -41,7 +49,7 @@ export function lerIdeia(linha: unknown): Ideia | null {
     id: l.id as string, ramo: l.ramo as string, categoria: l.categoria as string, titulo: l.titulo as string, formato: l.formato as FormatoIdeia,
     sazonalidade, quadro: textoOuNulo(l.quadro), destino: textoOuNulo(l.destino),
     gancho: l.gancho as string, conteudo: l.conteudo as string, conexao: l.conexao as string, convite: l.convite as string,
-    enquete, pede_material: l.pede_material === true,
+    enquete, pede_material: l.pede_material === true, nicho: normalizarNicho(typeof l.nicho === 'string' ? l.nicho : null),
   }
 }
 
