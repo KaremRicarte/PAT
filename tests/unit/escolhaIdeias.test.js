@@ -1,7 +1,7 @@
 // Tela de escolha das ideias do mês (criadora), dentro do passo dos temas do quiz do mês.
 import { instalarFalsoDom } from './falsoDom.js'
 instalarFalsoDom()
-import { ideiasDaTela, montarEscolhaIdeias, vagasDoMes, mesCurto } from '../../app/src/cliente/escolhaIdeias.js'
+import { ideiasDaTela, montarEscolhaIdeias, vagasDoMes, mesCurto, saiuHaPouco } from '../../app/src/cliente/escolhaIdeias.js'
 import { pergunta } from '../../app/src/cliente/perguntas.js'
 import { RAMOS } from '../../supabase/functions/_shared/modelos/ramos/index.ts'
 
@@ -63,6 +63,18 @@ describe('montarEscolhaIdeias', () => {
     expect(raiz.textContent).toContain('saiu em out/2026')
     expect(raiz.textContent.match(/saiu em/g)).toHaveLength(1)
     expect(mesCurto('2027-01')).toBe('jan/2027')
+  })
+
+  it('(c) "saiu em" só nos últimos 6 meses antes do mês alvo (a janela do gerar-mes)', () => {
+    const linhas = [linha('r1', 'A', 'carrossel', { ultimo_uso: '2026-06' }), linha('v1', 'A', 'carrossel', { ultimo_uso: '2026-05' })]
+    const { raiz } = montar({ linhas })
+    expect(raiz.textContent).toContain('saiu em jun/2026')
+    expect(raiz.textContent).not.toContain('saiu em mai/2026')
+    expect(saiuHaPouco('2026-11', '2026-12')).toBe(true)
+    expect(saiuHaPouco('2026-06', '2026-12')).toBe(true)
+    expect(saiuHaPouco('2026-05', '2026-12')).toBe(false)
+    expect(saiuHaPouco('2026-12', '2026-12')).toBe(false)
+    expect(saiuHaPouco(null, '2026-12')).toBe(false)
   })
 
   it('(d) cheias as vagas de feed, as outras de feed ficam desabilitadas; stories contam à parte', () => {

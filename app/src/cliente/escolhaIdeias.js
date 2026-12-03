@@ -3,11 +3,11 @@
 // O que ela marcar vai para o gerar-mes e sai primeiro; o limite é o número de vagas do mês (feed e stories à parte).
 import { t } from '../textos.js'
 import { el } from '../comum.js'
-import { ehDeStories } from '../../../supabase/functions/_shared/modelos/ideias.ts'
+import { ehDeStories, MESES_SEM_REPETIR } from '../../../supabase/functions/_shared/modelos/ideias.ts'
 import { vagasDeIdeias } from '../../../supabase/functions/_shared/modelos/gerar.ts'
 import { lerFrequencia } from '../../../supabase/functions/_shared/modelos/tipos.ts'
 import { RAMOS, estrategiasDoRamo } from '../../../supabase/functions/_shared/modelos/ramos/index.ts'
-import { lerRedes } from '../../../supabase/functions/gerar-mes/acoes.ts'
+import { lerRedes, mesesAntes } from '../../../supabase/functions/gerar-mes/acoes.ts'
 
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
@@ -16,6 +16,10 @@ export function mesCurto(anoMes) {
   const [ano, mes] = anoMes.split('-')
   return `${MESES_CURTOS[Number(mes) - 1]}/${ano}`
 }
+
+// A ideia saiu nos últimos MESES_SEM_REPETIR meses antes do mês alvo (a mesma janela do gerar-mes)?
+export const saiuHaPouco = (ultimoUso, anoMes) =>
+  Boolean(ultimoUso) && ultimoUso >= mesesAntes(anoMes, MESES_SEM_REPETIR) && ultimoUso < anoMes
 
 // Tira as ideias de época que não caem no mês e agrupa por categoria, na ordem em que aparecem.
 // Devolve [{ categoria, ideias }].
@@ -70,7 +74,7 @@ export function montarEscolhaIdeias({ ideias, escolhidas = [], vagas, anoMes, ao
       aoMudar(marcadas)
     })
     caixas.push({ caixa, ideia })
-    const detalhe = [t(`ideias.formato.${ideia.formato}`), ideia.ultimo_uso ? t('ideias.saiu', { mes: mesCurto(ideia.ultimo_uso) }) : null]
+    const detalhe = [t(`ideias.formato.${ideia.formato}`), saiuHaPouco(ideia.ultimo_uso, anoMes) ? t('ideias.saiu', { mes: mesCurto(ideia.ultimo_uso) }) : null]
     return el('label', { class: 'caixinha ideia', for: id }, caixa,
       el('span', {}, el('strong', { texto: ideia.titulo }), el('small', { texto: detalhe.filter(Boolean).join(' · ') })))
   }
