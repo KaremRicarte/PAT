@@ -11,6 +11,12 @@ import { salvarItens, itensParaSalvar, carregarNegocio, salvarNicho, validarNich
 import { linkWhatsApp, formatarWhatsApp } from '../contato.js'
 import { pacoteAtivo } from '../../../supabase/functions/_shared/modelos/pacote.ts'
 import { vagasDoMes } from './escolhaIdeias.js'
+import { telaMeuNegocio } from './meuNegocio.js'
+
+// "Voltar" no 1º passo do quiz do mês: com meses, volta ao calendário; no 1º mês (o quiz é a tela inicial e ainda não
+// há calendário), abre o "Meu negócio", para ajustar cores, tom e fotos antes de gerar. O Voltar de lá traz de novo ao quiz.
+export const voltarDoQuizMes = (ctx, abrirMeuNegocio = telaMeuNegocio) =>
+  (ctx.meses.length ? ctx.atualizar : () => abrirMeuNegocio(ctx))
 
 // As estratégias de cada ramo vêm do registro dos ramos (o servidor usa a mesma lista).
 export { estrategiasDoRamo }
@@ -114,7 +120,7 @@ export async function telaQuizMes(ctx, antes = ctx.produtos) { // antes: serviç
     titulo: t('mesq.seumes'), perguntas: perguntasDoMes(ramo, ctx.negocio),
     rotuloFinal: unica ? t('mesq.gerar', { mes: nomeDoMes(alvo.anoMes) }) : t('quiz.continuar'),
     // alvo: o mês que vai ser gerado (a caixinha da data da promoção mostra só as datas dele)
-    ctx: { ramo, estado, supabase, fotosInfo: ctx.fotosInfo, alvo, ideias }, aoCancelar: meses.length ? atualizar : undefined,
+    ctx: { ramo, estado, supabase, fotosInfo: ctx.fotosInfo, alvo, ideias }, aoCancelar: voltarDoQuizMes(ctx),
     aoSalvar: async (e, aoProgredir) => {
       if (perguntasDoMes(ramo, ctx.negocio).includes('nicho')) await salvarNicho(supabase, cliente.id, e.nicho)
       await salvarItens(supabase, cliente.id, itensParaSalvar(e.itens, ramo), aoProgredir, { aoFotosInfo: (m) => { ctx.fotosInfo = m } })
