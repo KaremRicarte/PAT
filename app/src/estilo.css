@@ -440,3 +440,21 @@ dialog.janela-cota .link-cota { display: block; margin-top: 14px; text-align: ce
 .saldo-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .saldo-form[hidden] { display: none; }
 .config-ia { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+/* Escolha das ideias do mês (criadora): categorias recolhíveis, uma caixinha por ideia; a coluna é a mesma do app
+   (main até 440px), então vale igual no celular e no computador. */
+.escolha-ideias { margin: 0 0 24px; }
+.contador-ideias { position: sticky; top: 0; z-index: 1; margin: 8px 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--pri-soft); color: var(--ink); font-weight: 700; font-size: 15px; }
+.escolha-ideias .ideias-cat { border: 1px solid var(--line); border-radius: 16px; margin: 0 0 8px; }
+.escolha-ideias .ideias-cat summary {
+  display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 16px; cursor: pointer; font-weight: 700; color: var(--ink); list-style: none;
+}
+.escolha-ideias .ideias-cat summary::-webkit-details-marker { display: none; }
+.escolha-ideias .ideias-cat summary::after { content: "▾"; margin-left: auto; }
+.escolha-ideias .ideias-cat[open] summary::after { content: "▴"; }
+.escolha-ideias .ideias-cat summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 16px; }
+.escolha-ideias .caixinha.ideia { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 10px 16px; border-top: 1px solid var(--line); color: var(--ink); cursor: pointer; }
+.escolha-ideias .caixinha.ideia input { width: 20px; height: 20px; flex: none; margin: 2px 0 0; accent-color: var(--ink); }
+.escolha-ideias .caixinha.ideia span { min-width: 0; overflow-wrap: anywhere; }
+.escolha-ideias .caixinha.ideia strong { display: block; font-size: 15px; font-weight: 600; }
+.escolha-ideias .caixinha.ideia small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.escolha-ideias .caixinha.ideia:has(input:disabled) { opacity: .5; cursor: not-allowed; }

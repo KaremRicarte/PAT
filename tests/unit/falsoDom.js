@@ -7,6 +7,7 @@ class No {
   get target() { return this.attrs.target }
   get rel() { return this.attrs.rel }
   append(...fs) { this.filhos.push(...fs) }
+  replaceChildren(...fs) { this.filhos = [...fs] }
   addEventListener(nome, f) { this.ouvintes[nome] = f }
   remove() {}
   click() { this.ouvintes.click?.() }
@@ -15,4 +16,6 @@ class No {
   querySelector(tag) { return this.todos().find((n) => n.tag === tag) ?? null }
   todos() { return this.filhos.flatMap((f) => (typeof f === 'string' ? [] : [f, ...f.todos()])) }
 }
-export const instalarFalsoDom = () => { globalThis.document = { createElement: (tag) => new No(tag) } }
+export const instalarFalsoDom = () => {
+  globalThis.document = { createElement: (tag) => new No(tag), addEventListener() {}, removeEventListener() {} }
+}

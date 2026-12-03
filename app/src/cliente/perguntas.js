@@ -7,6 +7,7 @@ import { datasParaPromocao, diaMes } from '../../../supabase/functions/_shared/m
 import { hojeEmSaoPaulo } from '../../../supabase/functions/_shared/modelos/calendario.ts'
 import { MAX_ITENS, validarItens, MAX_FOTOS_NEGOCIO, itensRepetidos, textoDosRepetidos, validarNicho, NICHO_MAX } from './negocio.js'
 import { montarImportacao, faixaDeFotos } from './importarTela.js'
+import { montarEscolhaIdeias, ideiasDaTela } from './escolhaIdeias.js'
 import { normalizarWhatsApp, formatarWhatsApp } from '../contato.js'
 import { lerPacote, voltaAntesDaIda } from '../../../supabase/functions/_shared/modelos/pacote.ts'
 
@@ -253,7 +254,12 @@ function campoWhatsApp(estado) {
 }
 
 const BLOCOS = {
-  itens: ({ ramo, estado, supabase, fotosInfo, alvo }) => {
+  // ideias (só a criadora, no quiz do mês): { linhas, vagas, escolhidas(), aoMudar(ids) } das ideias do nicho
+  itens: ({ ramo, estado, supabase, fotosInfo, alvo, ideias }) => {
+    // com ideias no nicho para o mês, a escolha delas fica em cima dos temas e as sugestões genéricas do ramo somem
+    const comIdeias = Boolean(alvo && ideias && ideiasDaTela(ideias.linhas, alvo.anoMes).length)
+    const escolha = comIdeias ? montarEscolhaIdeias({ ideias: ideias.linhas, escolhidas: ideias.escolhidas(), vagas: ideias.vagas,
+      anoMes: alvo.anoMes, aoMudar: ideias.aoMudar }) : null
     const lista = el('div', { class: 'itens' })
     let urls = [] // miniaturas temporárias; liberadas a cada redesenho
     const sugestoes = el('div', { class: 'chips' })
@@ -290,7 +296,7 @@ const BLOCOS = {
       lista.replaceChildren(...estado.itens.map(editor))
       const usados = new Set(estado.itens.map((i) => i.nome.trim().toLowerCase()))
       const cheio = estado.itens.length >= MAX_ITENS
-      sugestoes.replaceChildren(...(cheio ? [] : ramo.lib.filter((l) => !usados.has(l.nome.toLowerCase())).map((l) => {
+      sugestoes.replaceChildren(...(cheio || comIdeias ? [] : ramo.lib.filter((l) => !usados.has(l.nome.toLowerCase())).map((l) => {
         const chip = el('button', { type: 'button', class: 'chip', texto: `+ ${l.nome}` })
         chip.addEventListener('click', () => { estado.itens.push(novo(l.nome)); redesenhar() })
         return chip
@@ -299,8 +305,11 @@ const BLOCOS = {
     }
     redesenhar()
     return {
-      titulo: ramo.itensQ,
-      corpo: [...montarImportacao({ ramo, estado, aoMudar: redesenhar }), el('p', { class: 'muted', texto: t('quiz.itens.dica', { max: MAX_ITENS }) }), sugestoes, lista, adicionar],
+      titulo: comIdeias ? t('ideias.titulo') : ramo.itensQ,
+      corpo: [escolha, comIdeias ? el('h2', { texto: t('ideias.temas') }) : null,
+        ...montarImportacao({ ramo, estado, aoMudar: redesenhar }),
+        el('p', { class: 'muted', texto: comIdeias ? t('ideias.temas.dica', { max: MAX_ITENS }) : t('quiz.itens.dica', { max: MAX_ITENS }) }),
+        sugestoes, lista, adicionar],
       validar: () => {
         const k = validarItens(estado.itens, ramo)
         // itens com o mesmo nome: borda vermelha nos dois, a tela vai até o primeiro e a mensagem diz quais são

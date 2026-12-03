@@ -10,6 +10,7 @@ import { depoisDeSalvar } from './refazer.js'
 import { salvarItens, itensParaSalvar, carregarNegocio, salvarNicho, validarNicho } from './negocio.js'
 import { linkWhatsApp, formatarWhatsApp } from '../contato.js'
 import { pacoteAtivo } from '../../../supabase/functions/_shared/modelos/pacote.ts'
+import { vagasDoMes } from './escolhaIdeias.js'
 
 // As estratégias de cada ramo vêm do registro dos ramos (o servidor usa a mesma lista).
 export { estrategiasDoRamo }
@@ -67,10 +68,40 @@ export function perguntasDoMes(ramo, negocio) {
   return ramo.id === 'criadora' && validarNicho(negocio?.nicho) ? ['nicho', 'itens'] : ['itens']
 }
 
+// Ideias do nicho da criadora para o mês alvo (RPC ideias_do_meu_nicho), lidas uma vez por mês alvo e guardadas no ctx.
+// As marcadas ficam em ctx.ideiasEscolhidas (sobrevivem ao Voltar e ao erro do Gerando) e zeram quando o mês alvo muda.
+// Outro ramo, lista vazia ou erro: null (a tela dos temas fica como antes).
+export async function ideiasDoQuiz(ctx, ramo, alvo) {
+  if (ramo.id !== 'criadora') return null
+  if (ctx.ideiasDoNicho?.anoMes !== alvo.anoMes) {
+    let linhas = []
+    try {
+      const { data, error } = await ctx.supabase.rpc('ideias_do_meu_nicho')
+      if (error) throw error
+      linhas = data ?? []
+    } catch (e) {
+      console.error(e)
+      return null // não guarda: tenta de novo na próxima vez
+    }
+    ctx.ideiasDoNicho = { anoMes: alvo.anoMes, linhas }
+    ctx.ideiasEscolhidas = []
+  }
+  const { linhas } = ctx.ideiasDoNicho
+  if (!linhas.length) return null
+  let vagas
+  try {
+    vagas = vagasDoMes({ cliente: ctx.cliente, alvo, negocio: ctx.negocio, produtos: ctx.produtos })
+  } catch (e) {
+    console.error(e) // ex.: cadastro sem temas; sem a conta das vagas, a tela fica como antes
+    return null
+  }
+  return { linhas, vagas, escolhidas: () => ctx.ideiasEscolhidas ?? [], aoMudar: (ids) => { ctx.ideiasEscolhidas = ids } }
+}
+
 // ---------- Quiz do mês ----------
 // (Nicho, se faltar.) Serviços/produtos/temas (salvos ao continuar). Depois, a estratégia e gerar; ramo com uma
 // estratégia só (criadora) gera direto do passo dos temas. As redes vêm do cadastro (admin).
-export function telaQuizMes(ctx, antes = ctx.produtos) { // antes: serviços de antes do quiz (sobrevive ao Voltar)
+export async function telaQuizMes(ctx, antes = ctx.produtos) { // antes: serviços de antes do quiz (sobrevive ao Voltar)
   const { supabase, cliente, meses, atualizar } = ctx
   const ramo = RAMOS[cliente.ramo]
   const alvo = mesAlvo(hojeEmSaoPaulo(), meses.map((m) => m.ano_mes))
@@ -78,11 +109,12 @@ export function telaQuizMes(ctx, antes = ctx.produtos) { // antes: serviços de 
   const estado = estadoDoNegocio(ctx.negocio, ctx.produtos, ramo)
   // ramo com uma estratégia só: o passo dos itens já gera o mês (sem a tela da estratégia)
   const unica = estrategiaUnica(ramo)
+  const ideias = await ideiasDoQuiz(ctx, ramo, alvo)
   telaPassos({
     titulo: t('mesq.seumes'), perguntas: perguntasDoMes(ramo, ctx.negocio),
     rotuloFinal: unica ? t('mesq.gerar', { mes: nomeDoMes(alvo.anoMes) }) : t('quiz.continuar'),
     // alvo: o mês que vai ser gerado (a caixinha da data da promoção mostra só as datas dele)
-    ctx: { ramo, estado, supabase, fotosInfo: ctx.fotosInfo, alvo }, aoCancelar: meses.length ? atualizar : undefined,
+    ctx: { ramo, estado, supabase, fotosInfo: ctx.fotosInfo, alvo, ideias }, aoCancelar: meses.length ? atualizar : undefined,
     aoSalvar: async (e, aoProgredir) => {
       if (perguntasDoMes(ramo, ctx.negocio).includes('nicho')) await salvarNicho(supabase, cliente.id, e.nicho)
       await salvarItens(supabase, cliente.id, itensParaSalvar(e.itens, ramo), aoProgredir, { aoFotosInfo: (m) => { ctx.fotosInfo = m } })
@@ -91,7 +123,9 @@ export function telaQuizMes(ctx, antes = ctx.produtos) { // antes: serviços de 
       ctx.negocio = negocio
       ctx.produtos = produtos
       const voltar = () => telaQuizMes(ctx, antes)
-      if (unica) return telaGerando({ supabase, atualizar, aposGerar: aposGerarMes(ctx, antes), estrategia: unica, voltar })
+      // as ideias marcadas (só a criadora) vão junto, na ordem em que foram marcadas
+      const escolhidas = ideias ? ctx.ideiasEscolhidas ?? [] : []
+      if (unica) return telaGerando({ supabase, atualizar, aposGerar: aposGerarMes(ctx, antes), estrategia: unica, ideias: escolhidas, voltar })
       telaEstrategia({ ctx, ramo, alvo, antes, voltar })
     },
   })
@@ -208,13 +242,13 @@ function aposGerarMes({ supabase, cliente, meses, atualizar }, antes) {
 }
 
 // ---------- Gerando ----------
-async function telaGerando({ supabase, atualizar, aposGerar = atualizar, estrategia, voltar }) {
+async function telaGerando({ supabase, atualizar, aposGerar = atualizar, estrategia, ideias = [], voltar }) {
   const passos = ['gerando.1', 'gerando.2', 'gerando.3'].map((k) => el('li', { texto: t(k) }))
   mostrar(logo(), el('h1', { texto: t('gerando.titulo') }), el('ol', { class: 'passos' }, passos))
   let i = 0
   const tique = setInterval(() => { if (i < passos.length) passos[i++].classList.add('feito') }, 700)
 
-  const { data, error } = await invocar(supabase, 'gerar-mes', { body: { estrategia } })
+  const { data, error } = await invocar(supabase, 'gerar-mes', { body: ideias.length ? { estrategia, ideias } : { estrategia } })
   clearInterval(tique)
   if (!error) {
     mesPreferido = data?.anoMes ?? null // mostra o mês que acabou de ser gerado
