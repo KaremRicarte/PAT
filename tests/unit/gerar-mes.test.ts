@@ -314,3 +314,37 @@ test.each(['vender', 'credibilidade', 'tempo'])('criadora com estratégia %s →
     erro: 'Para criadora de conteúdo, a estratégia do mês é "Crescer o perfil".' } })
   expect(deps.salvar).not.toHaveBeenCalled()
 })
+
+// Ideias escolhidas pela criadora: saem primeiro; nos outros ramos o campo é ignorado.
+describe('ideias escolhidas', () => {
+  const linhas = ['a', 'b', 'x1', 'x2'].map((id) => linhaIdeia(id, { ramo: 'criadora' }))
+  const comCriadora = () => ({ ...criadora('Autoestima feminina'), ideias: async () => linhas }) as DepsMes
+  const idsDe = async (corpo: unknown, deps: DepsMes) => {
+    expect((await gerarMesDoCliente(corpo, deps)).status).toBe(201)
+    return chamada(deps)[4] as string[]
+  }
+
+  test('criadora com ideias [x2, x1] → salvar recebe ids começando por x2, x1', async () => {
+    const ids = await idsDe({ estrategia: 'crescer', ideias: ['x2', 'x1'] }, comCriadora())
+    expect(ids.slice(0, 2)).toEqual(['x2', 'x1'])
+  })
+
+  test('criadora com ideias que não são array de strings → igual a sem ideias', async () => {
+    const sem = await idsDe({ estrategia: 'crescer' }, comCriadora())
+    for (const lixo of ['lixo', 42, { a: 1 }, null, [1, 2], ['x1', 2]]) {
+      expect(await idsDe({ estrategia: 'crescer', ideias: lixo }, comCriadora())).toEqual(sem)
+    }
+  })
+
+  test('criadora: só as 60 primeiras escolhidas valem', async () => {
+    const muitas = [...Array.from({ length: 60 }, (_, i) => `nao-existe-${i}`), 'x1']
+    const sem = await idsDe({ estrategia: 'crescer' }, comCriadora())
+    expect(await idsDe({ estrategia: 'crescer', ideias: muitas }, comCriadora())).toEqual(sem)
+  })
+
+  test('turismo ignora ideias: ids iguais aos de sem ideias', async () => {
+    const mk = () => turismo({ ideias: async () => ['a', 'b', 'c'].map((id) => linhaIdeia(id)) })
+    const sem = await idsDe({ estrategia: 'tempo' }, mk())
+    expect(await idsDe({ estrategia: 'tempo', ideias: ['c', 'b'] }, mk())).toEqual(sem)
+  })
+})

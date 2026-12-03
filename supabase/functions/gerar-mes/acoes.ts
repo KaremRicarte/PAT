@@ -84,7 +84,11 @@ export async function gerarMesDoCliente(entrada: unknown, deps: DepsMes): Promis
     deps.ideias(cliente.ramo, ramo.id === 'criadora' ? normalizarNicho(nicho) : null), deps.ideiasRecentes(mesesAntes(alvo.anoMes, MESES_SEM_REPETIR), alvo.anoMes),
   ])
   const ativas = linhas.map(lerIdeia).filter((i): i is Ideia => i !== null)
-  const ids = escolherIdeias({ ideias: ativas, estrategia: est, anoMes: alvo.anoMes, produtos, recentes })
+  // Só a criadora escolhe ideias: array de strings (até 60); qualquer outro valor vale como nenhuma.
+  const pedidas = e.ideias
+  const escolhidas = ramo.id === 'criadora' && Array.isArray(pedidas) && pedidas.every((x) => typeof x === 'string')
+    ? (pedidas as string[]).slice(0, 60) : []
+  const ids = escolherIdeias({ ideias: ativas, estrategia: est, anoMes: alvo.anoMes, produtos, recentes, escolhidas })
   const ideias = ids.map((id) => ativas.find((i) => i.id === id)!)
 
   const posts = gerarMes({ ramo: cliente.ramo, estrategia: est, ...alvo, negocio, produtos, redes, frequencia, ideias })

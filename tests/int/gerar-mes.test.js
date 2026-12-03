@@ -123,3 +123,35 @@ it('criar_mes grava preco_de e preco_por', async () => {
   const { data } = await s.from('posts').select('preco_de,preco_por').eq('mes_id', r.data)
   expect(data).toEqual([{ preco_de: 2199, preco_por: 1799 }])
 })
+
+describe('criadora com ideias escolhidas', () => {
+  const NIDS = ['teste-gm-a', 'teste-gm-b', 'teste-gm-c', 'teste-gm-d', 'teste-gm-e', 'teste-gm-f']
+  const ideia = (id) => ({
+    id, ramo: 'criadora', nicho: 'nicho teste gerar mes', categoria: 'c', subcategoria: 's', tema: 't', titulo: `Ideia ${id}`,
+    formato: 'estatico', objetivo: 'o', etapa_funil: 'topo', publico: 'p', gancho: 'g', conteudo: 'c', conexao: 'x', convite: 'v', ativa: true,
+  })
+  const apagar = () => servico().from('ideias').delete().in('id', NIDS)
+  beforeAll(async () => {
+    await apagar()
+    const r = await servico().from('ideias').insert(NIDS.map(ideia))
+    if (r.error) throw r.error
+  })
+  afterAll(apagar)
+
+  test('as 3 escolhidas aparecem nos posts do mês', async () => {
+    const a = await pronto({ ramo: 'criadora' })
+    const s = servico()
+    const n = await s.from('negocios').insert({ cliente_id: a.id, nome: 'Criadora Teste', cor1: '#F2A21B', cor2: '#151925', nicho: 'Nicho Teste Gerar Mes' })
+    if (n.error) throw n.error
+    const p = await s.from('produtos').insert({ cliente_id: a.id, nome: 'Autoconfiança', ordem: 0 })
+    if (p.error) throw p.error
+    const escolhidas = ['teste-gm-f', 'teste-gm-d', 'teste-gm-b']
+    const r = await gerar(a.db, { estrategia: 'crescer', ideias: escolhidas })
+    expect(r.status).toBe(201)
+    const { data: posts } = await a.db.from('posts').select('ideia_id').eq('mes_id', r.corpo.id)
+    const usadas = new Set(posts.map((x) => x.ideia_id))
+    for (const id of escolhidas) expect(usadas.has(id)).toBe(true)
+    const { data: mes } = await a.db.from('meses').select('ideias').eq('id', r.corpo.id).single()
+    expect(mes.ideias.slice(0, 3)).toEqual(escolhidas)
+  })
+})
