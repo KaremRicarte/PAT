@@ -182,6 +182,27 @@ const SEM_PRECO = { preco: '', preco_de: null, preco_por: null }
 // Status do WhatsApp: quem vê já é contato; o convite puxa a conversa.
 export const CONVITE_STATUS = 'Me chama aqui que eu te passo os detalhes.'
 
+// Quantas ideias de feed e de Stories cabem no mês: gera o mês com ideias fictícias de sobra (40 de feed e
+// 10 de Stories) e conta as que entraram nos posts do Instagram. Pura: o app usa para limitar quantas a
+// criadora pode marcar no quiz (com o mesmo pacote que o servidor passa ao gerarMes).
+export function vagasDeIdeias(p: Pacote): { feed: number, stories: number } {
+  const ficticia = (id: string, formato: Ideia['formato']): Ideia => ({
+    id, ramo: p.ramo, categoria: 'Engajamento', titulo: `Ideia ${id}`, formato, sazonalidade: null, quadro: null, destino: null,
+    gancho: `Gancho ${id}`, conteudo: `Conteúdo ${id}`, conexao: `Conexão ${id}`, convite: `Convite ${id}`,
+    enquete: null, pede_material: false, nicho: null,
+  })
+  const ideias = [
+    ...Array.from({ length: 40 }, (_, k) => ficticia(`vaga-feed-${k}`, 'carrossel')),
+    ...Array.from({ length: 10 }, (_, k) => ficticia(`vaga-stories-${k}`, 'stories')),
+  ]
+  const posts = gerarMes({ ...p, ideias })
+  // o story de um dia de ideia de feed também leva o ideia_id dela: nos stories só contam as ideias de Stories
+  const contar = (tipo: 'feed' | 'stories') => new Set(posts
+    .filter((x) => x.rede === 'instagram' && x.tipo === tipo && x.ideia_id?.startsWith(`vaga-${tipo}-`))
+    .map((x) => x.ideia_id)).size
+  return { feed: contar('feed'), stories: contar('stories') }
+}
+
 export function gerarMes(p: Pacote): PostGerado[] {
   const ramo = RAMOS[p.ramo]
   if (!ramo) throw new Error(`ramo desconhecido: ${p.ramo}`)

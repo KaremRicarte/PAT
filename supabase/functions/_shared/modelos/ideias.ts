@@ -89,10 +89,13 @@ function intercalar(ideias: Ideia[], estrategia: Estrategia): Ideia[] {
   return saida
 }
 
+// escolhidas: as ideias que a criadora marcou no quiz do mês. As que valem para o mês (época e destino) vêm
+// primeiro, na ordem dada e sem repetidas, mesmo se usadas há pouco; depois a lista de sempre sem elas.
 export function escolherIdeias(a: {
   ideias: Ideia[], estrategia: Estrategia, anoMes: string,
   produtos: { nome: string, descricao: string | null }[],
   recentes: { ideia_id: string, ano_mes: string }[],
+  escolhidas?: string[],
 }): string[] {
   const mes = Number(a.anoMes.slice(5, 7))
   const textosProdutos = a.produtos.map(p => semAcento(`${p.nome} ${p.descricao ?? ''}`))
@@ -107,7 +110,11 @@ export function escolherIdeias(a: {
   const ineditas = intercalar(elegiveis.filter(i => !ultimoUso.has(i.id)), a.estrategia)
   const recentes = elegiveis.filter(i => ultimoUso.has(i.id))
     .sort((x, y) => (ultimoUso.get(x.id)! < ultimoUso.get(y.id)! ? -1 : ultimoUso.get(x.id)! > ultimoUso.get(y.id)! ? 1 : porId(x, y)))
-  return [...ineditas, ...recentes].slice(0, LIMITE_IDEIAS_DO_MES).map(i => i.id)
+  const doMes = [...ineditas, ...recentes].map(i => i.id)
+  const validas = new Set(doMes)
+  const primeiro = [...new Set(a.escolhidas ?? [])].filter(id => validas.has(id))
+  const marcadas = new Set(primeiro)
+  return [...primeiro, ...doMes.filter(id => !marcadas.has(id))].slice(0, LIMITE_IDEIAS_DO_MES)
 }
 
 export type AproxDeIdeia = Aprox & { id: string, quadro: string | null, estatico: boolean }

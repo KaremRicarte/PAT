@@ -96,6 +96,42 @@ describe('escolherIdeias', () => {
   })
 })
 
+describe('escolherIdeias com escolhidas', () => {
+  it('as escolhidas vêm primeiro, na ordem dada e sem repetidas', () => {
+    const a = ideia(), b = ideia(), c = ideia(), d = ideia()
+    const sem = escolherIdeias({ ...base, ideias: [a, b, c, d] })
+    const r = escolherIdeias({ ...base, ideias: [a, b, c, d], escolhidas: [b.id, a.id, b.id] })
+    expect(r.slice(0, 2)).toEqual([b.id, a.id])
+    // depois, a lista de hoje sem elas
+    expect(r.slice(2)).toEqual(sem.filter(id => id !== a.id && id !== b.id))
+  })
+  it('escolhida usada no mês passado ainda vem primeiro', () => {
+    const a = ideia(), b = ideia(), c = ideia()
+    const recentes = [{ ideia_id: c.id, ano_mes: '2026-06' }]
+    expect(escolherIdeias({ ...base, ideias: [a, b, c], recentes })).toEqual([a.id, b.id, c.id])
+    expect(escolherIdeias({ ...base, ideias: [a, b, c], recentes, escolhidas: [c.id] })).toEqual([c.id, a.id, b.id])
+  })
+  it('id desconhecido, fora de época ou sem o destino é ignorado', () => {
+    const a = ideia(), fora = ideia({ sazonalidade: [12] }), longe = ideia({ destino: 'Gramado' })
+    const r = escolherIdeias({ ...base, ideias: [a, fora, longe], escolhidas: ['nao-existe', fora.id, longe.id] })
+    expect(r).toEqual([a.id])
+  })
+  it('sem escolhidas ou com lista vazia: o mesmo resultado de antes', () => {
+    const ideias = CATEGORIAS.flatMap(cat => [ideia({ categoria: cat }), ideia({ categoria: cat })])
+    const recentes = [{ ideia_id: ideias[0].id, ano_mes: '2026-05' }]
+    const sem = escolherIdeias({ ...base, ideias, recentes })
+    expect(escolherIdeias({ ...base, ideias, recentes, escolhidas: [] })).toEqual(sem)
+    expect(escolherIdeias({ ...base, ideias, recentes, escolhidas: undefined })).toEqual(sem)
+  })
+  it('corta em 30 mesmo com escolhidas', () => {
+    const ideias = Array.from({ length: 45 }, () => ideia())
+    const ultima = ideias[44].id
+    const r = escolherIdeias({ ...base, ideias, escolhidas: [ultima] })
+    expect(r).toHaveLength(LIMITE_IDEIAS_DO_MES)
+    expect(r[0]).toBe(ultima)
+  })
+})
+
 describe('ideiaParaAprox', () => {
   it('converte para o formato de aproximação', () => {
     const i = ideia({ titulo: 'T', quadro: 'Quadro X', formato: 'estatico', enquete: ['a', 'b'] })

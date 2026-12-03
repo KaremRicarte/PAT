@@ -1,11 +1,11 @@
 // O mês com as ideias do banco: os dias de tema usam as ideias escolhidas (na ordem), os Stories recebem
 // as ideias de Stories (1 por semana, em dias de demonstração) e, sem ideias, o mês sai igual ao de antes.
 import { describe, it, expect } from 'vitest'
-import { gerarMes, type Pacote, type PostGerado } from '../../supabase/functions/_shared/modelos/gerar.ts'
+import { gerarMes, vagasDeIdeias, type Pacote, type PostGerado } from '../../supabase/functions/_shared/modelos/gerar.ts'
 import { refazerUmPost } from '../../supabase/functions/_shared/modelos/refazer.ts'
 import { validarPost } from '../../supabase/functions/_shared/modelos/validar.ts'
 import { RAMOS } from '../../supabase/functions/_shared/modelos/ramos/index.ts'
-import type { Ideia } from '../../supabase/functions/_shared/modelos/ideias.ts'
+import { escolherIdeias, type Ideia } from '../../supabase/functions/_shared/modelos/ideias.ts'
 
 let n = 0
 const ideia = (extra: Partial<Ideia> = {}): Ideia => {
@@ -218,5 +218,45 @@ describe('gerarMes com ideias', () => {
     expect(novo?.ideia_id).toBe(temas[2].ideia_id)
     expect(novo?.data).toBe(temas[3].data)
     expect(refazerUmPost(p, { ...temas[3], ideia_id: null })?.ideia_id).toBe(temas[3].ideia_id)
+  })
+})
+
+describe('vagasDeIdeias', () => {
+  // dezembro/2026, segunda a sexta, crescer, criadora com 1 tema
+  const criadora = (extra: Partial<Pacote> = {}): Pacote => ({
+    ramo: 'criadora', estrategia: 'crescer', anoMes: '2026-12', inicio: '2026-12-01', frequencia: 'seg_sex',
+    negocio: { nome: 'Perfil Teste', insta: '@perfil.teste', tom: 'proximo', horario: '19:00', nicho: 'Autoestima feminina' },
+    produtos: [{ id: 't1', nome: 'Autoconfiança', descricao: null, preco: null, preco_promo: null }],
+    ...extra,
+  })
+
+  it('conta as vagas de feed e de stories do mês', () => {
+    const v = vagasDeIdeias(criadora())
+    // à mão (dez/2026, seg a sex): dias de tema 1, 4, 8, 11, 15, 17, 21, 23, 28 e 30 = 10;
+    // demonstração sem data especial nos dias 3, 10, 16 e 24 (uma por semana); a do dia 31 é Réveillon = 4
+    expect(v).toEqual({ feed: 10, stories: 4 })
+    expect(v.feed).toBeGreaterThanOrEqual(8)
+    expect(v.feed).toBeLessThanOrEqual(12)
+    // conferência à mão no mês sem ideias: feed = dias de tema; stories = semanas com dia de demonstração sem data especial
+    const sem = feedIG(gerarMes(criadora()))
+    expect(sem.filter((p) => p.pilar === 'aprox').length).toBe(v.feed)
+    const semanasDemo = new Set(sem.filter((p) => p.pilar === 'demo' && !p.ocasiao && p.preco_por === null).map((p) => semana(p.data)))
+    expect(semanasDemo.size).toBe(v.stories)
+  })
+
+  it('não depende das ideias que vierem no pacote', () => {
+    expect(vagasDeIdeias(criadora({ ideias: [ideia()] }))).toEqual(vagasDeIdeias(criadora()))
+  })
+
+  it('5 escolhidas de feed passadas a gerarMes aparecem todas nos posts', () => {
+    const banco = Array.from({ length: 25 }, () => ideia({ ramo: 'criadora', categoria: 'Engajamento' }))
+    const escolhidas = banco.slice(-5).map((i) => i.id)
+    const usadas = (marcadas?: string[]) => {
+      const ordem = escolherIdeias({ ideias: banco, estrategia: 'crescer', anoMes: '2026-12', produtos: [], recentes: [], escolhidas: marcadas })
+      return new Set(gerarMes(criadora({ ideias: ordem.map((id) => banco.find((i) => i.id === id)!) })).map((p) => p.ideia_id))
+    }
+    // sem marcar, as 5 últimas ficam de fora (só 10 dias de tema)
+    for (const id of escolhidas) expect(usadas().has(id)).toBe(false)
+    for (const id of escolhidas) expect(usadas(escolhidas).has(id)).toBe(true)
   })
 })
