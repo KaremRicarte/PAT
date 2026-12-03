@@ -69,3 +69,57 @@ test('cliente não executa criar_mes com p_ideias', async () => {
   })
   expect(error).not.toBeNull()
 })
+
+describe('ideias_do_meu_nicho', () => {
+  const NIDS = ['teste-nicho-a', 'teste-nicho-b', 'teste-nicho-c', 'teste-nicho-d']
+  const nicho = (id, extra) => ({ ...ideia(id), ramo: 'criadora', nicho: 'autoestima feminina', ...extra })
+  const apagarNicho = () => s.from('ideias').delete().in('id', NIDS)
+  const criadora = async (nichoTexto) => {
+    const c = await novoCliente({ senha_provisoria: false, ramo: 'criadora' })
+    const r = await s.from('negocios').insert({ cliente_id: c.id, nome: 'Criadora Teste', cor1: '#F2A21B', cor2: '#151925', nicho: nichoTexto })
+    if (r.error) throw r.error
+    return c
+  }
+
+  beforeAll(async () => {
+    await apagarNicho()
+    const r = await s.from('ideias').insert([
+      nicho('teste-nicho-a', { sazonalidade: [3, 4] }),
+      nicho('teste-nicho-b'),
+      nicho('teste-nicho-c', { ativa: false }),
+      nicho('teste-nicho-d', { nicho: 'moda' }),
+    ])
+    if (r.error) throw r.error
+  })
+  afterAll(apagarNicho)
+
+  test('criadora recebe só as ideias ativas do seu nicho, sem os textos', async () => {
+    const c = await criadora('Autoestima  Feminina')
+    const { data, error } = await c.db.rpc('ideias_do_meu_nicho')
+    expect(error).toBeNull()
+    const meus = data.filter((i) => NIDS.includes(i.id)).sort((x, y) => x.id.localeCompare(y.id))
+    expect(meus).toEqual([
+      { id: 'teste-nicho-a', categoria: 'Dicas e informação', titulo: 'Ideia teste-nicho-a', formato: 'carrossel', sazonalidade: [3, 4], ultimo_uso: null },
+      { id: 'teste-nicho-b', categoria: 'Dicas e informação', titulo: 'Ideia teste-nicho-b', formato: 'carrossel', sazonalidade: null, ultimo_uso: null },
+    ])
+  })
+
+  test('a ideia usada em um mês volta com ultimo_uso', async () => {
+    const c = await criadora('autoestima feminina')
+    const r = await s.rpc('criar_mes', {
+      p_cliente: c.id, p_ano_mes: '2026-12', p_estrategia: 'tempo', p_origem: 'modelo',
+      p_posts: [post(0, 'teste-nicho-a')], p_ideias: ['teste-nicho-a'],
+    })
+    expect(r.error).toBeNull()
+    const { data } = await c.db.rpc('ideias_do_meu_nicho')
+    expect(data.find((i) => i.id === 'teste-nicho-a').ultimo_uso).toBe('2026-12')
+    expect(data.find((i) => i.id === 'teste-nicho-b').ultimo_uso).toBeNull()
+  })
+
+  test('cliente de turismo recebe lista vazia', async () => {
+    const c = await novoCliente({ senha_provisoria: false, ramo: 'turismo' })
+    const { data, error } = await c.db.rpc('ideias_do_meu_nicho')
+    expect(error).toBeNull()
+    expect(data).toEqual([])
+  })
+})
