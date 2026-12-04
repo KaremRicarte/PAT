@@ -1,7 +1,7 @@
 // Modelos de capa com foto, parte B (20–25, 28–32, 34), aprovados pela Karem em 2026-12-04 (protótipo modelos-floresca.html).
 // Mesmo contrato da parte A (capas.js): (f, vagas, fotos) => void, medidas em u = W/100, sem ctx.filter (filtros nos pixels),
 // só texto depois do primeiro texto, texto só das vagas do post, tudo termina acima do pé (PE) da assinatura.
-import { montar, pintar, rotulo, misturar, alfa, marcaDagua } from '../familia.js'
+import { montar, pintar, misturar, alfa, marcaDagua } from '../familia.js'
 import { pretoBranco, reticula, desfocar, tela } from './filtros.js'
 import { bordaRasgada } from './pecas.js'
 import { enfeitesDoNicho, desenharEnfeite } from './enfeites.js'
@@ -54,7 +54,7 @@ function m20(f, v, [foto]) {
   assinatura(f, f.tinta)
 }
 
-// 21. Dupla exposição (nicho autoestima): o rosto em preto e branco multiplicado e a segunda foto (folhagem) clareada por cima.
+// 21. Dupla exposição (nicho autoestima): o rosto em preto e branco multiplicado e a segunda foto (outra do post) clareada por cima (screen), com a cor do perfil por cima de tudo.
 function m21(f, v, fotos) {
   const { ctx, W, H, u } = f, k = coresDoModelo(f)
   const [a, b2 = a] = fotos
@@ -64,6 +64,7 @@ function m21(f, v, fotos) {
     desenharFiltrada(ctx, a, 0, 0, W, H, (d) => pretoBranco(d, 1.15), { foco: [0.5, 0.25] })
     ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.85
     cobrir(ctx, b2, 0, 0, W, H, { foco: [0.08, 0.4] })
+    // a tinta na cor do perfil também em screen a .35, como o protótipo (.tinta: mix-blend-mode screen, opacity .35)
     ctx.globalAlpha = 0.35; ctx.fillStyle = f.c1; ctx.fillRect(0, 0, W, H)
   } finally { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1 }
   granulado(f, 0.06)
@@ -255,7 +256,8 @@ function m30(f, v, [foto]) {
       tam = Math.min(tam, tam * maxW / Math.max(...linhas.map((s) => mede(tam, s))))
     }
   }
-  const hh = Math.ceil(tam * (0.2 + 0.78 + (linhas.length - 1) * 0.9))
+  // altura: respiro em cima, a linha (0,78) e a descida embaixo (cedilha, caudas), mais as linhas seguintes
+  const hh = Math.ceil(tam * (0.2 + 0.78 + 0.22 + (linhas.length - 1) * 0.9))
   const pequeno = resto ? montar(ctx, resto, { tam: 4.8 * u, min: 0.6, largura: larg, altura: 16 * u, fonte: (s) => `italic 600 ${s}px ${f.voz.fd}`, lh: 1.25 }) : null
   const total = (pequeno?.h ?? 0) + (pequeno ? 3 * u : 0) + hh
   const y0 = Math.max(4 * u, (fim(f) - total) / 2), yW = y0 + (pequeno ? pequeno.h + 3 * u : 0)
@@ -269,8 +271,6 @@ function m30(f, v, [foto]) {
       cc.globalCompositeOperation = 'source-in'
       cobrir(cc, foto, 0, 0, c.width, c.height, { foco: [0.5, 0.3] })
       cc.globalCompositeOperation = 'source-over'
-      cc.strokeStyle = legivel(f.c1, k.creme, 3); cc.lineWidth = 0.25 * u
-      linhas.forEach((s, i) => cc.strokeText(s, W / 2, tam * (0.2 + 0.78 + i * 0.9)))
       ctx.drawImage(c, 0, yW, W, c.height)
     } finally { soltarTela(c) }
   }
@@ -313,7 +313,7 @@ function m31(f, v, [foto]) {
 }
 
 // 32. Antes e depois (nicho autoestima): duas fotos separadas por uma diagonal; a que está sentindo em preto e branco e a
-// que sorri em cores (cada rosto fica do seu lado da diagonal: as fotos entram ampliadas e deslocadas). Os dois textos vêm do post (antes / hoje) com um rótulo pequeno.
+// que sorri em cores (cada rosto fica do seu lado da diagonal: as fotos entram ampliadas e deslocadas). Os dois textos vêm do post (antes / hoje), no máximo 2 linhas cada, sem rótulo (os textos já começam com "Antes…" / "Hoje…").
 function m32(f, v, fotos) {
   const { ctx, W, H, u } = f
   const zoom = ehVertical(f) ? 1 : 1.5 // no story a foto já sobra na largura
@@ -324,17 +324,25 @@ function m32(f, v, fotos) {
   desenharFiltrada(ctx, a, 0, 0, W, H, (d) => pretoBranco(d, 1.1), { foco: [0.8, 0.3], zoom }); ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(0, 0, W, H); ctx.restore()
   ctx.save(); poli([[63.5, 0], [100, 0], [100, 100], [39.5, 100]]); ctx.clip()
   cobrir(ctx, b2, 0, 0, W, H, { foco: [0.2, 0.3], zoom }); ctx.restore()
-  const larg = 42 * u, tt = (s) => montar(ctx, s ?? '', { tam: 6 * u, min: 0.45, largura: larg, altura: 22 * u, fonte: (z) => `600 ${z}px ${f.voz.fd}`, lh: 1.08 })
+  const larg = 42 * u, fonteTt = (z) => `600 ${z}px ${f.voz.fd}`
+  // o texto em no máximo 2 linhas: a letra encolhe de 6u até caber (nunca vira 3 linhas por ficar pequena)
+  const tt = (txt) => {
+    let b
+    for (let tam = 6 * u; tam >= 2.7 * u; tam *= 0.96) {
+      b = montar(ctx, txt ?? '', { tam, min: 1, largura: larg, altura: 2 * tam * 1.08 * 1.001, fonte: fonteTt, lh: 1.08 })
+      if (!b.linhas.flat().at(-1)?.p.endsWith('…')) return b
+    }
+    return b
+  }
   const tit = montar(ctx, v.titulo, { tam: 7 * u, min: 0.4, largura: W - 14 * u, altura: 22 * u, fonte: f.forte, lh: 1.05, italicoFinal: 2 })
   const yTit = fim(f) - tit.h, ba = tt(v.antes), bh = tt(v.hoje)
-  const yH = yTit - 5 * u - bh.h, yA = 6 * u
+  const yH = yTit - 4 * u - bh.h, yA = 6 * u
   // véus: no alto (antes) e embaixo (hoje e título), nunca abaixo do mínimo sobre os textos
-  veu(f, 0, yA + 4.5 * u + ba.h + 12 * u, 0.5, 0)
+  veu(f, 0, yA + ba.h + 12 * u, 0.5, 0)
   faixa(f, Math.min(yH - 8 * u, yTit - 3 * u), 0.5)
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 2 * u; ctx.shadowOffsetY = 0.4 * u
-  const rot = (s, x, y, al) => rotulo(f, s, x, y, 2.8 * u, '#ffffff', { alinhar: al, espacamento: 0.25, peso: 700, maxW: larg })
-  if (v.antes) { rot('antes', 5 * u, yA, 'left'); pintar(ctx, ba, 5 * u, yA + 4.5 * u, '#ffffff', { largura: larg }) }
-  if (v.hoje) { rot('hoje', W - 5 * u, yH - 4.5 * u, 'right'); pintar(ctx, bh, W - 5 * u - larg, yH, '#ffffff', { alinhar: 'right', largura: larg }) }
+  if (v.antes) pintar(ctx, ba, 5 * u, yA, '#ffffff', { largura: larg })
+  if (v.hoje) { pintar(ctx, bh, W - 5 * u - larg, yH, '#ffffff', { alinhar: 'right', largura: larg }) }
   pintar(ctx, tit, 7 * u, yTit, '#ffffff', { alinhar: 'center', largura: W - 14 * u, corItalico: misturar(f.c1, '#ffffff', 0.7) })
   ctx.restore()
   assinatura(f, '#ffffff', { sombra: true })

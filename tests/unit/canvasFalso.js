@@ -37,9 +37,9 @@ export function contextoFalso({ W = 1080, H = 1350 } = {}) {
     rotate(a) { const c = Math.cos(a), s = Math.sin(a); m = mult(m, [c, s, -s, c, 0, 0]) },
     scale(x, y) { m = mult(m, [x, 0, 0, y, 0, 0]) },
     setTransform(a, b, c, d, e, f) { m = [a, b, c, d, e, f] },
-    fill() { ops.push({ op: 'fill' }) }, fillRect() { ops.push({ op: 'fillRect' }) }, stroke() { ops.push({ op: 'stroke' }) },
-    strokeRect() { ops.push({ op: 'strokeRect' }) }, drawImage() { ops.push({ op: 'drawImage' }) }, putImageData() { ops.push({ op: 'putImageData' }) },
-    createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }),
+    fill() { ops.push({ op: 'fill' }) }, fillRect(x, y, w, h) { ops.push({ op: 'fillRect', x, y, w, h, fill: this.fillStyle, alpha: this.globalAlpha }) }, stroke() { ops.push({ op: 'stroke' }) },
+    strokeRect() { ops.push({ op: 'strokeRect' }) }, drawImage(img) { ops.push({ op: 'drawImage', img }) }, putImageData() { ops.push({ op: 'putImageData' }) },
+    createLinearGradient: (x0, y0, x1, y1) => ({ y0, y1, stops: [], addColorStop(p, c) { this.stops.push([p, c]) } }), createRadialGradient: () => ({ addColorStop() {} }),
     getImageData(x, y, w, h) { return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) } },
   }
   const ctx = new Proxy(alvo, { get: (t, k) => (k in t ? t[k] : () => {}) })
@@ -51,7 +51,7 @@ export function contextoFalso({ W = 1080, H = 1350 } = {}) {
 export class TelaFalsa {
   static criadas = []
   static contextos = [] // o que foi desenhado em cada tela fora da página (textos, ops)
-  constructor(w, h) { this.width = w; this.height = h; TelaFalsa.criadas.push(this) }
+  constructor(w, h) { this.width = w; this.height = h; this.altura0 = h; TelaFalsa.criadas.push(this) }
   getContext() {
     const r = contextoFalso({ W: this.width, H: this.height })
     TelaFalsa.contextos.push(r)

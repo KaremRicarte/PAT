@@ -51,7 +51,7 @@ function desenhar(id, { paleta = PALETAS.flor, forma = FORMAS[0], post = POSTS[0
   for (const t of TelaFalsa.criadas) expect([t.width, t.height]).toEqual([0, 0])
   // o texto desenhado em telas fora da página (a palavra gigante do m30) também conta
   const fora = TelaFalsa.contextos.flatMap((c) => c.textos.map((t) => t.s))
-  return { textos, ops, fora, telas: TelaFalsa.criadas.length }
+  return { textos, ops, fora, fotos, telas: TelaFalsa.criadas.length, ctxsFora: [...TelaFalsa.contextos], criadas: [...TelaFalsa.criadas] }
 }
 
 beforeAll(() => { globalThis.OffscreenCanvas = TelaFalsa })
@@ -76,6 +76,7 @@ describe.each(IDS)('%s', (id) => {
             expect(FIXOS).not.toContain(t.s)
             expect(t.s).not.toMatch(/…$/)
           }
+          for (const t of fora) expect(FIXOS).not.toContain(t)
           const escrito = [...textos.map((t) => t.s), ...fora, fora.join('')].flatMap((t) => palavras(t))
           for (const p of palavras(post.titulo)) expect(escrito, `"${p}" do título`).toContain(p)
           const primeiro = ops.findIndex((o) => o.op === 'fillText')
@@ -187,9 +188,15 @@ test('m22: a palavra à mão em letra cursiva e o título sem ela', () => {
   expect(textos.filter((t) => /hoje/i.test(t.s))).toHaveLength(1)
 })
 
-test('m22: usa as quatro fotos (a quarta é a que sorri) e solta as telas dos três filtros', () => {
-  expect(desenhar('m22').telas).toBe(3)
-  expect(modeloPorId('m22').fotos).toEqual([expect.anything(), expect.anything(), expect.anything(), 'sorrindo'])
+test('m22: as três sérias vão filtradas e apagadas; a quarta (a que sorri, fotos[3]) vai nítida na grade', () => {
+  const { fotos, ops, ctxsFora } = desenhar('m22')
+  // as três telas dos filtros receberam fotos[0..2], na ordem
+  expect(ctxsFora.map((c) => c.ops.find((o) => o.op === 'drawImage')?.img)).toEqual(fotos.slice(0, 3))
+  // na arte, a foto desenhada direto é a quarta, e só ela; a elipse (stroke) vem depois dela
+  const direto = ops.map((o, i) => [o, i]).filter(([o]) => o.op === 'drawImage' && fotos.includes(o.img))
+  expect(direto.map(([o]) => o.img)).toEqual([fotos[3]])
+  expect(ops.findIndex((o, i) => o.op === 'stroke' && i > direto[0][1])).toBeGreaterThan(direto[0][1])
+  expect(modeloPorId('m22').fotos[3]).toBe('sorrindo')
 })
 
 test('m29: o começo do título em letra cursiva (regra do m6) e o resto na letra forte', () => {
@@ -234,22 +241,63 @@ test('m31: a legenda em letra cursiva na carta e a assinatura é o @ do perfil (
   expect(nome.textos.every((t) => !/carinho/i.test(t.s))).toBe(true)
 })
 
-test('m32: antes e hoje vêm do post; os rótulos pequenos em minúsculas', () => {
-  const post = { titulo: 'Eu me vi de outro jeito', gancho: 'Antes eu me escondia nas fotos. Hoje eu apareço inteira.' }
-  const { textos } = desenhar('m32', { post })
-  const s = textos.map((t) => t.s).join(' ')
-  expect(s).toContain('Antes eu me escondia nas fotos')
-  expect(s).toContain('Hoje eu apareço inteira')
-  expect(textos.map((t) => t.s)).toEqual(expect.arrayContaining(['antes', 'hoje']))
-  // sem antes/hoje no post: nenhum rótulo
-  expect(desenhar('m32', { post: POSTS[1] }).textos.map((t) => t.s)).not.toContain('antes')
+test('m32: antes e hoje vêm do post, sem rótulos, no máximo 2 linhas cada e longe do rosto', () => {
+  const longo = { titulo: 'Eu me vi de outro jeito', gancho: 'Antes eu me escondia nas fotos e evitava qualquer espelho. Hoje eu apareço inteira e gosto do que vejo.' }
+  for (const post of [{ titulo: 'Eu me vi de outro jeito', gancho: 'Antes eu me escondia nas fotos. Hoje eu apareço inteira.' }, longo]) {
+    for (const forma of FORMAS.slice(0, 2)) {
+      const { textos } = desenhar('m32', { post, forma })
+      const s = textos.map((t) => t.s).join(' ')
+      expect(s).toContain('Antes eu me escondia')
+      expect(s).toContain('Hoje eu apareço')
+      expect(textos.map((t) => t.s)).not.toContain('antes')
+      expect(textos.map((t) => t.s)).not.toContain('hoje')
+      // o bloco "antes" (alto) tem no máximo 2 linhas e termina no alto da arte
+      const linhasDe = (ts) => new Set(ts.map((t) => Math.round(t.topo))).size // um fillText por palavra
+      const alto = textos.filter((t) => t.topo < forma.H * 0.3)
+      expect(linhasDe(alto)).toBeLessThanOrEqual(2)
+      for (const t of alto) expect(t.base).toBeLessThanOrEqual(forma.H * 0.17)
+      // o bloco "hoje": no máximo 2 linhas, na metade de baixo
+      const meio = textos.filter((t) => /^(Hoje|eu apareço|inteira|gosto|e gosto|do que vejo)/i.test(t.s) || t.s.includes('Hoje') || t.s.includes('apareço') || t.s.includes('vejo'))
+      expect(linhasDe(meio)).toBeLessThanOrEqual(2)
+      for (const t of meio) expect(t.topo).toBeGreaterThan(forma.H * 0.5)
+    }
+  }
+  expect(desenhar('m32', { post: POSTS[1] }).textos.map((t) => t.s).some((s) => /^(antes|hoje)$/.test(s))).toBe(false)
 })
 
-test('m34 e m25: o texto fica sobre um véu (nada mais pintado depois dele)', () => {
-  for (const id of ['m25', 'm34', 'm31', 'm32', 'm23', 'm21']) {
-    const { ops } = desenhar(id)
-    const i = ops.findIndex((o) => o.op === 'fillText')
-    expect(ops.slice(0, i).length).toBeGreaterThan(3)
+test('m30: a tela da palavra tem espaço para a cedilha e as caudas (altura >= 1,15 do tamanho da letra)', () => {
+  for (const titulo of ['Segurança não é barulho', 'Floresça', 'Desenvolvimento']) {
+    const { ctxsFora, criadas } = desenhar('m30', { post: { titulo } })
+    const tam = Number(/([\d.]+)px/.exec(ctxsFora[0].textos[0].font)[1])
+    expect(criadas[0].altura0, titulo).toBeGreaterThanOrEqual(tam * 1.15)
+  }
+})
+
+// alfa de um preenchimento (cor sólida rgba ou degradê vertical) na altura y; null se não for um véu
+function alfaEm(op, y) {
+  const a = (c) => Number(/rgba?\([^)]*?,\s*([\d.]+)\)\s*$/.exec(c)?.[1] ?? 1)
+  const fill = op.fill
+  if (typeof fill === 'string') return a(fill) * op.alpha
+  if (fill?.stops?.length >= 2) {
+    const t = Math.min(1, Math.max(0, (y - fill.y0) / ((fill.y1 - fill.y0) || 1)))
+    const [[p0, c0], [p1, c1]] = [fill.stops[0], fill.stops.at(-1)]
+    return (a(c0) + (a(c1) - a(c0)) * Math.min(1, Math.max(0, (t - p0) / ((p1 - p0) || 1)))) * op.alpha
+  }
+  return null
+}
+
+test('modelos com título sobre foto: um véu pintado antes do texto cobre a caixa do título com alfa >= 0,45', () => {
+  for (const id of ['m21', 'm23', 'm25', 'm31', 'm32', 'm34']) {
+    for (const forma of FORMAS.slice(0, 2)) {
+      const { textos, ops } = desenhar(id, { forma })
+      const titulo = textos.filter((t) => /^(precisa|pronta|estar|sentir|inteira|Você|não|para|se)$/.test(t.s.replace(/[.,]/g, '')))
+      expect(titulo.length, id).toBeGreaterThan(0)
+      const primeiro = ops.findIndex((o) => o.op === 'fillText')
+      for (const t of titulo) for (const y of [t.topo, t.base]) {
+        const cobre = ops.slice(0, primeiro).some((o) => o.op === 'fillRect' && o.x <= t.esq + 0.5 && o.x + o.w >= t.dir - 0.5 && o.y <= y && o.y + o.h >= y && (alfaEm(o, y) ?? 0) >= 0.45)
+        expect(cobre, `${id} ${forma.tipo}: "${t.s}" em y=${Math.round(y)}`).toBe(true)
+      }
+    }
   }
 })
 
