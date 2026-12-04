@@ -5,7 +5,7 @@ import type { Estrategia, Pilar, Rede, Tom } from '../_shared/modelos/tipos.ts'
 import type { Ocasiao, PostGerado } from '../_shared/modelos/gerar.ts'
 import { RAMOS, ramoValido } from '../_shared/modelos/ramos/index.ts'
 import { escreverPost, manterQuadro, manterQuadroNaLegenda, type CamposDaIA, type ChamarIA, type ConteudoIA } from '../_shared/ia/escrever.ts'
-import { caminhoSeguro, fotoIlustrativa, fotosDoProduto, montarEntradaPost, SEM_DESCRICAO } from '../_shared/ia/entrada.ts'
+import { caminhoSeguro, fotoDeModeloDaCriadora, fotoIlustrativa, fotosDoProduto, montarEntradaPost, SEM_DESCRICAO } from '../_shared/ia/entrada.ts'
 import { normalizarNicho, type Tom as TomDaFoto } from '../_shared/modelos/ideias.ts'
 import { criarPalavras } from '../_shared/ia/palavras.ts'
 import { descreverFoto } from '../_shared/ia/descrever.ts'
@@ -258,6 +258,8 @@ async function melhorarComPrazo(
     // o cliente escolheu a foto do post ("Trocar imagem"): a IA escreve a partir dela
     const d = await descrita(post.foto_path)
     foto = { path: post.foto_path, descricao: d?.descricao ?? SEM_DESCRICAO }
+    // criadora: foto de modelo do banco já no post (ex.: "Refazer" mantém a foto): vai no post, não à IA
+    fotoSoDaArte = fotoDeModeloDaCriadora(ramo, clienteId, post.foto_path)
   } else if (post.produto_id) {
     // post de serviço: as fotos do serviço que servem, começando pela da vez (revezamento por ordem e mês) e depois
     // pelas que o cliente usou há mais tempo (nunca usadas primeiro). Fotos reservadas por outro post desta execução

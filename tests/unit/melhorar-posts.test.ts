@@ -769,6 +769,23 @@ describe('criadora: foto do banco do nicho, por regra (sem a IA)', () => {
     expect(JSON.stringify(m.pedidos.find((p) => p.esquema === ESQUEMA_POST))).toContain('foto ilustrativa de modelo')
   })
 
+  test('criadora com foto_path ja de modelo do banco (Refazer): a IA nao recebe a imagem', async () => {
+    const path = `${UID}/banco/x.jpg`
+    const m = montar({ ctx: cri(), banco, info: { [path]: { descricao: 'Mulher séria.', serve: true } } })
+    expect(await melhorarUmPost(m.deps, pg({ tom: 'intimo', foto_path: path }))).toBe('pronto')
+    const p = m.pedidos.find((x) => x.esquema === ESQUEMA_POST)!
+    expect(imagensDo(p)).toEqual([])
+    expect(JSON.stringify(p)).toContain('foto ilustrativa de modelo')
+    expect(m.gravados[0].campos.foto_path).toBe(path)
+  })
+
+  test('outro ramo com foto_path em banco/: a imagem continua indo para a IA', async () => {
+    const path = `${UID}/banco/x.jpg`
+    const m = montar({ ctx: contexto({ produtos: [] }), info: { [path]: { descricao: 'Pincéis.', serve: true } } })
+    await melhorarUmPost(m.deps, pg({ foto_path: path }))
+    expect(imagensDo(m.pedidos.find((x) => x.esquema === ESQUEMA_POST)!)).toEqual([`https://assinada/${path}`])
+  })
+
   test('post sem foto marcado pelo cliente continua sem foto', async () => {
     const m = montar({ ctx: cri(), banco })
     await melhorarUmPost(m.deps, pg({ tom: 'intimo', sem_foto: true }))
