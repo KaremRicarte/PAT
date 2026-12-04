@@ -65,7 +65,7 @@ function m21(f, v, fotos) {
     ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.85
     cobrir(ctx, b2, 0, 0, W, H, { foco: [0.08, 0.4] })
     // a tinta na cor do perfil também em screen a .35, como o protótipo (.tinta: mix-blend-mode screen, opacity .35)
-    ctx.globalAlpha = 0.35; ctx.fillStyle = f.c1; ctx.fillRect(0, 0, W, H)
+    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.35; ctx.fillStyle = f.c1; ctx.fillRect(0, 0, W, H)
   } finally { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1 }
   granulado(f, 0.06)
   const b = montar(ctx, v.titulo, { tam: 11 * u, min: 0.4, largura: W - 14 * u, altura: 40 * u, fonte: f.forte, lh: 1.0, italicoFinal: 2 })
@@ -325,10 +325,10 @@ function m32(f, v, fotos) {
   ctx.save(); poli([[63.5, 0], [100, 0], [100, 100], [39.5, 100]]); ctx.clip()
   cobrir(ctx, b2, 0, 0, W, H, { foco: [0.2, 0.3], zoom }); ctx.restore()
   const larg = 42 * u, fonteTt = (z) => `600 ${z}px ${f.voz.fd}`
-  // o texto em no máximo 2 linhas: a letra encolhe de 6u até caber (nunca vira 3 linhas por ficar pequena)
+  // o texto em no máximo 2 linhas: a letra encolhe de 6u até 2,4u (nunca vira 3 linhas por ficar pequena)
   const tt = (txt) => {
     let b
-    for (let tam = 6 * u; tam >= 2.7 * u; tam *= 0.96) {
+    for (let tam = 6 * u; tam >= 2.4 * u; tam *= 0.96) {
       b = montar(ctx, txt ?? '', { tam, min: 1, largura: larg, altura: 2 * tam * 1.08 * 1.001, fonte: fonteTt, lh: 1.08 })
       if (!b.linhas.flat().at(-1)?.p.endsWith('…')) return b
     }
@@ -338,7 +338,8 @@ function m32(f, v, fotos) {
   const yTit = fim(f) - tit.h, ba = tt(v.antes), bh = tt(v.hoje)
   const yH = yTit - 4 * u - bh.h, yA = 6 * u
   // véus: no alto (antes) e embaixo (hoje e título), nunca abaixo do mínimo sobre os textos
-  veu(f, 0, yA + ba.h + 12 * u, 0.5, 0)
+  // o véu do alto fica em 0,5 em todo o bloco "antes" e só então some
+  veu(f, 0, yA + ba.h + 2 * u, 0.5, 0.5); veu(f, yA + ba.h + 2 * u, yA + ba.h + 14 * u, 0.5, 0)
   faixa(f, Math.min(yH - 8 * u, yTit - 3 * u), 0.5)
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 2 * u; ctx.shadowOffsetY = 0.4 * u
   if (v.antes) pintar(ctx, ba, 5 * u, yA, '#ffffff', { largura: larg })

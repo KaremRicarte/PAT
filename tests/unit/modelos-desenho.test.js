@@ -286,19 +286,44 @@ function alfaEm(op, y) {
   return null
 }
 
-test('modelos com título sobre foto: um véu pintado antes do texto cobre a caixa do título com alfa >= 0,45', () => {
-  for (const id of ['m21', 'm23', 'm25', 'm31', 'm32', 'm34']) {
+test('modelos com texto sobre foto: um véu pintado DEPOIS da última foto e antes do texto cobre a caixa de cada texto com alfa >= 0,45', () => {
+  const postAH = { titulo: 'Eu me vi de outro jeito', gancho: 'Antes eu me escondia nas fotos. Hoje eu apareço inteira.' }
+  const casos = [['m21', null, /^(precisa|pronta|estar|sentir|inteira|Você|não|para|se)$/], ['m23', null, /^(precisa|pronta|estar|sentir|inteira|Você|não|para|se)$/],
+    ['m25', null, /^(precisa|pronta|estar|sentir|inteira|Você|não|para|se)$/], ['m31', null, /^(precisa|pronta|estar|sentir|inteira|Você|não|para|se)$/],
+    ['m34', null, /^(precisa|pronta|estar|sentir|inteira|Você|não|para|se)$/],
+    ['m32', postAH, /^(Antes|eu|me|escondia|nas|fotos|Hoje|apareço|inteira|vi|de|outro|jeito)$/]]
+  for (const [id, post, re] of casos) {
     for (const forma of FORMAS.slice(0, 2)) {
-      const { textos, ops } = desenhar(id, { forma })
-      const titulo = textos.filter((t) => /^(precisa|pronta|estar|sentir|inteira|Você|não|para|se)$/.test(t.s.replace(/[.,]/g, '')))
-      expect(titulo.length, id).toBeGreaterThan(0)
+      const { textos, ops } = desenhar(id, { forma, ...(post ? { post } : {}) })
+      const alvo = textos.filter((t) => re.test(t.s.replace(/[.,]/g, '')))
+      expect(alvo.length, id).toBeGreaterThan(0)
       const primeiro = ops.findIndex((o) => o.op === 'fillText')
-      for (const t of titulo) for (const y of [t.topo, t.base]) {
-        const cobre = ops.slice(0, primeiro).some((o) => o.op === 'fillRect' && o.x <= t.esq + 0.5 && o.x + o.w >= t.dir - 0.5 && o.y <= y && o.y + o.h >= y && (alfaEm(o, y) ?? 0) >= 0.45)
+      const ultimaFoto = ops.slice(0, primeiro).map((o) => o.op).lastIndexOf('drawImage')
+      expect(ultimaFoto, `${id} tem foto`).toBeGreaterThanOrEqual(0)
+      const veus = ops.slice(ultimaFoto + 1, primeiro).filter((o) => o.op === 'fillRect')
+      for (const t of alvo) for (const y of [t.topo, t.base]) {
+        const cobre = veus.some((o) => o.x <= t.esq + 0.5 && o.x + o.w >= t.dir - 0.5 && o.y <= y && o.y + o.h >= y && (alfaEm(o, y) ?? 0) >= 0.45)
         expect(cobre, `${id} ${forma.tipo}: "${t.s}" em y=${Math.round(y)}`).toBe(true)
       }
     }
   }
+})
+
+test('m32: antes e hoje de até 55 letras cabem em 2 linhas sem corte; acima disso o modelo não é escolhido', async () => {
+  const antes = 'Antes eu me escondia muito nas fotos e nos espelhos.', hoje = 'Hoje eu apareço inteira e feliz agora mesmo.'
+  expect(antes.length).toBeLessThanOrEqual(55); expect(hoje.length).toBeLessThanOrEqual(55)
+  for (const forma of FORMAS.slice(0, 2)) {
+    const { textos } = desenhar('m32', { forma, post: { titulo: 'Eu me vi de outro jeito', gancho: `${antes} ${hoje}` } })
+    expect(textos.every((t) => !t.s.endsWith('…'))).toBe(true)
+    expect(textos.map((t) => t.s).join(' ')).toContain('feliz agora mesmo')
+  }
+  const { escolherModelos } = await import('../../app/src/artes/modelos/escolha.js')
+  const fotos = [{ path: 'a', expressao: 'seria' }, { path: 'b', expressao: 'sorrindo' }]
+  const longo = { titulo: 'Eu me vi', gancho: `Antes ${'eu me escondia '.repeat(5)}nas fotos. Hoje eu apareço inteira.` }
+  const curto = { titulo: 'Eu me vi', gancho: 'Antes eu me escondia. Hoje eu apareço.' }
+  const ids = (pecas) => { const r = new Set(); for (let i = 0; i < 40; i++) r.add(escolherModelos([{ id: `p${i}`, lugar: 'capa', tom: 'intimo', pecas }], { nicho: NICHO_AUTOESTIMA, fotos })[0]?.id); return r }
+  expect(ids(longo).has('m32')).toBe(false)
+  expect(ids(curto).has('m32')).toBe(true)
 })
 
 test('os modelos B com filtro nos pixels usam telas fora da página e soltam todas', () => {

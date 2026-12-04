@@ -59,9 +59,13 @@ const itensCabem = (modelo, itens) => {
   return n >= min && n <= max
 }
 
+// Textos que o desenho só mostra em 2 linhas pequenas (m32): acima disso o modelo não é escolhido (nada é cortado com "…").
+export const VAGA_MAX = Object.freeze({ antes: 55, hoje: 55 })
+
 const vagaPreenchida = (modelo, v) => modelo.vagas.every((nome) => {
   if (nome === 'itens') return itensCabem(modelo, v.itens)
-  return Boolean(v[nome])
+  if (!v[nome]) return false
+  return !(nome in VAGA_MAX) || v[nome].length <= VAGA_MAX[nome]
 })
 
 function lugaresDoPost(post, v) {
