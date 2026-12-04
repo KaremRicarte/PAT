@@ -346,3 +346,199 @@ test('m31: o título fica abaixo do rosto (o alto da foto fica livre)', () => {
     for (const t of desenhar('m31', { forma, post }).textos) expect(t.topo, t.s).toBeGreaterThanOrEqual(forma.H * 0.4)
   }
 })
+
+// ---------- Task 6: páginas de dentro, fecho e stories ----------
+
+const { MODELOS_COM_FOTO, PAGINAS_COM_FOTO, STORIES_COM_FOTO } = await import('../../app/src/artes/modelos/index.js')
+
+const IDS_PAG = ['m8', 'm27', 'm33', 'm35']
+const IDS_STORY = ['m9', 'm26', 'm36']
+const IDS_T6 = [...IDS_PAG, ...IDS_STORY]
+// textos fixos dos protótipos que nunca podem aparecer na arte
+const FIXOS_T6 = ['RECIBO DO AMOR-PRÓPRIO', 'você é capaz', 'descansar não é preguiça', 'eu me escolho', 'Clica no link da bio', 'bora conversar?',
+  'Me pergunte qualquer coisa sobre autoestima', 'Você já se elogiou hoje?', 'SIM', 'AINDA NÃO', 'obrigada, volte sempre', 'TOTAL', 'EU, INTEIRA',
+  'Ninguém pergunta como está', 'quem cuida.', 'me conta…', 'Escreva aqui…', 'O cuidado com você também é prioridade.', 'Me conta: o que você fez por você hoje?']
+const FECHO = { siga: 'Siga @clientedoteste para mais conteúdo sobre autoestima.', salve: 'Salve para reler quando precisar.', envie: 'Envie para quem precisa ouvir isso.' }
+const BLOCOS = {
+  gancho: 'Tem dias em que a gente acorda cansada de tentar. E tudo bem.',
+  meios: ['Respira e começa de novo, no seu tempo.', 'A mulher que cuida vira estrutura. E estrutura ninguém olha.'],
+  convite: 'Se ninguém te perguntou hoje, eu pergunto: como você está de verdade?',
+}
+const POST_PAG = { titulo: 'Você não precisa estar pronta para se sentir bem consigo mesma hoje', gancho: BLOCOS.gancho, blocos: BLOCOS, fecho: FECHO,
+  itens: ['Descansar sem culpa', 'Dizer não sem explicar', 'Tomar café sozinha', 'Aceitar um elogio'] }
+const POST_PAG_CURTO = { titulo: 'Volte para você', gancho: 'Uma frase curta.', blocos: { gancho: 'Uma frase curta.', meios: ['Só isso.'], convite: 'Venha.' }, fecho: { siga: 'Siga @a para mais.', salve: 'Salve.', envie: 'Envie.' },
+  itens: ['Descansar', 'Dizer não', 'Respirar'] }
+const POST_ENQ = { titulo: 'Você se elogiou hoje?', enquete: true, gancho: 'Enquete: Sim, muito / Ainda não', fecho: FECHO }
+const POST_CX = { titulo: 'Como você está de verdade?', gancho: 'Caixinha: Me conta um sonho seu', fecho: FECHO }
+// o post de cada modelo e o que ele tem de desenhar (palavras que precisam aparecer)
+const POSTS_T6 = {
+  m8: [POST_PAG, POST_PAG_CURTO], m27: [POST_PAG, POST_PAG_CURTO], m33: [{ ...POST_PAG, itens: POST_PAG.itens.slice(0, 3) }, POST_PAG_CURTO],
+  m35: [{ ...POST_PAG, itens: [...POST_PAG.itens, 'Fechar o dia', 'Dormir bem'] }, POST_PAG_CURTO], m9: [POST_PAG, POST_PAG_CURTO],
+  m26: [POST_ENQ, { ...POST_ENQ, titulo: 'Você já se deu um abraço de verdade hoje, sem pressa nenhuma?' }], m36: [POST_CX, { ...POST_CX, gancho: 'Caixinha: Qual o seu maior medo ao se mostrar nas redes sociais hoje?' }],
+}
+const ESPERADO = {
+  m8: (p) => [p.fecho.siga, p.fecho.salve, p.fecho.envie], m27: (p, pg) => [pg === 2 ? p.blocos.gancho : p.blocos.meios[pg - 3]],
+  m33: (p) => p.itens.slice(0, 3), m35: (p) => [p.titulo, ...p.itens], m9: (p) => [p.titulo],
+  m26: (p) => [p.titulo, ...p.gancho.replace(/^Enquete:\s*/, '').split('/').map((x) => x.trim())], m36: (p) => [p.gancho.replace(/^Caixinha:\s*/, '')],
+}
+const FORMAS_T6 = [{ W: 1080, H: 1350, tipo: 'car', paginas: 5 }, { W: 1080, H: 1920, tipo: 'stories', paginas: 1 }, { W: 1080, H: 1350, tipo: 'feed', paginas: 1 }]
+
+function desenharT6(id, { paleta = PALETAS.flor, forma = FORMAS_T6[0], post = POSTS_T6[id][0], nicho = NICHO_AUTOESTIMA, pagina = 2, assinatura = { texto: '@clientedoteste', logo: false } } = {}) {
+  const { ctx, textos, ops, pilha } = contextoFalso(forma)
+  TelaFalsa.criadas.length = 0; TelaFalsa.contextos.length = 0
+  const pecas = { ...post, rotulo: 'Ateliê da Cliente', assinatura }
+  const f = folha(ctx, { pecas, cores: paleta, estilo: 'elegante', W: forma.W, H: forma.H, tipo: forma.tipo, pagina, paginas: forma.paginas ?? 1, nicho })
+  const n = modeloPorId(id).fotos.length
+  const fotos = Array.from({ length: n }, (_, i) => fotoFalsa(800 + i * 100, 1000))
+  MODELOS_COM_FOTO[id](f, vagasDoPost(pecas), fotos)
+  expect(pilha).toEqual([])
+  for (const t of TelaFalsa.criadas) expect([t.width, t.height]).toEqual([0, 0])
+  return { textos, ops, fotos, telas: TelaFalsa.criadas.length, f }
+}
+
+test('registro: as páginas, o fecho e os stories com foto (29 modelos no total, cada id em um só mapa)', () => {
+  expect(Object.keys(PAGINAS_COM_FOTO).sort()).toEqual([...IDS_PAG].sort())
+  expect(Object.keys(STORIES_COM_FOTO).sort()).toEqual([...IDS_STORY].sort())
+  expect(Object.keys(MODELOS_COM_FOTO)).toHaveLength(29)
+  for (const id of Object.keys(MODELOS_COM_FOTO)) expect(modeloPorId(id), id).toBeTruthy()
+  for (const id of IDS_T6) expect(Object.isFrozen(MODELOS_COM_FOTO) && typeof MODELOS_COM_FOTO[id]).toBe('function')
+})
+
+describe.each(IDS_T6)('%s (task 6)', (id) => {
+  test('todo texto dentro da arte, o texto do post inteiro, nenhum texto fixo, só texto depois do primeiro texto, termina acima da assinatura', () => {
+    for (const paleta of Object.values(PALETAS)) for (const forma of FORMAS_T6) for (const post of POSTS_T6[id]) {
+      for (const pagina of id === 'm27' ? [2, 3] : [forma.paginas > 1 ? forma.paginas : 1]) {
+        const { textos, ops } = desenharT6(id, { paleta, forma, post, pagina })
+        expect(textos.length).toBeGreaterThan(0)
+        for (const t of textos) {
+          expect(t.esq, `${t.s} esq`).toBeGreaterThanOrEqual(-0.5)
+          expect(t.dir, `${t.s} dir`).toBeLessThanOrEqual(forma.W + 0.5)
+          expect(t.topo, `${t.s} topo`).toBeGreaterThanOrEqual(-0.5)
+          expect(t.base, `${t.s} base`).toBeLessThanOrEqual(forma.H + 0.5)
+          expect(FIXOS).not.toContain(t.s)
+          expect(FIXOS_T6).not.toContain(t.s)
+          expect(t.s).not.toMatch(/…$/)
+          expect(t.s).toBe(t.s.normalize('NFC'))
+        }
+        const escrito = textos.flatMap((t) => palavras(t.s))
+        for (const frase of ESPERADO[id](post, pagina)) for (const p of palavras(frase)) expect(escrito, `${id}: "${p}"`).toContain(p)
+        const primeiro = ops.findIndex((o) => o.op === 'fillText')
+        expect(ops.slice(primeiro).filter((o) => o.op !== 'fillText')).toEqual([])
+        // a assinatura é o último texto desenhado (o Siga do fecho também cita o @)
+        const assin = textos.findLast((t) => t.s === '@clientedoteste')
+        expect(assin).toBe(textos.at(-1))
+        for (const t of textos) if (t !== assin) expect(t.base, `${id}: ${t.s} encosta na assinatura`).toBeLessThanOrEqual(assin.topo)
+      }
+    }
+  })
+
+  test('nicho sem kit: nenhum enfeite', () => {
+    enfeitesDesenhados.length = 0
+    for (const forma of FORMAS_T6) desenharT6(id, { forma, nicho: 'advocacia' })
+    desenharT6(id, { nicho: null })
+    expect(enfeitesDesenhados).toEqual([])
+  })
+
+  test('texto decomposto (NFD) sai composto (NFC)', () => {
+    const post = JSON.parse(JSON.stringify(POSTS_T6[id][0]), (k, v) => (typeof v === 'string' ? v.normalize('NFD') : v))
+    for (const forma of FORMAS_T6) for (const t of desenharT6(id, { post, forma, assinatura: { texto: '@café', logo: false } }).textos) expect(t.s).toBe(t.s.normalize('NFC'))
+  })
+})
+
+test('m27: o número da página "02 / 05" e o texto da própria página', () => {
+  const p2 = desenharT6('m27', { pagina: 2 }).textos.map((t) => t.s)
+  expect(p2).toContain('02 / 05')
+  const p3 = desenharT6('m27', { pagina: 3 }).textos.map((t) => t.s).join(' ')
+  expect(p3).toContain('03 / 05')
+  expect(p3).toContain('Respira')
+  expect(p3).not.toContain('cansada')
+  const p4 = desenharT6('m27', { pagina: 4 }).textos.map((t) => t.s).join(' ')
+  expect(p4).toContain('04 / 05')
+  expect(p4).toContain('estrutura')
+})
+
+test('m8: desenha as 3 frases do fecho do post e nada fixo (nunca "Clica no link da bio"); sem Instagram, sem a frase do Siga', () => {
+  const { textos } = desenharT6('m8', { pagina: 5 })
+  const s = textos.map((t) => t.s).join(' ')
+  for (const frase of Object.values(FECHO)) expect(s).toContain(frase)
+  expect(s).not.toMatch(/clica|link da bio|florescer/i)
+  // só as palavras do fecho e a assinatura
+  const permitido = new Set([...Object.values(FECHO).flatMap((x) => x.split(' ')), '@clientedoteste'])
+  for (const t of textos) expect(permitido.has(t.s), t.s).toBe(true)
+  const sem = desenharT6('m8', { post: { ...POST_PAG, fecho: { siga: null, salve: FECHO.salve, envie: FECHO.envie } } }).textos.map((t) => t.s).join(' ')
+  expect(sem).not.toContain('Siga')
+  expect(sem).toContain('Salve para reler')
+})
+
+test('m35: só o título do post e os itens (4 a 6), sem coluna da direita e sem nenhum texto de recibo fixo', () => {
+  for (const n of [4, 5, 6]) {
+    const itens = ['Descansar sem culpa', 'Dizer não sem explicar', 'Tomar café sozinha', 'Aceitar um elogio', 'Fechar o dia', 'Dormir bem'].slice(0, n)
+    for (const forma of FORMAS_T6) {
+      const { textos } = desenharT6('m35', { forma, post: { ...POST_PAG, itens } })
+      const permitido = new Set([...palavras(POST_PAG.titulo), ...itens.flatMap(palavras), '@clientedoteste'])
+      for (const t of textos) expect(permitido.has(palavras(t.s)[0] ?? t.s) || t.s === '@clientedoteste', `${t.s}`).toBe(true)
+      for (const item of itens) for (const p of palavras(item)) expect(textos.flatMap((t) => palavras(t.s)), p).toContain(p)
+      // a letra é de máquina (Courier Prime); o recibo não tem uma segunda coluna: cada linha começa na margem esquerda do papel
+      const corpo = textos.filter((t) => t.s !== '@clientedoteste')
+      expect(corpo.every((t) => /Courier Prime/.test(t.font))).toBe(true)
+      const semTitulo = textos.filter((t) => itens.some((i) => palavras(i).includes(palavras(t.s)[0])))
+      expect(semTitulo.length).toBeGreaterThan(0)
+      // nenhuma palavra de item fica na metade da direita do papel (a coluna do valor, que o protótipo tinha)
+      for (const t of semTitulo.filter((x) => !palavras(POST_PAG.titulo).includes(palavras(x.s)[0]))) expect(t.esq, t.s).toBeLessThan(forma.W * 0.66)
+    }
+  }
+})
+
+test('m33: exatamente 3 bilhetes em letra cursiva com os 3 itens da lista (só o 1o ao 3o, se vier mais)', () => {
+  const { textos } = desenharT6('m33', { post: POSTS_T6.m33[0] })
+  expect(textos.filter((t) => /Parisienne/.test(t.font)).map((t) => t.s).join(' ')).toBe(POSTS_T6.m33[0].itens.join(' '))
+  const mais = desenharT6('m33', { post: { ...POST_PAG, itens: [...POSTS_T6.m33[0].itens, 'um quarto item'] } }).textos
+  expect(mais.map((t) => t.s).join(' ')).not.toContain('quarto')
+  expect(mais.filter((t) => /Parisienne/.test(t.font)).map((t) => t.s).join(' ')).toBe(POSTS_T6.m33[0].itens.join(' '))
+})
+
+test('m26: a pergunta e as 2 opções da enquete do post; sem enquete no post, só a assinatura', () => {
+  const { textos } = desenharT6('m26', { forma: FORMAS_T6[1], post: POST_ENQ })
+  const s = textos.map((t) => t.s).join(' ')
+  expect(s).toContain('Você se elogiou hoje?')
+  expect(s).toContain('Sim, muito')
+  expect(s).toContain('Ainda não')
+  expect(textos.map((t) => t.s)).not.toContain('SIM')
+  expect(desenharT6('m26', { post: { titulo: 'Sem enquete', gancho: 'Um texto.' } }).textos.map((t) => t.s)).toEqual(['@clientedoteste'])
+})
+
+test('m36: a pergunta da caixinha vem do post; o campo de resposta fica vazio (sem texto inventado)', () => {
+  const { textos } = desenharT6('m36', { forma: FORMAS_T6[1], post: POST_CX })
+  expect(textos.map((t) => t.s).join(' ')).toBe('Me conta um sonho seu @clientedoteste')
+  // título que é pergunta, sem linha "Caixinha:": a própria pergunta
+  const so = desenharT6('m36', { post: { titulo: 'Qual é o seu sonho?', gancho: 'Um texto.' } }).textos.map((t) => t.s).join(' ')
+  expect(so).toBe('Qual é o seu sonho? @clientedoteste')
+})
+
+test('m9: o título do post em cima da cor lisa; flor e ramo só no nicho que tem kit', () => {
+  enfeitesDesenhados.length = 0
+  desenharT6('m9', { forma: FORMAS_T6[1] })
+  expect(enfeitesDesenhados.sort()).toEqual(['flor', 'flor', 'ramo'])
+  for (const t of desenharT6('m9', { forma: FORMAS_T6[1] }).textos.filter((x) => x.s !== '@clientedoteste')) expect(t.topo).toBeGreaterThan(1920 * 0.6)
+})
+
+test('m27: a foto vai por filtro nos pixels (tela fora da página, solta); m26 e m36 também', () => {
+  for (const id of ['m27', 'm26', 'm36']) expect(desenharT6(id, { forma: FORMAS_T6[1], post: id === 'm26' ? POST_ENQ : POSTS_T6[id][0] }).telas, id).toBeGreaterThan(0)
+})
+
+test('texto sobre foto nos stories e no m9: um véu pintado depois da última foto e antes do texto cobre a caixa de cada texto com alfa >= 0,45', () => {
+  const casos = [['m9', POST_PAG], ['m26', POST_ENQ], ['m36', POST_CX]]
+  for (const [id, post] of casos) for (const forma of FORMAS_T6.slice(1)) {
+    const { textos, ops } = desenharT6(id, { forma, post })
+    const alvo = textos.filter((t) => t.s !== '@clientedoteste')
+    expect(alvo.length, id).toBeGreaterThan(0)
+    const primeiro = ops.findIndex((o) => o.op === 'fillText')
+    const ultimaFoto = ops.slice(0, primeiro).map((o) => o.op).lastIndexOf('drawImage')
+    expect(ultimaFoto, `${id} tem foto`).toBeGreaterThanOrEqual(0)
+    const veus = ops.slice(ultimaFoto + 1, primeiro).filter((o) => o.op === 'fillRect')
+    for (const t of alvo) for (const y of [t.topo, t.base]) {
+      const cobre = veus.some((o) => o.x <= t.esq + 0.5 && o.x + o.w >= t.dir - 0.5 && o.y <= y && o.y + o.h >= y && (alfaEm(o, y) ?? 0) >= 0.45)
+      expect(cobre, `${id} ${forma.tipo}: "${t.s}" em y=${Math.round(y)}`).toBe(true)
+    }
+  }
+})

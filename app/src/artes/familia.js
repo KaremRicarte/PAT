@@ -662,7 +662,7 @@ const CAPAS = { papel, arco: arcoCapa, bilhete, cor: corCheia, pergunta, horizon
 // Sequência: capa, gancho, um bloco do meio por página, convite e o fecho (artes/texto.js, blocosDoCarrossel).
 // As páginas do meio alternam o visual entre si (k = 0, 1, 2...) para não ficarem iguais.
 
-function paginaDaVez(f) {
+export function paginaDaVez(f) {
   const b = f.blocos
   const tipos = ['gancho', ...b.meios.map(() => 'meio'), ...(b.convite ? ['convite'] : []), 'fecho']
   const tipo = tipos[f.pagina - 2] ?? 'fecho'
