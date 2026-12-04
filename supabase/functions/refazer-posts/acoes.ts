@@ -128,7 +128,7 @@ export async function refazerPostsDoCliente(entrada: unknown, deps: DepsRefazer)
         titulo: novo.titulo, legenda: novo.legenda, hashtags: novo.hashtags, roteiro: novo.roteiro,
         pilar: novo.pilar, produto_id: novo.produto_id, preco_de: novo.preco_de, preco_por: novo.preco_por, ocasiao: novo.ocasiao,
         estado: 'gerado', foto_path: semFoto ? null : foto, sem_foto: semFoto,
-        origem: 'modelo', ia_estado: 'fila', titulo_anterior: alvo.titulo ?? null, ideia_id: novo.ideia_id ?? null,
+        origem: 'modelo', ia_estado: 'fila', titulo_anterior: alvo.titulo ?? null, ideia_id: novo.ideia_id ?? null, tom: novo.tom,
       } })
     }
     // marca antes de gravar: quando a fila da IA pegar os posts, o uso já está registrado

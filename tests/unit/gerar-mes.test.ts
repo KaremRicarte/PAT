@@ -182,6 +182,15 @@ describe('banco de ideias', () => {
     expect(usados).toEqual(new Set(['a', 'b', 'c']))
   })
 
+  test('o post leva o tom da ideia; os posts sem ideia saem leves', async () => {
+    const deps = turismo({ ideias: async () => [linhaIdeia('a', { tom: 'intimo' }), linhaIdeia('b'), linhaIdeia('c')] })
+    expect((await gerarMesDoCliente({ estrategia: 'tempo' }, deps)).status).toBe(201)
+    const posts = chamada(deps)[2] as { ideia_id?: string, tom: string }[]
+    expect(posts.filter((p) => p.ideia_id === 'a').length).toBeGreaterThan(0)
+    for (const p of posts) expect(p.tom).toBe(p.ideia_id === 'a' ? 'intimo' : 'leve')
+    expect(posts.some((p) => !p.ideia_id)).toBe(true)
+  })
+
   test('chave ligada: os posts de ideia do mês saem da fila da IA (pularIdeias com o id do mês)', async () => {
     const pularIdeias = vi.fn(async () => {})
     const deps = turismo({

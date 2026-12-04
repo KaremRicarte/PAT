@@ -72,5 +72,6 @@ export function gerarTroca(p: Pacote, alvo: Alvo, n: number, evitar: Evitar = {}
     preco_de: novo.preco_de, preco_por: novo.preco_por, ocasiao: novo.ocasiao,
     // a ideia do banco do lugar regerado (a chave só existe quando o post vem de ideia)
     ...(novo.ideia_id ? { ideia_id: novo.ideia_id } : {}),
+    tom: novo.tom,
   }
 }

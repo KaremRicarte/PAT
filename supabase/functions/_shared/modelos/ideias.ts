@@ -4,6 +4,10 @@ import type { Aprox, Estrategia } from './tipos.ts'
 export type FormatoIdeia = 'carrossel' | 'reels' | 'estatico' | 'stories' | 'stories_enquete' | 'stories_quiz' | 'stories_perguntas'
 const FORMATOS: readonly string[] = ['carrossel', 'reels', 'estatico', 'stories', 'stories_enquete', 'stories_quiz', 'stories_perguntas']
 
+// Tom da ideia: decide a foto da arte (leve = modelo sorrindo, intimo = modelo séria ou pensativa).
+export type Tom = 'leve' | 'intimo'
+const TONS: readonly string[] = ['leve', 'intimo']
+
 export type Ideia = {
   id: string, ramo: string, categoria: string, titulo: string, formato: FormatoIdeia,
   sazonalidade: number[] | null, quadro: string | null, destino: string | null,
@@ -11,6 +15,7 @@ export type Ideia = {
   enquete: [string, string] | null, pede_material: boolean,
   // Só as ideias de criadora têm nicho (já normalizado); as dos outros ramos ficam com null.
   nicho: string | null,
+  tom: Tom,
 }
 
 export const CATEGORIAS = ['Inspiração e desejo', 'Dicas e informação', 'Vendas e ofertas', 'Engajamento', 'Autoridade e confiança'] as const
@@ -45,11 +50,14 @@ export function lerIdeia(linha: unknown): Ideia | null {
     if (!Array.isArray(l.enquete) || l.enquete.length !== 2 || !l.enquete.every(texto)) return null
     enquete = [l.enquete[0], l.enquete[1]]
   }
+  // sem tom (ideias dos outros ramos) vale leve; tom que não existe invalida a linha
+  if (l.tom != null && (typeof l.tom !== 'string' || !TONS.includes(l.tom))) return null
   return {
     id: l.id as string, ramo: l.ramo as string, categoria: l.categoria as string, titulo: l.titulo as string, formato: l.formato as FormatoIdeia,
     sazonalidade, quadro: textoOuNulo(l.quadro), destino: textoOuNulo(l.destino),
     gancho: l.gancho as string, conteudo: l.conteudo as string, conexao: l.conexao as string, convite: l.convite as string,
     enquete, pede_material: l.pede_material === true, nicho: normalizarNicho(typeof l.nicho === 'string' ? l.nicho : null),
+    tom: (l.tom ?? 'leve') as Tom,
   }
 }
 
@@ -117,13 +125,13 @@ export function escolherIdeias(a: {
   return [...primeiro, ...doMes.filter(id => !marcadas.has(id))].slice(0, LIMITE_IDEIAS_DO_MES)
 }
 
-export type AproxDeIdeia = Aprox & { id: string, quadro: string | null, estatico: boolean }
+export type AproxDeIdeia = Aprox & { id: string, quadro: string | null, estatico: boolean, tom: Tom }
 
 export function ideiaParaAprox(i: Ideia): AproxDeIdeia {
   return {
     id: i.id, tema: i.categoria, fmt: i.formato === 'reels' ? 'Reels' : i.formato === 'carrossel' ? 'Carrossel' : ehDeStories(i) ? 'Stories' : 'Post',
     poll: i.enquete ?? undefined, t: i.titulo,
     f: [['Gancho', i.gancho], ['Conteúdo', i.conteudo], ['Conexão', i.conexao], ['Convite', i.convite]],
-    quadro: i.quadro, estatico: i.formato === 'estatico',
+    quadro: i.quadro, estatico: i.formato === 'estatico', tom: i.tom ?? 'leve',
   }
 }

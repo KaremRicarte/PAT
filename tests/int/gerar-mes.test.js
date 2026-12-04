@@ -129,6 +129,7 @@ describe('criadora com ideias escolhidas', () => {
   const ideia = (id) => ({
     id, ramo: 'criadora', nicho: 'nicho teste gerar mes', categoria: 'c', subcategoria: 's', tema: 't', titulo: `Ideia ${id}`,
     formato: 'estatico', objetivo: 'o', etapa_funil: 'topo', publico: 'p', gancho: 'g', conteudo: 'c', conexao: 'x', convite: 'v', ativa: true,
+    tom: id === 'teste-gm-d' ? 'intimo' : 'leve',
   })
   const apagar = () => servico().from('ideias').delete().in('id', NIDS)
   beforeAll(async () => {
@@ -148,8 +149,10 @@ describe('criadora com ideias escolhidas', () => {
     const escolhidas = ['teste-gm-f', 'teste-gm-d', 'teste-gm-b']
     const r = await gerar(a.db, { estrategia: 'crescer', ideias: escolhidas })
     expect(r.status).toBe(201)
-    const { data: posts } = await a.db.from('posts').select('ideia_id').eq('mes_id', r.corpo.id)
+    const { data: posts } = await a.db.from('posts').select('ideia_id, tom').eq('mes_id', r.corpo.id)
     const usadas = new Set(posts.map((x) => x.ideia_id))
+    // o post leva o tom da ideia; post sem ideia sai leve
+    for (const x of posts) expect(x.tom).toBe(x.ideia_id === 'teste-gm-d' ? 'intimo' : 'leve')
     for (const id of escolhidas) expect(usadas.has(id)).toBe(true)
     const { data: mes } = await a.db.from('meses').select('ideias').eq('id', r.corpo.id).single()
     expect(mes.ideias.slice(0, 3)).toEqual(escolhidas)

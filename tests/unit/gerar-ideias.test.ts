@@ -45,6 +45,37 @@ describe('gerarMes sem ideias', () => {
   })
 })
 
+describe('tom do post', () => {
+  it('sem ideias: todos os posts saem leves', () => {
+    const posts = gerarMes(pacote())
+    expect(posts.length).toBeGreaterThan(0)
+    for (const p of posts) expect(p.tom).toBe('leve')
+  })
+
+  it('post de ideia íntima sai íntimo (todos os posts do dia); ideia leve e posts sem ideia, leve', () => {
+    const intima = ideia({ tom: 'intimo' }), leve = ideia({ tom: 'leve' })
+    const posts = gerarMes(pacote({ ideias: [intima, leve] }))
+    const daIntima = posts.filter((p) => p.ideia_id === intima.id)
+    expect(daIntima.length).toBeGreaterThan(2)
+    for (const p of daIntima) expect(p.tom).toBe('intimo')
+    for (const p of posts.filter((p) => p.ideia_id !== intima.id)) expect(p.tom).toBe('leve')
+  })
+
+  it('story com ideia de Stories leva o tom dela, não o do dia', () => {
+    const story = ideia({ formato: 'stories', tom: 'intimo' })
+    const posts = gerarMes(pacote({ ideias: [story] }))
+    const doStory = posts.filter((p) => p.ideia_id === story.id)
+    expect(doStory.length).toBeGreaterThan(0)
+    for (const p of doStory) expect(p.tom).toBe('intimo')
+  })
+
+  it('ideia sem tom (linhas antigas) vale leve', () => {
+    const i = ideia()
+    delete (i as Partial<Ideia>).tom
+    for (const p of gerarMes(pacote({ ideias: [i] }))) expect(p.tom).toBe('leve')
+  })
+})
+
 describe('gerarMes com ideias', () => {
   it('os dias de tema usam as ideias de feed, na ordem; todos os posts do dia levam o mesmo ideia_id', () => {
     const ideias = Array.from({ length: 10 }, () => ideia())

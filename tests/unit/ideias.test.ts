@@ -15,6 +15,12 @@ describe('lerIdeia', () => {
     expect(lerIdeia(l)?.enquete).toEqual(['a', 'b'])
     expect(lerIdeia(l)).not.toHaveProperty('tema')
   })
+  it('lê o tom; sem tom vale leve; tom inválido invalida a linha', () => {
+    expect(lerIdeia({ ...ideia(), tom: 'intimo' })?.tom).toBe('intimo')
+    expect(lerIdeia({ ...ideia(), tom: 'leve' })?.tom).toBe('leve')
+    expect(lerIdeia({ ...ideia(), tom: undefined })?.tom).toBe('leve')
+    expect(lerIdeia({ ...ideia(), tom: 'triste' })).toBeNull()
+  })
   it('devolve null para linhas inválidas', () => {
     expect(lerIdeia({ ...ideia(), gancho: undefined })).toBeNull()
     expect(lerIdeia({ ...ideia(), formato: 'podcast' })).toBeNull()

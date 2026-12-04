@@ -97,7 +97,7 @@ test('troca grava o texto novo, volta a situação e soma 1', async () => {
   expect(id).toBe(ID)
   expect(Object.keys(campos).sort()).toEqual(
     ['estado', 'foto_path', 'hashtags', 'ia_estado', 'ideia_id', 'legenda', 'ocasiao', 'origem', 'pilar', 'preco_de', 'preco_por', 'produto_id',
-      'roteiro', 'sem_foto', 'titulo', 'trocas'])
+      'roteiro', 'sem_foto', 'titulo', 'tom', 'trocas'])
   // post sem ideia do banco: ideia_id sempre gravado, como null
   expect(campos).toMatchObject({ estado: 'gerado', foto_path: null, sem_foto: false, trocas: 3, preco_de: null, preco_por: null, ideia_id: null })
   // texto de modelo pedido pelo cliente: a fila não o reescreve

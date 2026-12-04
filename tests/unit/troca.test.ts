@@ -118,7 +118,8 @@ test('advocacia: troca nunca tem preço nem promoção', () => {
 const ETAPA2: Record<string, string> = {
   // um conteúdo por dia em todas as redes, segunda a sexta; Facebook em imagem única e convite do Status (2026-11-30)
   // pergunta do story sem "título: faz sentido para você?" (2026-12-01)
-  vender: 'af042a5f44d7195e', crescer: 'd4eb93ded3cbeb31', credibilidade: '2cb3791a8f61a093', tempo: '0f182404ebc291b3',
+  // todo post ganhou tom: 'leve' (foto da arte); sem o campo, as impressões continuam as de antes (conferido ao refazer) (2026-12-04)
+  vender: 'af5eaf8cad6dfce6', crescer: '23416a1db99c52c5', credibilidade: 'd81d5b34d95fddcd', tempo: '4f81a9bf3344aecc',
 }
 const digital = (posts: PostGerado[]) => createHash('sha256').update(JSON.stringify(posts)).digest('hex').slice(0, 16)
 

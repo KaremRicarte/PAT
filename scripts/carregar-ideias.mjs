@@ -14,12 +14,12 @@ const valores = linhas.map((l, n) => {
   if (erro) { console.error(erro); process.exit(1) }
   ids.add(i.id)
   return `(${[lit(i.id), lit(i.ramo), lit(i.categoria), lit(l.subcategoria), lit(l.tema), lit(i.titulo), lit(i.formato),
-    lit(l.objetivo), lit(l.etapa_funil), lit(l.publico), arrInt(i.sazonalidade), lit(i.quadro), lit(i.destino), lit(i.nicho),
+    lit(l.objetivo), lit(l.etapa_funil), lit(l.publico), arrInt(i.sazonalidade), lit(i.quadro), lit(i.destino), lit(i.nicho), lit(i.tom),
     lit(i.gancho), lit(i.conteudo), lit(i.conexao), lit(i.convite), arrTxt(i.enquete), i.pede_material].join(',')})`
 })
 
 const cols = ['id', 'ramo', 'categoria', 'subcategoria', 'tema', 'titulo', 'formato', 'objetivo', 'etapa_funil', 'publico',
-  'sazonalidade', 'quadro', 'destino', 'nicho', 'gancho', 'conteudo', 'conexao', 'convite', 'enquete', 'pede_material']
+  'sazonalidade', 'quadro', 'destino', 'nicho', 'tom', 'gancho', 'conteudo', 'conexao', 'convite', 'enquete', 'pede_material']
 const upd = cols.slice(1).map(c => `${c} = excluded.${c}`).join(', ')
 await sql(`insert into public.ideias (${cols.join(', ')}) values\n${valores.join(',\n')}\non conflict (id) do update set ${upd}`)
 
