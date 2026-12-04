@@ -36,7 +36,15 @@ function itensDe(p) {
     .map((x) => x.split(/[.,;:!?…—–]/)[0].trim()).filter(Boolean)
 }
 
+// Todo texto composto (NFC): "ê" num só caractere, nunca "e" + acento solto (a fonte desenha o acento fora do lugar).
+const nfc = (x) => (typeof x === 'string' ? x.normalize('NFC') : Array.isArray(x) ? x.map(nfc)
+  : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, nfc(y)])) : x)
+
 export function vagasDoPost(pecas) {
+  return nfc(vagasCruas(pecas))
+}
+
+function vagasCruas(pecas) {
   const p = pecas ?? {}
   const titulo = String(p.titulo ?? '').trim()
   const v = { titulo }

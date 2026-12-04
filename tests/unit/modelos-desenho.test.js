@@ -108,6 +108,22 @@ test('m16: a legenda à mão vem do gancho e o título em letra de máquina', ()
   expect(textos.some((t) => /Courier Prime/.test(t.font) && /pronta/.test(t.s))).toBe(true)
 })
 
+test('título e gancho decompostos (NFD): todo texto desenhado sai composto (NFC)', () => {
+  const post = { titulo: 'Você não precisa estar pronta'.normalize('NFD'), gancho: 'Não é sobre perfeição. É sobre você.'.normalize('NFD') }
+  expect(post.titulo).not.toBe(post.titulo.normalize('NFC'))
+  for (const id of IDS_A) {
+    for (const forma of FORMAS) {
+      const { textos } = desenhar(id, { post, forma, assinatura: { texto: '@café', logo: false } })
+      for (const t of textos) expect(t.s, `${id}: ${t.s}`).toBe(t.s.normalize('NFC'))
+    }
+  }
+})
+
+test('canvasFalso: restore sem save é erro', () => {
+  const { ctx } = contextoFalso()
+  expect(() => ctx.restore()).toThrow()
+})
+
 describe('dividirTitulo (m6): a primeira parte em letra cursiva, o resto na letra forte', () => {
   test.each([
     ['um pouco sobre mim', 'um pouco', 'sobre mim'],

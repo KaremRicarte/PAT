@@ -10,7 +10,7 @@ export const FONTES_DOS_MODELOS = Object.freeze([`400 40px ${FONTE_MAO}`, `400 4
 
 export const grau = (g) => g * Math.PI / 180
 export const ehVertical = (f) => f.H > f.W * 1.5
-export const maiusculas = (s) => String(s ?? '').toLocaleUpperCase('pt-BR')
+export const maiusculas = (s) => String(s ?? '').normalize('NFC').toLocaleUpperCase('pt-BR')
 // fonte de texto corrido do estilo, num peso
 export const corpo = (f, peso) => (s) => `${peso} ${s}px ${f.voz.fb}`
 
@@ -93,7 +93,7 @@ export const PE = 10
 // marca d'água no canto. `sombra`: em cima de foto, uma sombra leve para ler em qualquer parte da imagem.
 export function assinatura(f, cor, { sombra = false } = {}) {
   const { ctx, W, H, u } = f
-  const principal = f.insta || (f.temLogo ? null : f.nome)
+  const principal = (f.insta || (f.temLogo ? null : f.nome))?.normalize('NFC')
   if (f.temLogo) marcaDagua(ctx, f.logo, W - 4 * u, H - 3 * u, u * 0.7)
   if (!principal) return
   ctx.save()

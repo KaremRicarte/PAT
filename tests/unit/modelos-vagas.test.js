@@ -48,3 +48,17 @@ describe('nichoDoCliente', () => {
     expect(normalizarNicho('Autoestima  Feminina')).toBe('autoestima feminina')
   })
 })
+
+test('vagasDoPost devolve todo texto composto (NFC), mesmo com as peças decompostas (NFD)', async () => {
+  const { vagasDoPost } = await import('../../app/src/artes/modelos/vagas.js')
+  const d = (s) => s.normalize('NFD')
+  const v = vagasDoPost({
+    titulo: d('Você não precisa ser perfeita?'), gancho: d('Antes eu me escondia. Hoje eu me mostro. Caixinha: o que você sente?'),
+    meio: d('1. Água\n2. Café\n3. Sono'), enquete: false,
+  })
+  const textos = JSON.stringify(v)
+  expect(textos).toBe(textos.normalize('NFC'))
+  expect(v.palavraMao).toBe('perfeita')
+  const e = vagasDoPost({ titulo: d('Você prefere?'), gancho: d('Enquete: manhã / à noite'), enquete: true })
+  expect(e.enquete.opcoes).toEqual(['manhã', 'à noite'])
+})

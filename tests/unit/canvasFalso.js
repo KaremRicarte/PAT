@@ -30,7 +30,9 @@ export function contextoFalso({ W = 1080, H = 1350 } = {}) {
       textos.push(caixa); ops.push({ op: 'fillText', ...caixa })
     },
     save() { pilha.push({ m, font: this.font, textAlign: this.textAlign, textBaseline: this.textBaseline }) },
-    restore() { const p = pilha.pop(); if (p) { m = p.m; this.font = p.font; this.textAlign = p.textAlign; this.textBaseline = p.textBaseline } },
+    restore() {
+      if (!pilha.length) throw new Error('restore sem save (pilha vazia)')
+      const p = pilha.pop(); if (p) { m = p.m; this.font = p.font; this.textAlign = p.textAlign; this.textBaseline = p.textBaseline } },
     translate(x, y) { m = mult(m, [1, 0, 0, 1, x, y]) },
     rotate(a) { const c = Math.cos(a), s = Math.sin(a); m = mult(m, [c, s, -s, c, 0, 0]) },
     scale(x, y) { m = mult(m, [x, 0, 0, y, 0, 0]) },
