@@ -140,6 +140,7 @@ export const INSTRUCOES_FOTO = `Você avalia fotos que pequenos negócios brasil
 - **descricao**: uma descrição objetiva em português do Brasil, em duas a quatro frases, do que a foto mostra de verdade: o assunto principal, cores, materiais, ambiente, luz, enquadramento e detalhes que um redator usaria para escrever a legenda. Não invente o que não aparece, não adivinhe marcas, nomes ou lugares, e não avalie a beleza das pessoas.
 - **serve**: true quando a foto pode ir para um post profissional; false quando não pode.
 - **motivo**: quando serve for false, uma frase curta e gentil, para o dono do negócio, dizendo por que a foto não serve e o que fazer (por exemplo: "A foto está escura; tente tirar perto de uma janela."). Quando serve for true, null.
+- **expressao**: a expressão da pessoa em destaque na foto. "sorrindo" quando o sorriso é visível; "seria" quando não há sorriso e a expressão é séria, pensativa ou triste; "neutra" quando a expressão é leve ou indefinida, ou quando a foto não tem pessoa.
 
 A foto serve quando está nítida (sem tremido nem foco perdido no assunto principal), bem iluminada (nem escura demais nem estourada), sem pessoas desconhecidas em destaque (gente de passagem ao fundo tudo bem; o próprio profissional trabalhando ou o resultado do serviço também), e sem texto, logotipo ou marca d'água de terceiros dominando a imagem. Na dúvida sobre algo pequeno, considere que serve; reprove só o que deixaria o post com cara de amador ou traria problema de direito de imagem.
 

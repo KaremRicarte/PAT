@@ -3,7 +3,7 @@
 // Cliente: só as fotos da pasta dele no bucket marcas. Admin: fotos do banco de imagens (bucket banco), pasta do ramo.
 import type { Resposta } from '../admin-clientes/acoes.ts'
 import type { ChamarIA } from '../_shared/ia/escrever.ts'
-import { descreverFoto } from '../_shared/ia/descrever.ts'
+import { descreverFoto, type Expressao } from '../_shared/ia/descrever.ts'
 import { comLimiteEUso, type RegistroUso } from '../_shared/ia/uso.ts'
 import { RAMOS, ramoValido } from '../_shared/modelos/ramos/index.ts'
 
@@ -13,7 +13,7 @@ const EM_PARALELO = 3
 
 export type LinhaFotoIA = {
   path: string, cliente_id: string | null, origem: 'cliente' | 'banco', ramo: string | null,
-  descricao: string, serve: boolean, motivo: string | null,
+  descricao: string, serve: boolean, motivo: string | null, expressao: Expressao,
 }
 export type FotoDescrita = { path: string, serve: boolean, motivo: string | null }
 
@@ -24,6 +24,8 @@ export type DepsDescrever = {
   // dos paths pedidos, os que já estão em fotos_ia
   jaDescritas: (paths: string[]) => Promise<string[]>,
   // URL assinada por alguns minutos; null se o arquivo não existe
+  // dos paths pedidos, os já em fotos_ia com expressao nula (só o admin usa, com redescrever)
+  semExpressao: (paths: string[]) => Promise<string[]>,
   urlAssinada: (bucket: 'marcas' | 'banco', path: string) => Promise<string | null>,
   // null = sem ANTHROPIC_API_KEY
   chamar: ChamarIA | null,
@@ -71,7 +73,10 @@ export async function descreverFotos(entrada: unknown, deps: DepsDescrever): Pro
 
   if (!deps.chamar) return NADA
   const ja = new Set(await deps.jaDescritas(permitidos))
-  const novos = permitidos.filter((p) => !ja.has(p))
+  // redescrever (só admin): fotos já descritas, mas sem expressão, entram de novo (a linha é atualizada)
+  const de_novo = deps.quem.admin && corpo.redescrever === true && ja.size
+    ? new Set(await deps.semExpressao([...ja])) : new Set<string>()
+  const novos = permitidos.filter((p) => !ja.has(p) || de_novo.has(p))
   if (!novos.length) return NADA
 
   const comUso = comLimiteEUso(deps.chamar, {
@@ -97,7 +102,7 @@ export async function descreverFotos(entrada: unknown, deps: DepsDescrever): Pro
         // falhou (ou limite): não grava; a foto é descrita numa próxima vez
         if (!d) continue
         await deps.gravarFoto({ path, cliente_id: alvo.clienteId, origem: alvo.origem, ramo: alvo.ramo,
-          descricao: d.descricao, serve: d.serve, motivo: d.motivo })
+          descricao: d.descricao, serve: d.serve, motivo: d.motivo, expressao: d.expressao })
         resultado[i] = { path, serve: d.serve, motivo: d.motivo }
       } catch (e) {
         // uma foto com problema não derruba as outras

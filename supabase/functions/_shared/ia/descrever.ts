@@ -8,8 +8,9 @@ export const ESQUEMA_FOTO = {
     descricao: { type: 'string', description: 'O que a foto mostra, em 2 a 4 frases.' },
     serve: { type: 'boolean', description: 'Nítida, iluminada, sem desconhecidos em destaque, sem marca de terceiros dominando.' },
     motivo: { anyOf: [{ type: 'string' }, { type: 'null' }], description: 'Por que não serve (para o dono do negócio); null se serve.' },
+    expressao: { type: 'string', enum: ['sorrindo', 'seria', 'neutra'], description: 'Expressão da pessoa em destaque: sorrindo, seria ou neutra (também para foto sem pessoa).' },
   },
-  required: ['descricao', 'serve', 'motivo'],
+  required: ['descricao', 'serve', 'motivo', 'expressao'],
   additionalProperties: false,
 } as const
 
@@ -17,9 +18,12 @@ export const ESQUEMA_FOTO = {
 const MAX_TOKENS_FOTO = 8000
 const MOTIVO_PADRAO = 'A foto não ficou boa para um post. Tente outra, nítida e bem iluminada.'
 
+export type Expressao = 'sorrindo' | 'seria' | 'neutra'
+const EXPRESSOES: readonly string[] = ['sorrindo', 'seria', 'neutra']
+
 export async function descreverFoto(
   chamar: ChamarIA, foto: { url: string, contexto: string },
-): Promise<{ descricao: string, serve: boolean, motivo: string | null, tokens: Tokens } | null> {
+): Promise<{ descricao: string, serve: boolean, motivo: string | null, expressao: Expressao, tokens: Tokens } | null> {
   const r = await chamar({
     sistema: INSTRUCOES_FOTO,
     conteudo: [
@@ -38,6 +42,7 @@ export async function descreverFoto(
     descricao: d.descricao.trim(),
     serve: d.serve,
     motivo: d.serve ? null : motivo ?? MOTIVO_PADRAO,
+    expressao: (EXPRESSOES.includes(d.expressao as string) ? d.expressao : 'neutra') as Expressao,
     tokens: { entrada: r.tokensEntrada, saida: r.tokensSaida },
   }
 }

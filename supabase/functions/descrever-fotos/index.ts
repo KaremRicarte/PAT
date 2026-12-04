@@ -44,6 +44,11 @@ Deno.serve(async (req) => {
       if (error) throw error
       return (data ?? []).map((l) => l.path as string)
     },
+    async semExpressao(paths) {
+      const { data, error } = await db.from('fotos_ia').select('path').in('path', paths).is('expressao', null)
+      if (error) throw error
+      return (data ?? []).map((l) => l.path as string)
+    },
     urlAssinada: (bucket, path) => urlAssinada(db, bucket, path),
     chamar: CHAVE_IA ? criarChamarIA(CHAVE_IA, { timeoutMs: TEMPO_FILA_MS }) : null,
     restanteNoMes: restanteNoMes(db),

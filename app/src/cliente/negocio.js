@@ -121,12 +121,12 @@ export async function carregarNegocio(supabase, uid) {
   return { negocio: n.data, produtos }
 }
 
-// Análise das fotos feita pela IA: Map path -> { serve, motivo }. Sem análise (ou erro), mapa vazio: todas servem.
+// Análise das fotos feita pela IA: Map path -> { serve, motivo, expressao }. Sem análise (ou erro), mapa vazio: todas servem.
 export async function carregarFotosInfo(supabase, uid) {
   try {
-    const { data, error } = await supabase.from('fotos_ia').select('path, serve, motivo').eq('cliente_id', uid)
+    const { data, error } = await supabase.from('fotos_ia').select('path, serve, motivo, expressao').eq('cliente_id', uid)
     if (error) throw error
-    return new Map((data ?? []).map((x) => [x.path, { serve: x.serve, motivo: x.motivo }]))
+    return new Map((data ?? []).map((x) => [x.path, { serve: x.serve, motivo: x.motivo, expressao: x.expressao }]))
   } catch (e) {
     console.error(e)
     return new Map()

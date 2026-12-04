@@ -9,7 +9,7 @@ const RUIM: RespostaIA = { ok: true, tokensEntrada: 1500, tokensSaida: 80, dados
 
 function montar(o: {
   admin?: boolean, resposta?: (p: PedidoIA) => RespostaIA, semChave?: boolean, restante?: number | null,
-  descritas?: string[], semArquivo?: string[], cliente?: Awaited<ReturnType<DepsDescrever['cliente']>>,
+  descritas?: string[], semExpressao?: string[], semArquivo?: string[], cliente?: Awaited<ReturnType<DepsDescrever['cliente']>>,
 } = {}) {
   const pedidos: PedidoIA[] = []
   const gravadas: LinhaFotoIA[] = []
@@ -21,6 +21,7 @@ function montar(o: {
     cliente: async () => (o.cliente !== undefined ? o.cliente
       : { id: UID, situacao: 'ativo', senha_provisoria: false, ramo: 'beleza' }),
     jaDescritas: async (paths) => paths.filter((p) => (o.descritas ?? []).includes(p)),
+    semExpressao: async (paths) => paths.filter((p) => (o.semExpressao ?? []).includes(p)),
     urlAssinada: async (bucket, path) => {
       urls.push([bucket, path])
       return (o.semArquivo ?? []).includes(path) ? null : `https://assinada/${bucket}/${path}`
@@ -52,7 +53,7 @@ describe('cliente', () => {
     ] })
     expect(m.urls.every(([b, p]) => b === 'marcas' && p.startsWith(`${UID}/`))).toBe(true)
     expect(m.gravadas).toContainEqual({ path: `${UID}/negocio/a.jpg`, cliente_id: UID, origem: 'cliente', ramo: 'beleza',
-      descricao: 'Fachada da loja.', serve: true, motivo: null })
+      descricao: 'Fachada da loja.', serve: true, motivo: null, expressao: 'neutra' })
     expect(m.usos).toHaveLength(2)
     expect(m.usos.every((u) => u.clienteId === UID && u.tipo === 'foto')).toBe(true)
   })
@@ -163,7 +164,7 @@ describe('admin', () => {
     expect(r.corpo).toMatchObject({ descritas: 2 })
     expect(m.urls).toEqual([['banco', 'beleza/a.jpg'], ['banco', 'beleza/b.jpg']])
     expect(m.gravadas[0]).toEqual({ path: 'beleza/a.jpg', cliente_id: null, origem: 'banco', ramo: 'beleza',
-      descricao: 'Fachada da loja.', serve: true, motivo: null })
+      descricao: 'Fachada da loja.', serve: true, motivo: null, expressao: 'neutra' })
     expect(m.usos.every((u) => u.clienteId === null && u.tipo === 'foto')).toBe(true)
     // o contexto da foto fala do ramo
     expect(m.pedidos[0].conteudo.some((c) => c.tipo === 'texto' && /beleza/i.test(c.texto))).toBe(true)
@@ -183,6 +184,52 @@ describe('admin', () => {
     const m = montar({ admin: true })
     const r = await descreverFotos({ paths: [`${UID}/negocio/a.jpg`, 'turismo/a.jpg'], ramo: 'beleza' }, m.deps)
     expect(r.status).toBe(403)
+    expect(m.pedidos).toHaveLength(0)
+  })
+})
+
+describe('expressão da foto', () => {
+  const comExpressao = (expressao: unknown): RespostaIA => ({ ok: true, tokensEntrada: 1, tokensSaida: 1,
+    dados: { descricao: 'Moça de frente.', serve: true, motivo: null, expressao } })
+
+  test('a IA diz sorrindo: grava sorrindo', async () => {
+    const m = montar({ resposta: () => comExpressao('sorrindo') })
+    await descreverFotos({ paths: [`${UID}/negocio/a.jpg`] }, m.deps)
+    expect(m.gravadas[0].expressao).toBe('sorrindo')
+  })
+
+  test('valor fora da lista (ou ausente) grava neutra', async () => {
+    for (const v of ['feliz', 3, null, undefined]) {
+      const m = montar({ resposta: () => comExpressao(v) })
+      await descreverFotos({ paths: [`${UID}/negocio/a.jpg`] }, m.deps)
+      expect(m.gravadas[0].expressao).toBe('neutra')
+    }
+  })
+
+  test('o pedido à IA exige expressao no esquema', async () => {
+    const m = montar()
+    await descreverFotos({ paths: [`${UID}/negocio/a.jpg`] }, m.deps)
+    const esq = m.pedidos[0].esquema as { required: string[] }
+    expect(esq.required).toContain('expressao')
+  })
+
+  test('admin com redescrever descreve de novo só as já descritas sem expressão', async () => {
+    const m = montar({ admin: true, cliente: null, descritas: ['beleza/a.jpg', 'beleza/b.jpg'], semExpressao: ['beleza/a.jpg'] })
+    const r = await descreverFotos({ paths: ['beleza/a.jpg', 'beleza/b.jpg', 'beleza/c.jpg'], ramo: 'beleza', redescrever: true }, m.deps)
+    expect(r.corpo).toMatchObject({ descritas: 2 })
+    expect(m.gravadas.map((g) => g.path).sort()).toEqual(['beleza/a.jpg', 'beleza/c.jpg'])
+  })
+
+  test('admin sem redescrever: foto já descrita continua pulada', async () => {
+    const m = montar({ admin: true, cliente: null, descritas: ['beleza/a.jpg'], semExpressao: ['beleza/a.jpg'] })
+    const r = await descreverFotos({ paths: ['beleza/a.jpg'], ramo: 'beleza' }, m.deps)
+    expect(r.corpo).toEqual({ descritas: 0, fotos: [] })
+  })
+
+  test('cliente com redescrever: ignorado', async () => {
+    const m = montar({ descritas: [`${UID}/negocio/a.jpg`], semExpressao: [`${UID}/negocio/a.jpg`] })
+    const r = await descreverFotos({ paths: [`${UID}/negocio/a.jpg`], redescrever: true }, m.deps)
+    expect(r.corpo).toEqual({ descritas: 0, fotos: [] })
     expect(m.pedidos).toHaveLength(0)
   })
 })

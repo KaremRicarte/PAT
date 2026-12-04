@@ -16,12 +16,12 @@ test('(f) foto escura: serve false com o motivo', async () => {
   })
   const r = await descreverFoto(chamar, { url: 'https://exemplo/f.jpg', contexto: 'Loja de ferramentas · Furadeira' })
   expect(r).toEqual({
-    descricao: 'Mesa de madeira com ferramentas, quase sem luz.', serve: false, motivo: 'A foto está escura demais.',
+    descricao: 'Mesa de madeira com ferramentas, quase sem luz.', serve: false, motivo: 'A foto está escura demais.', expressao: 'neutra',
     tokens: { entrada: 1500, saida: 80 },
   })
   expect(pedidos[0].conteudo).toContainEqual({ tipo: 'imagem', url: 'https://exemplo/f.jpg' })
   expect(pedidos[0].conteudo.some((c) => c.tipo === 'texto' && c.texto.includes('Furadeira'))).toBe(true)
-  expect((pedidos[0].esquema as { required: string[] }).required.sort()).toEqual(['descricao', 'motivo', 'serve'])
+  expect((pedidos[0].esquema as { required: string[] }).required.sort()).toEqual(['descricao', 'expressao', 'motivo', 'serve'])
   expect(pedidos[0].sistema).toMatch(/nítida/)
 })
 
