@@ -122,11 +122,30 @@ export async function carregarNegocio(supabase, uid) {
 }
 
 // Análise das fotos feita pela IA: Map path -> { serve, motivo, expressao }. Sem análise (ou erro), mapa vazio: todas servem.
+// Fotos antigas, descritas sem expressão: refeitas em segundo plano, uma vez por foto por sessão da página.
+const jaRefeitas = new Set()
+
 export async function carregarFotosInfo(supabase, uid) {
   try {
-    const { data, error } = await supabase.from('fotos_ia').select('path, serve, motivo, expressao').eq('cliente_id', uid)
+    const { data, error } = await supabase.from('fotos_ia').select('path, serve, motivo, expressao, origem').eq('cliente_id', uid)
     if (error) throw error
-    return new Map((data ?? []).map((x) => [x.path, { serve: x.serve, motivo: x.motivo, expressao: x.expressao }]))
+    const mapa = new Map((data ?? []).map((x) => [x.path, { serve: x.serve, motivo: x.motivo, expressao: x.expressao }]))
+    const faltam = (data ?? []).filter((x) => x.origem === 'cliente' && x.expressao == null && !jaRefeitas.has(x.path))
+      .map((x) => x.path).slice(0, 30)
+    if (faltam.length && supabase.functions?.invoke) {
+      faltam.forEach((p) => jaRefeitas.add(p))
+      // sem await: nada trava a tela; o mapa devolvido é atualizado quando a IA responde
+      Promise.resolve(invocar(supabase, 'descrever-fotos', { body: { paths: faltam, redescrever: true } }))
+        .then((r) => {
+          if (r?.error) throw r.error
+          for (const f of r?.data?.fotos ?? []) {
+            const info = mapa.get(f.path)
+            if (info && f.expressao) info.expressao = f.expressao
+          }
+        })
+        .catch((e) => console.error(e))
+    }
+    return mapa
   } catch (e) {
     console.error(e)
     return new Map()

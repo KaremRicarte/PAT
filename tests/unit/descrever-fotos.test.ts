@@ -48,8 +48,8 @@ describe('cliente', () => {
     const r = await descreverFotos({ paths: [`${UID}/negocio/a.jpg`, `${OUTRO}/negocio/x.jpg`, `${UID}/produtos/b.jpg`] }, m.deps)
     expect(r.status).toBe(200)
     expect(r.corpo).toEqual({ descritas: 2, fotos: [
-      { path: `${UID}/negocio/a.jpg`, serve: true, motivo: null },
-      { path: `${UID}/produtos/b.jpg`, serve: false, motivo: 'Escura demais.' },
+      { path: `${UID}/negocio/a.jpg`, serve: true, motivo: null, expressao: 'neutra' },
+      { path: `${UID}/produtos/b.jpg`, serve: false, motivo: 'Escura demais.', expressao: 'neutra' },
     ] })
     expect(m.urls.every(([b, p]) => b === 'marcas' && p.startsWith(`${UID}/`))).toBe(true)
     expect(m.gravadas).toContainEqual({ path: `${UID}/negocio/a.jpg`, cliente_id: UID, origem: 'cliente', ramo: 'beleza',
@@ -226,10 +226,19 @@ describe('expressão da foto', () => {
     expect(r.corpo).toEqual({ descritas: 0, fotos: [] })
   })
 
-  test('cliente com redescrever: ignorado', async () => {
-    const m = montar({ descritas: [`${UID}/negocio/a.jpg`], semExpressao: [`${UID}/negocio/a.jpg`] })
-    const r = await descreverFotos({ paths: [`${UID}/negocio/a.jpg`], redescrever: true }, m.deps)
-    expect(r.corpo).toEqual({ descritas: 0, fotos: [] })
+  test('cliente com redescrever: refaz só as próprias fotos sem expressão e devolve a expressão', async () => {
+    const m = montar({ resposta: () => comExpressao('sorrindo'),
+      descritas: [`${UID}/negocio/a.jpg`, `${UID}/negocio/b.jpg`], semExpressao: [`${UID}/negocio/a.jpg`] })
+    const r = await descreverFotos({ paths: [`${UID}/negocio/a.jpg`, `${UID}/negocio/b.jpg`, `${OUTRO}/negocio/x.jpg`], redescrever: true }, m.deps)
+    expect(r.corpo).toEqual({ descritas: 1, fotos: [{ path: `${UID}/negocio/a.jpg`, serve: true, motivo: null, expressao: 'sorrindo' }] })
+    expect(m.gravadas[0]).toMatchObject({ path: `${UID}/negocio/a.jpg`, cliente_id: UID, origem: 'cliente' })
+    expect(m.usos).toHaveLength(1)
+    expect(m.usos[0].clienteId).toBe(UID)
+  })
+
+  test('cliente com redescrever só de fotos alheias: 403', async () => {
+    const m = montar({ descritas: [`${OUTRO}/negocio/x.jpg`], semExpressao: [`${OUTRO}/negocio/x.jpg`] })
+    expect((await descreverFotos({ paths: [`${OUTRO}/negocio/x.jpg`], redescrever: true }, m.deps)).status).toBe(403)
     expect(m.pedidos).toHaveLength(0)
   })
 })

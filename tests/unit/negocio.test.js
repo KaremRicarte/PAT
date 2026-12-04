@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 vi.mock('../../app/src/artes/imagens.js', () => ({ esquecerImagem: vi.fn() }))
 import { esquecerImagem } from '../../app/src/artes/imagens.js'
-import { medidaReduzida, validarItens, precoDoTexto, normalizarInsta } from '../../app/src/cliente/negocio.js'
+import { medidaReduzida, validarItens, precoDoTexto, normalizarInsta, carregarFotosInfo } from '../../app/src/cliente/negocio.js'
 
 test.each([
   [4000, 3000, 1600, { largura: 1600, altura: 1200 }],
@@ -372,4 +372,43 @@ test('salvarNicho grava só o nicho (sem espaços nas pontas)', async () => {
   expect(Object.keys(gravado).sort()).toEqual(['atualizado_em', 'nicho'])
   expect(gravado.nicho).toBe('Receitas fáceis')
   await expect(salvarNicho(fakeSimples([], false), 'u1', 'Receitas')).rejects.toThrow()
+})
+
+describe('carregarFotosInfo: refaz a expressão das fotos antigas', () => {
+  const montar = (linhas, resposta) => {
+    const invoke = vi.fn(async () => resposta)
+    const supabase = {
+      from: () => ({ select: () => ({ eq: async () => ({ data: linhas, error: null }) }) }),
+      functions: { invoke },
+    }
+    return { supabase, invoke }
+  }
+  const esperar = () => new Promise((ok) => setTimeout(ok, 0))
+
+  test('chama a função uma vez, com redescrever, e atualiza o mapa; não repete', async () => {
+    const linhas = [
+      { path: 'u9/a.jpg', serve: true, motivo: null, expressao: null, origem: 'cliente' },
+      { path: 'u9/b.jpg', serve: true, motivo: null, expressao: 'seria', origem: 'cliente' },
+      { path: 'u9/banco/c.jpg', serve: true, motivo: null, expressao: null, origem: 'pixabay' },
+    ]
+    const { supabase, invoke } = montar(linhas, { data: { fotos: [{ path: 'u9/a.jpg', expressao: 'sorrindo' }] }, error: null })
+    const mapa = await carregarFotosInfo(supabase, 'u9')
+    expect(invoke).toHaveBeenCalledTimes(1)
+    expect(invoke).toHaveBeenCalledWith('descrever-fotos', { body: { paths: ['u9/a.jpg'], redescrever: true } })
+    await esperar()
+    expect(mapa.get('u9/a.jpg').expressao).toBe('sorrindo')
+    await carregarFotosInfo(supabase, 'u9')
+    expect(invoke).toHaveBeenCalledTimes(1)
+  })
+
+  test('erro da função: só registra, o mapa segue', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { supabase } = montar([{ path: 'u8/a.jpg', serve: true, motivo: null, expressao: null, origem: 'cliente' }],
+      { data: null, error: new Error('x') })
+    const mapa = await carregarFotosInfo(supabase, 'u8')
+    await esperar()
+    expect(mapa.get('u8/a.jpg').expressao).toBeNull()
+    expect(spy).toHaveBeenCalled()
+    spy.mockRestore()
+  })
 })

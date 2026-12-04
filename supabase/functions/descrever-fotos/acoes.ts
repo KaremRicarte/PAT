@@ -15,7 +15,7 @@ export type LinhaFotoIA = {
   path: string, cliente_id: string | null, origem: 'cliente' | 'banco', ramo: string | null,
   descricao: string, serve: boolean, motivo: string | null, expressao: Expressao,
 }
-export type FotoDescrita = { path: string, serve: boolean, motivo: string | null }
+export type FotoDescrita = { path: string, serve: boolean, motivo: string | null, expressao: Expressao }
 
 export type DepsDescrever = {
   // quem chamou, do token validado pelo Auth (admin = app_metadata.role)
@@ -24,7 +24,7 @@ export type DepsDescrever = {
   // dos paths pedidos, os que já estão em fotos_ia
   jaDescritas: (paths: string[]) => Promise<string[]>,
   // URL assinada por alguns minutos; null se o arquivo não existe
-  // dos paths pedidos, os já em fotos_ia com expressao nula (só o admin usa, com redescrever)
+  // dos paths pedidos, os já em fotos_ia com expressao nula (usado com redescrever)
   semExpressao: (paths: string[]) => Promise<string[]>,
   urlAssinada: (bucket: 'marcas' | 'banco', path: string) => Promise<string | null>,
   // null = sem ANTHROPIC_API_KEY
@@ -73,8 +73,8 @@ export async function descreverFotos(entrada: unknown, deps: DepsDescrever): Pro
 
   if (!deps.chamar) return NADA
   const ja = new Set(await deps.jaDescritas(permitidos))
-  // redescrever (só admin): fotos já descritas, mas sem expressão, entram de novo (a linha é atualizada)
-  const de_novo = deps.quem.admin && corpo.redescrever === true && ja.size
+  // redescrever (admin no banco, cliente nas próprias fotos): fotos já descritas, mas sem expressão, entram de novo (a linha é atualizada)
+  const de_novo = corpo.redescrever === true && ja.size
     ? new Set(await deps.semExpressao([...ja])) : new Set<string>()
   const novos = permitidos.filter((p) => !ja.has(p) || de_novo.has(p))
   if (!novos.length) return NADA
@@ -103,7 +103,7 @@ export async function descreverFotos(entrada: unknown, deps: DepsDescrever): Pro
         if (!d) continue
         await deps.gravarFoto({ path, cliente_id: alvo.clienteId, origem: alvo.origem, ramo: alvo.ramo,
           descricao: d.descricao, serve: d.serve, motivo: d.motivo, expressao: d.expressao })
-        resultado[i] = { path, serve: d.serve, motivo: d.motivo }
+        resultado[i] = { path, serve: d.serve, motivo: d.motivo, expressao: d.expressao }
       } catch (e) {
         // uma foto com problema não derruba as outras
         console.error('descrever-fotos: falhou numa foto', path, e)
