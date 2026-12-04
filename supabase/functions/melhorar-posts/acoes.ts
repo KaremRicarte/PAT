@@ -6,10 +6,11 @@ import type { Ocasiao, PostGerado } from '../_shared/modelos/gerar.ts'
 import { RAMOS, ramoValido } from '../_shared/modelos/ramos/index.ts'
 import { escreverPost, manterQuadro, manterQuadroNaLegenda, type CamposDaIA, type ChamarIA, type ConteudoIA } from '../_shared/ia/escrever.ts'
 import { caminhoSeguro, fotoIlustrativa, fotosDoProduto, montarEntradaPost, SEM_DESCRICAO } from '../_shared/ia/entrada.ts'
+import { normalizarNicho, type Tom as TomDaFoto } from '../_shared/modelos/ideias.ts'
 import { criarPalavras } from '../_shared/ia/palavras.ts'
 import { descreverFoto } from '../_shared/ia/descrever.ts'
 import {
-  escolherImagemGeral, indiceDoRevezamento, temaDaImagem,
+  escolherDoBancoDoNicho, escolherImagemGeral, indiceDoRevezamento, temaDaImagem,
   type DepsImagens, type ImagemEscolhida,
 } from '../_shared/ia/imagens.ts'
 import { custoImagemGerada } from '../_shared/ia/custo.ts'
@@ -31,6 +32,8 @@ export type PostDaFila = {
   titulo_anterior?: string | null,
   // a ideia do banco que o post usa (pegar_posts_para_ia devolve a linha inteira): o quadro fica no título
   ideia_id?: string | null,
+  // tom da foto da arte (posts.tom, vem de pegar_posts_para_ia): decide a expressão da foto do banco da criadora
+  tom?: TomDaFoto | null,
   estado: string, postado_em: string | null, ia_em: string | null,
 }
 
@@ -44,6 +47,8 @@ export type InfoFoto = { descricao: string | null, serve: boolean | null }
 export type LinhaFotoIA = {
   path: string, cliente_id: string, origem: 'cliente' | 'banco' | 'pexels' | 'pixabay' | 'gerada', ramo: string | null,
   externo_id?: string, autor?: string | null, descricao: string, serve: boolean, motivo: string | null,
+  // cópia de foto do banco da criadora: guarda a expressão e o nicho (o app escolhe as fotos extras dos modelos por elas)
+  expressao?: 'sorrindo' | 'seria' | 'neutra', nicho?: string,
 }
 export type CamposGravados = CamposDaIA & { foto_path: string | null, origem: 'ia', ia_estado: 'pronto' }
 // adiado = sem tempo nesta execução: volta para a fila, intacto, para a próxima
@@ -280,6 +285,14 @@ async function melhorarComPrazo(
     }
     // todas reservadas por outros posts: repete a foto, na mesma ordem
     if (!achou) for (const path of ordem) if (!tentadas.has(path) && await tentar(path)) break
+  } else if (ramo === 'criadora') {
+    // criadora (só texto por padrão): se o banco do nicho dela tem foto livre, o post leva uma foto de modelo, escolhida por
+    // expressão × tom, sem a IA e sem Pexels/Pixabay/imagem gerada; sem foto livre, fica só o texto como sempre.
+    const escolhida = await escolherDoBancoDoNicho(deps, {
+      clienteId, ramo, temaDoPost: temaDaImagem(post), hoje: deps.hoje(), nicho: normalizarNicho(negocio.nicho), tom: post.tom,
+      postId: post.id, reservar: (path) => deps.reservar(clienteId, path),
+    })
+    if (escolhida) foto = await trazerParaOCliente(deps, clienteId, ramo, escolhida)
   } else if (!soTexto) {
     // post de tema geral: fotos do cliente -> banco próprio -> Pexels -> Pixabay -> imagem gerada -> só texto
     let descrever = DESCREVER_POR_POST
@@ -341,7 +354,8 @@ async function trazerParaOCliente(
       const path = await deps.copiarDoBanco(clienteId, e.path)
       if (!path) return null
       await deps.registrarUsada(clienteId, e.path)
-      await deps.gravarFoto({ path, cliente_id: clienteId, origem: 'banco', ramo, descricao: e.descricao, serve: true, motivo: null })
+      await deps.gravarFoto({ path, cliente_id: clienteId, origem: 'banco', ramo, descricao: e.descricao, serve: true, motivo: null,
+        ...(e.expressao ? { expressao: e.expressao } : {}), ...(e.nicho ? { nicho: e.nicho } : {}) })
       return { path, descricao: e.descricao }
     }
     if (!e.externo) return null

@@ -49,7 +49,8 @@ type Opcoes = {
   descrever?: (p: PedidoIA) => RespostaIA,
   escolher?: (p: PedidoIA) => RespostaIA,
   gravarPega?: boolean,
-  banco?: { path: string, descricao: string, serve?: boolean }[],
+  banco?: { path: string, descricao: string, serve?: boolean, expressao?: 'sorrindo' | 'seria' | 'neutra' | null, nicho?: string | null }[],
+  usadasBanco?: string[],
   pexels?: { id: string, url: string, autor: string, descricao?: string }[],
   // relógio falso (ms); cada chamada à IA pode avançá-lo
   relogio?: { t: number },
@@ -70,6 +71,7 @@ function montar(o: Opcoes = {}) {
   const usadas: [string, string][] = []
   const tempos: number[] = []
   const buscas: string[] = []
+  const bancoArgs: [string, string | undefined][] = []
   const geracoes: [string, string, number][] = []
   const relogio = o.relogio ?? { t: 0 }
   const chamar: ChamarIA = async (p) => {
@@ -90,8 +92,9 @@ function montar(o: Opcoes = {}) {
     fotosInfo: async (paths) => Object.fromEntries(paths.filter((p) => o.info?.[p]).map((p) => [p, o.info![p]])),
     urlAssinada: async (path) => { urls.push(path); return `https://assinada/${path}` },
     gravarFoto: async (l) => { fotosGravadas.push(l) },
-    bancoDoRamo: async () => { buscas.push('banco'); return o.banco ?? [] },
-    usadasPeloCliente: async () => [],
+    // como o banco de verdade: com nicho, só as fotos desse nicho
+    bancoDoRamo: async (ramo, nicho) => { buscas.push('banco'); bancoArgs.push([ramo, nicho]); return (o.banco ?? []).filter((f) => nicho === undefined || f.nicho === nicho) },
+    usadasPeloCliente: async () => o.usadasBanco ?? [],
     buscarPexels: async () => { buscas.push('pexels'); return o.pexels ?? [] },
     buscarPixabay: async () => [],
     idsUsados: async () => [],
@@ -105,7 +108,7 @@ function montar(o: Opcoes = {}) {
     marcar: async (p, estado) => { marcados.push({ id: p.id, estado }) },
     hoje: () => '2026-11-17',
   }
-  return { deps, pedidos, usos, gravados, marcados, fotosGravadas, urls, copias, usadas, tempos, buscas, geracoes }
+  return { deps, pedidos, usos, gravados, marcados, fotosGravadas, urls, copias, usadas, tempos, buscas, geracoes, bancoArgs }
 }
 
 const imagensDo = (p: PedidoIA) => p.conteudo.filter((c) => c.tipo === 'imagem').map((c) => (c as { url: string }).url)
@@ -701,4 +704,82 @@ test('a escolha da imagem exige que ela mostre o assunto do texto (senão, nenhu
   const { INSTRUCOES_ESCOLHA } = await import('../../supabase/functions/_shared/ia/instrucoes.ts')
   expect(INSTRUCOES_ESCOLHA).toContain('mostrar o assunto do texto')
   expect(INSTRUCOES_ESCOLHA).toContain('Foto de um destino ou lugar específico só serve se o post fala desse lugar')
+})
+
+describe('criadora: foto do banco do nicho, por regra (sem a IA)', () => {
+  const NICHO = 'autoestima feminina'
+  const banco = [
+    { path: 'criadora/a1.jpg', descricao: 'Mulher sorrindo.', serve: true, expressao: 'sorrindo' as const, nicho: NICHO },
+    { path: 'criadora/a2.jpg', descricao: 'Mulher séria.', serve: true, expressao: 'seria' as const, nicho: NICHO },
+    { path: 'criadora/o1.jpg', descricao: 'Outro nicho, séria.', serve: true, expressao: 'seria' as const, nicho: 'maternidade' },
+  ]
+  const cri = (nicho: string | null = 'Autoestima Feminina') => contexto({
+    ramo: 'criadora', produtos: [], negocio: { nome: 'Karem', insta: null, tom: 'proximo', fotos: [], nicho },
+  })
+  const pg = (extra: Partial<PostDaFila> = {}) => post({ produto_id: null, ...extra })
+  const escolhas = (m: ReturnType<typeof montar>) => m.pedidos.filter((p) => p.esquema === ESQUEMA_ESCOLHA)
+
+  test('post intimo recebe a foto seria do nicho do cliente; nenhuma chamada de escolha da IA', async () => {
+    const m = montar({ ctx: cri(), banco })
+    expect(await melhorarUmPost(m.deps, pg({ tom: 'intimo' }))).toBe('pronto')
+    expect(m.bancoArgs).toEqual([['criadora', NICHO]])
+    expect(escolhas(m)).toEqual([])
+    expect(m.copias).toEqual(['criadora/a2.jpg'])
+    expect(m.usadas).toEqual([[UID, 'criadora/a2.jpg']])
+    expect(m.gravados[0].campos.foto_path).toBe(`${UID}/banco/banco-a2.jpg`)
+    expect(m.fotosGravadas).toContainEqual({ path: `${UID}/banco/banco-a2.jpg`, cliente_id: UID, origem: 'banco', ramo: 'criadora',
+      descricao: 'Mulher séria.', serve: true, motivo: null, expressao: 'seria', nicho: NICHO })
+  })
+
+  test('post leve (ou sem tom) recebe a sorrindo', async () => {
+    const m = montar({ ctx: cri(), banco })
+    await melhorarUmPost(m.deps, pg({ tom: 'leve' }))
+    await melhorarUmPost(montar({ ctx: cri(), banco }).deps, pg({ tom: null }))
+    expect(m.copias).toEqual(['criadora/a1.jpg'])
+  })
+
+  test('nunca foto de outro nicho: so a de outro nicho no banco -> nao usa o banco', async () => {
+    const m = montar({ ctx: cri(), banco: [banco[2]], gerada: null })
+    await melhorarUmPost(m.deps, pg({ tom: 'intimo' }))
+    expect(m.copias).not.toContain('criadora/o1.jpg')
+    expect(m.copias.some((c) => c.startsWith('criadora/'))).toBe(false)
+  })
+
+  test('sem foto livre no nicho (usadas em 90 dias): fica so o texto, como a criadora sempre foi (sem Pexels, sem imagem gerada)', async () => {
+    const m = montar({ ctx: cri(), banco, usadasBanco: ['criadora/a1.jpg', 'criadora/a2.jpg'],
+      pexels: [{ id: '9', url: 'https://images.pexels.com/9.jpg', autor: 'Ana' }], gerada: GERADA })
+    expect(await melhorarUmPost(m.deps, pg({ tom: 'intimo' }))).toBe('pronto')
+    expect(m.copias).toEqual([])
+    expect(m.buscas).not.toContain('pexels')
+    expect(m.gravados[0].campos.foto_path).toBeNull()
+  })
+
+  test('dois posts do mesmo lote nao pegam a mesma foto enquanto ha outras livres', async () => {
+    const reservadas = new Set<string>()
+    const m = montar({ ctx: cri(), banco, reservadas })
+    await Promise.all([melhorarUmPost(m.deps, pg({ id: 'p1', tom: 'leve' })), melhorarUmPost(m.deps, pg({ id: 'p2', tom: 'leve' }))])
+    expect(new Set(m.copias).size).toBe(2)
+  })
+
+  test('post sem foto marcado pelo cliente continua sem foto', async () => {
+    const m = montar({ ctx: cri(), banco })
+    await melhorarUmPost(m.deps, pg({ tom: 'intimo', sem_foto: true }))
+    expect(m.copias).toEqual([])
+  })
+
+  test('criadora sem nicho preenchido: nao usa o banco', async () => {
+    const m = montar({ ctx: cri(null), banco, gerada: null })
+    await melhorarUmPost(m.deps, pg({ tom: 'intimo' }))
+    expect(m.buscas).not.toContain('banco')
+  })
+
+  test('ramo que nao e criadora continua igual: a IA escolhe e o banco e pedido so pelo ramo', async () => {
+    const m = montar({ ctx: contexto({ produtos: [] }), banco: [{ path: 'beleza/b1.jpg', descricao: 'Pincéis.', serve: true }],
+      escolher: () => ok({ id: 'beleza/b1.jpg' }) })
+    await melhorarUmPost(m.deps, pg({ tom: 'intimo' }))
+    expect(m.bancoArgs).toEqual([['beleza', undefined]])
+    expect(escolhas(m)).toHaveLength(1)
+    expect(m.fotosGravadas.find((f) => f.origem === 'banco')).toEqual({ path: `${UID}/banco/banco-b1.jpg`, cliente_id: UID,
+      origem: 'banco', ramo: 'beleza', descricao: 'Pincéis.', serve: true, motivo: null })
+  })
 })

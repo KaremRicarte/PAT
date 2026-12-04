@@ -183,7 +183,7 @@ export async function definirRedes(id, redes) {
 // ===== Banco de imagens =====
 export async function listarBanco(ramo) {
   const { data, error } = await supabase.from('fotos_ia')
-    .select('path, descricao, serve, motivo')
+    .select('path, descricao, serve, motivo, nicho')
     .eq('origem', 'banco').eq('ramo', ramo).is('cliente_id', null).order('path')
   if (error) throw error
   return data
@@ -203,9 +203,10 @@ export async function enviarParaBanco(ramo, blob) {
 }
 
 // A função aceita até 30 fotos por chamada.
-export async function descreverBanco(paths, ramo) {
+// `nicho` só na criadora (o banco dela é dividido por nicho; a função exige).
+export async function descreverBanco(paths, ramo, nicho) {
   for (let i = 0; i < paths.length; i += 30) {
-    try { await invocar(supabase, 'descrever-fotos', { body: { paths: paths.slice(i, i + 30), ramo } }) } catch { /* segue sem descrição */ }
+    try { await invocar(supabase, 'descrever-fotos', { body: { paths: paths.slice(i, i + 30), ramo, ...(nicho ? { nicho } : {}) } }) } catch { /* segue sem descrição */ }
   }
 }
 

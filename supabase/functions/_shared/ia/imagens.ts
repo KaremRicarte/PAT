@@ -28,13 +28,16 @@ export function fotoDoLugar(a: {
 export type Origem = 'cliente' | 'banco' | 'pexels' | 'pixabay' | 'gerada'
 export type Candidata = { id: string, descricao?: string, url?: string }
 export type Externa = { id: string, url: string, autor: string, descricao?: string }
-export type FotoDoBanco = { path: string, descricao: string, serve?: boolean }
+// Expressão da pessoa na foto (null/ausente = ainda não descrita, vale como neutra) e nicho (só no banco da criadora).
+export type ExpressaoFoto = 'sorrindo' | 'seria' | 'neutra'
+export type FotoDoBanco = { path: string, descricao: string, serve?: boolean, expressao?: ExpressaoFoto | null, nicho?: string | null }
 export type FotoDoCliente = { path: string, descricao: string, serve: boolean, doNegocio?: boolean }
 
 export type DepsImagens = {
   // A IA vendo as candidatas e escolhendo pelo tema: devolve o id ou null (nenhuma serve).
   escolher: (candidatas: Candidata[], tema: string) => Promise<string | null>,
-  bancoDoRamo: (ramo: string) => Promise<FotoDoBanco[]>,
+  // `nicho` só vai para a criadora (o banco dela é dividido por nicho); os outros ramos chamam só com o ramo.
+  bancoDoRamo: (ramo: string, nicho?: string) => Promise<FotoDoBanco[]>,
   // Caminhos do banco que este cliente já recebeu desde `desdeISO` (AAAA-MM-DD).
   usadasPeloCliente: (clienteId: string, desdeISO: string) => Promise<string[]>,
   buscarPexels: (tema: string, idioma?: 'pt' | 'en') => Promise<Externa[]>,
@@ -51,6 +54,8 @@ export type DepsImagens = {
 
 export type ImagemEscolhida = {
   path: string, origem: Origem, descricao: string, externo?: { id: string, autor: string, url: string },
+  // só foto do banco da criadora: a cópia do cliente guarda os dois (o app escolhe fotos extras por expressão)
+  expressao?: ExpressaoFoto, nicho?: string,
 }
 
 const DIAS_SEM_REPETIR = 90
@@ -61,13 +66,58 @@ function desde(hoje: Date | string, dias: number): string {
   return d.toISOString().slice(0, 10)
 }
 
+// Hash simples (FNV-1a), o mesmo de hashTexto em app/src/artes/familia.js: a escolha é sempre a mesma para o mesmo post.
+function hash(s: string): number {
+  let h = 2166136261
+  for (const ch of s) { h ^= ch.codePointAt(0)!; h = Math.imul(h, 16777619) }
+  return h >>> 0
+}
+
+// Foto da criadora, por regra (sem a IA): expressão × tom. Intimo -> seria, depois neutra, e sorrindo só se não houver
+// outra; leve -> o inverso. Dentro do grupo, a ordem vem do post (mesmo post, mesma foto; posts diferentes, fotos
+// diferentes). `reservar` evita que dois posts do mesmo lote peguem a mesma foto enquanto sobram outras.
+export function escolherPorExpressao(livres: FotoDoBanco[], a: {
+  tom?: 'leve' | 'intimo' | null, postId: string, reservar?: (path: string) => boolean,
+}): FotoDoBanco | null {
+  const ordemDeGrupos: ExpressaoFoto[] = a.tom === 'intimo' ? ['seria', 'neutra', 'sorrindo'] : ['sorrindo', 'neutra', 'seria']
+  const rank = (f: FotoDoBanco) => ordemDeGrupos.indexOf(f.expressao ?? 'neutra')
+  const ordenadas = [...livres].sort((x, y) => rank(x) - rank(y)
+    || hash(`${a.postId}|${x.path}`) - hash(`${a.postId}|${y.path}`) || x.path.localeCompare(y.path))
+  if (!ordenadas.length) return null
+  return (a.reservar ? ordenadas.find((f) => a.reservar!(f.path)) : null) ?? ordenadas[0]
+}
+
+// Banco do nicho da criadora, por regra (sem IA): foto livre do nicho (reprovadas e as usadas pelo cliente nos últimos
+// 90 dias ficam de fora) escolhida por expressão × tom. null = sem nicho ou sem foto livre.
+export async function escolherDoBancoDoNicho(deps: Pick<DepsImagens, 'bancoDoRamo' | 'usadasPeloCliente'>, a: {
+  clienteId: string, ramo: string, temaDoPost: string, hoje: Date | string,
+  nicho?: string | null, tom?: 'leve' | 'intimo' | null, postId?: string, reservar?: (path: string) => boolean,
+}): Promise<ImagemEscolhida | null> {
+  if (!a.nicho) return null
+  const doNicho = (await deps.bancoDoRamo(a.ramo, a.nicho)).filter((f) => f.serve !== false && (f.nicho === undefined || f.nicho === a.nicho))
+  if (!doNicho.length) return null
+  const usadas = new Set(await deps.usadasPeloCliente(a.clienteId, desde(a.hoje, DIAS_SEM_REPETIR)))
+  const f = escolherPorExpressao(doNicho.filter((x) => !usadas.has(x.path)), { tom: a.tom, postId: a.postId ?? a.temaDoPost, reservar: a.reservar })
+  return f ? { path: f.path, origem: 'banco', descricao: f.descricao, ...(f.expressao ? { expressao: f.expressao } : {}), nicho: a.nicho } : null
+}
+
 // Ordem (spec §7 item 18): fotos do cliente -> banco próprio do ramo -> Pexels -> Pixabay (por palavras-chave, pt e
 // depois en) -> imagem gerada -> null (só texto). Post de aproximação: as Minhas fotos (do negócio) vêm primeiro.
 export async function escolherImagemGeral(deps: DepsImagens, a: {
   clienteId: string, ramo: string, temaDoPost: string, fotosDoCliente: FotoDoCliente[], hoje: Date | string,
   aproximacao?: boolean, formato: 'feed' | 'vertical',
+  // criadora: nicho do cliente (normalizado), tom do post e id do post (semente) para a escolha por regra
+  nicho?: string | null, tom?: 'leve' | 'intimo' | null, postId?: string, reservar?: (path: string) => boolean,
 }): Promise<ImagemEscolhida | null> {
   const { clienteId, ramo, temaDoPost: tema } = a
+
+  // Criadora: a foto sai do banco do nicho dela, por regra, sem gastar a IA. Sem foto livre (ou sem nicho), segue a
+  // ordem de hoje; o banco de outro nicho nunca entra.
+  const daCriadora = ramo === 'criadora'
+  if (daCriadora) {
+    const f = await escolherDoBancoDoNicho(deps, a)
+    if (f) return f
+  }
 
   let doCliente = a.fotosDoCliente.filter((f) => f.serve !== false)
   let temaCliente = tema
@@ -82,7 +132,8 @@ export async function escolherImagemGeral(deps: DepsImagens, a: {
     if (f) return { path: f.path, origem: 'cliente', descricao: f.descricao }
   }
 
-  const banco = (await deps.bancoDoRamo(ramo)).filter((f) => f.serve !== false)
+  // criadora sem nicho não usa o banco (misturaria nichos); com nicho, o banco já foi olhado acima e não tinha foto livre
+  const banco = daCriadora ? [] : (await deps.bancoDoRamo(ramo)).filter((f) => f.serve !== false)
   if (banco.length) {
     const usadas = new Set(await deps.usadasPeloCliente(clienteId, desde(a.hoje, DIAS_SEM_REPETIR)))
     const livres = banco.filter((f) => !usadas.has(f.path))

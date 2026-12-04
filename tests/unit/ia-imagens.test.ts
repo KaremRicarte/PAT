@@ -208,3 +208,92 @@ describe('temaDaImagem', () => {
     expect(temaDaImagem({ titulo: '', pilar: 'bastidores' })).toBe('bastidores')
   })
 })
+
+describe('escolherImagemGeral: criadora com banco do nicho (sem IA)', () => {
+  const NICHO = 'autoestima feminina'
+  const banco = [
+    { path: 'criadora/s1.jpg', descricao: 'sorrindo', expressao: 'sorrindo' as const },
+    { path: 'criadora/s2.jpg', descricao: 'seria', expressao: 'seria' as const },
+    { path: 'criadora/n1.jpg', descricao: 'neutra', expressao: 'neutra' as const },
+    { path: 'criadora/s3.jpg', descricao: 'sem expressao' },
+  ]
+  const cri = { ...base, ramo: 'criadora', nicho: NICHO, temaDoPost: 'amor proprio', postId: 'p1' }
+  function d(o: Partial<DepsImagens> = {}, chamadas: unknown[] = []) {
+    return deps({
+      escolher: async (c) => { chamadas.push(c); return c[0]?.id ?? null },
+      bancoDoRamo: async (ramo, nicho) => { chamadas.push(['banco', ramo, nicho]); return banco },
+      ...o,
+    })
+  }
+
+  it('pede o banco do ramo filtrado pelo nicho e nunca chama a IA', async () => {
+    const ch: unknown[] = []
+    const r = await escolherImagemGeral(d({}, ch), { ...cri, tom: 'leve' })
+    expect(ch).toEqual([['banco', 'criadora', NICHO]])
+    expect(r).toMatchObject({ origem: 'banco', path: 'criadora/s1.jpg', expressao: 'sorrindo', nicho: NICHO })
+  })
+  it('tom intimo -> seria; depois neutra (foto sem expressao conta como neutra); sorrindo so por ultimo', async () => {
+    const usadas: string[] = []
+    const dd = d({ usadasPeloCliente: async () => usadas })
+    expect((await escolherImagemGeral(dd, { ...cri, tom: 'intimo' }))?.path).toBe('criadora/s2.jpg')
+    usadas.push('criadora/s2.jpg')
+    const n = (await escolherImagemGeral(dd, { ...cri, tom: 'intimo' }))?.path
+    expect(['criadora/n1.jpg', 'criadora/s3.jpg']).toContain(n)
+    usadas.push('criadora/n1.jpg', 'criadora/s3.jpg')
+    expect((await escolherImagemGeral(dd, { ...cri, tom: 'intimo' }))?.path).toBe('criadora/s1.jpg')
+  })
+  it('tom leve -> sorrindo; sem sorrindo livre, neutra antes da seria', async () => {
+    const dd = d({ usadasPeloCliente: async () => ['criadora/s1.jpg'] })
+    const p = (await escolherImagemGeral(dd, { ...cri, tom: 'leve' }))?.path
+    expect(['criadora/n1.jpg', 'criadora/s3.jpg']).toContain(p)
+  })
+  it('sem tom conta como leve', async () => {
+    expect((await escolherImagemGeral(d(), cri))?.path).toBe('criadora/s1.jpg')
+  })
+  it('pula usadas em 90 dias e reprovadas', async () => {
+    const dd = d({
+      bancoDoRamo: async () => [{ ...banco[0], serve: false }, banco[1], banco[2]],
+      usadasPeloCliente: async () => ['criadora/n1.jpg'],
+    })
+    expect((await escolherImagemGeral(dd, { ...cri, tom: 'leve' }))?.path).toBe('criadora/s2.jpg')
+  })
+  it('deterministica por post e variada entre posts', async () => {
+    const mesmas = await Promise.all([1, 2, 3].map(() => escolherImagemGeral(d(), { ...cri, tom: 'leve', postId: 'x' })))
+    expect(new Set(mesmas.map((r) => r?.path)).size).toBe(1)
+    const fartas = Array.from({ length: 8 }, (_, i) => ({ path: `criadora/f${i}.jpg`, descricao: 'f', expressao: 'sorrindo' as const }))
+    const usadas = new Set<string>()
+    for (let i = 0; i < 8; i++) {
+      const r = await escolherImagemGeral(d({ bancoDoRamo: async () => fartas }), { ...cri, tom: 'leve', postId: `post${i}` })
+      usadas.add(r!.path)
+    }
+    expect(usadas.size).toBeGreaterThan(3)
+  })
+  it('reserva: posts do mesmo lote nao pegam a mesma foto enquanto ha livres', async () => {
+    const reservadas = new Set<string>()
+    const reservar = (p: string) => { if (reservadas.has(p)) return false; reservadas.add(p); return true }
+    const dd = d({ bancoDoRamo: async () => banco })
+    const a = await escolherImagemGeral(dd, { ...cri, tom: 'leve', postId: 'a', reservar })
+    const b = await escolherImagemGeral(dd, { ...cri, tom: 'leve', postId: 'b', reservar })
+    expect(a?.path).not.toBe(b?.path)
+  })
+  it('banco do nicho sem foto livre -> ordem de hoje (Pexels), sem foto de outro nicho', async () => {
+    const dd = d({
+      bancoDoRamo: async () => banco, usadasPeloCliente: async () => banco.map((f) => f.path),
+      buscarPexels: async () => [{ id: 'p1', url: 'u1', autor: 'A' }],
+    })
+    expect(await escolherImagemGeral(dd, { ...cri, tom: 'leve' })).toMatchObject({ origem: 'pexels' })
+  })
+  it('criadora sem nicho: nao usa o banco (nunca mistura nichos)', async () => {
+    const ch: unknown[] = []
+    const r = await escolherImagemGeral(d({}, ch), { ...cri, nicho: null })
+    expect(ch.some((c) => Array.isArray(c) && c[0] === 'banco')).toBe(false)
+    expect(r?.origem).not.toBe('banco')
+  })
+  it('ramo que nao e criadora: IA escolhe, banco chamado so com o ramo (igual a hoje)', async () => {
+    const ch: unknown[] = []
+    const r = await escolherImagemGeral(d({ escolher: async (c) => { ch.push(c.map((x) => x.id)); return c[1].id },
+      bancoDoRamo: async (...a) => { ch.push(['banco', ...a]); return banco } }), { ...base, nicho: NICHO, tom: 'intimo' })
+    expect(ch).toEqual([['banco', 'salao'], banco.map((f) => f.path)])
+    expect(r).toMatchObject({ path: 'criadora/s2.jpg', origem: 'banco' })
+  })
+})

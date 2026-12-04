@@ -76,12 +76,15 @@ function criarDeps(): { deps: DepsMelhorar, pegar: (n: number) => Promise<PostDa
       if (error) throw error
     },
 
-    // banco próprio da administradora: só as fotos do ramo, já descritas (cliente_id nulo = do banco, não cópias)
-    async bancoDoRamo(ramo) {
-      const linhas = await ler<{ path: string, descricao: string | null, serve: boolean | null }[]>(
-        db.from('fotos_ia').select('path, descricao, serve').eq('origem', 'banco').is('cliente_id', null).eq('ramo', ramo))
+    // banco próprio da administradora: só as fotos do ramo, já descritas (cliente_id nulo = do banco, não cópias).
+    // Com `nicho` (criadora), só as desse nicho: o banco da criadora mistura nichos.
+    async bancoDoRamo(ramo, nicho) {
+      type L = { path: string, descricao: string | null, serve: boolean | null, expressao: 'sorrindo' | 'seria' | 'neutra' | null, nicho: string | null }
+      let q = db.from('fotos_ia').select('path, descricao, serve, expressao, nicho').eq('origem', 'banco').is('cliente_id', null).eq('ramo', ramo)
+      if (nicho !== undefined) q = q.eq('nicho', nicho)
+      const linhas = await ler<L[]>(q)
       return (linhas ?? []).filter((l) => l.descricao)
-        .map((l) => ({ path: l.path, descricao: l.descricao as string, ...(l.serve === null ? {} : { serve: l.serve }) }))
+        .map((l) => ({ path: l.path, descricao: l.descricao as string, expressao: l.expressao, nicho: l.nicho, ...(l.serve === null ? {} : { serve: l.serve }) }))
     },
     async usadasPeloCliente(clienteId, desde) {
       const linhas = await ler<{ path: string }[]>(

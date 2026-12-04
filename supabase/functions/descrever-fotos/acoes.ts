@@ -5,6 +5,7 @@ import type { Resposta } from '../admin-clientes/acoes.ts'
 import type { ChamarIA } from '../_shared/ia/escrever.ts'
 import { descreverFoto, type Expressao } from '../_shared/ia/descrever.ts'
 import { comLimiteEUso, type RegistroUso } from '../_shared/ia/uso.ts'
+import { normalizarNicho } from '../_shared/modelos/ideias.ts'
 import { RAMOS, ramoValido } from '../_shared/modelos/ramos/index.ts'
 
 export const MAX_FOTOS = 30
@@ -14,6 +15,8 @@ const EM_PARALELO = 3
 export type LinhaFotoIA = {
   path: string, cliente_id: string | null, origem: 'cliente' | 'banco', ramo: string | null,
   descricao: string, serve: boolean, motivo: string | null, expressao: Expressao,
+  // só no banco da criadora (admin): nicho normalizado da foto
+  nicho?: string,
 }
 export type FotoDescrita = { path: string, serve: boolean, motivo: string | null, expressao: Expressao }
 
@@ -51,12 +54,15 @@ export async function descreverFotos(entrada: unknown, deps: DepsDescrever): Pro
   const pedidos = lerPaths(corpo)
   if (!pedidos) return r(400, `Envie de 1 a ${MAX_FOTOS} fotos.`)
 
-  let alvo: { bucket: 'marcas' | 'banco', pasta: string, clienteId: string | null, origem: 'cliente' | 'banco', ramo: string | null, contexto: string }
+  let alvo: { bucket: 'marcas' | 'banco', pasta: string, clienteId: string | null, origem: 'cliente' | 'banco', ramo: string | null, contexto: string, nicho?: string }
   if (deps.quem.admin) {
     if (!ramoValido(corpo.ramo)) return r(400, 'Escolha o ramo.')
     const ramo = corpo.ramo
-    alvo = { bucket: 'banco', pasta: `${ramo}/`, clienteId: null, origem: 'banco', ramo,
-      contexto: `Banco de imagens do ramo ${RAMOS[ramo].nome}: foto para posts de vários negócios do ramo.` }
+    // o banco da criadora é dividido por nicho: sem nicho a foto não teria a quem servir
+    const nicho = ramo === 'criadora' ? normalizarNicho(typeof corpo.nicho === 'string' ? corpo.nicho : null) : null
+    if (ramo === 'criadora' && !nicho) return r(400, 'Informe o nicho das fotos.')
+    alvo = { bucket: 'banco', pasta: `${ramo}/`, clienteId: null, origem: 'banco', ramo, ...(nicho ? { nicho } : {}),
+      contexto: `Banco de imagens do ramo ${RAMOS[ramo].nome}${nicho ? ` (nicho ${nicho})` : ''}: foto para posts de vários negócios do ramo.` }
   } else {
     const cliente = await deps.cliente()
     if (!cliente || cliente.situacao !== 'ativo' || cliente.senha_provisoria) return r(403, 'Seu acesso não permite enviar fotos.')
@@ -102,7 +108,8 @@ export async function descreverFotos(entrada: unknown, deps: DepsDescrever): Pro
         // falhou (ou limite): não grava; a foto é descrita numa próxima vez
         if (!d) continue
         await deps.gravarFoto({ path, cliente_id: alvo.clienteId, origem: alvo.origem, ramo: alvo.ramo,
-          descricao: d.descricao, serve: d.serve, motivo: d.motivo, expressao: d.expressao })
+          descricao: d.descricao, serve: d.serve, motivo: d.motivo, expressao: d.expressao,
+          ...(alvo.nicho ? { nicho: alvo.nicho } : {}) })
         resultado[i] = { path, serve: d.serve, motivo: d.motivo, expressao: d.expressao }
       } catch (e) {
         // uma foto com problema não derruba as outras

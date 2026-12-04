@@ -11,6 +11,10 @@ export function areaBanco() {
   const ramo = el('select', { id: 'banco-ramo', 'aria-label': t('admin.ramo') },
     el('option', { value: '', texto: t('admin.ramo.escolha') }),
     listaRamos().map((r) => el('option', { value: r.id, texto: r.nome })))
+  // o banco da criadora é dividido por nicho: o campo só aparece nesse ramo e é obrigatório nele
+  const nicho = el('input', { id: 'banco-nicho', type: 'text', placeholder: t('banco.nicho'), 'aria-label': t('banco.nicho') })
+  nicho.hidden = true
+  nicho.value = ''
   const entrada = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true })
   const enviar = el('button', { type: 'button', texto: t('banco.enviar'), disabled: true })
   const msg = el('div', { class: 'aviso' })
@@ -55,6 +59,7 @@ export function areaBanco() {
       : el('span', { class: d.serve ? 'selo bom' : 'selo ruim', texto: d.serve ? t('banco.serve') : t('banco.naoserve') })
     const no = el('div', { class: 'cartao-banco' }, img,
       el('p', { texto: d?.descricao ?? '' }), selo,
+      d?.nicho ? el('p', { class: 'muted', texto: t('banco.nicho.da', { nicho: d.nicho }) }) : null,
       d && !d.serve && d.motivo ? el('p', { class: 'muted', texto: d.motivo }) : null, remover)
     return { no, img, path }
   }
@@ -62,6 +67,8 @@ export function areaBanco() {
   async function subir(arquivos) {
     if (!ramo.value) return erro(t('banco.escolha'))
     const lote = ramo.value
+    const nichoDoLote = lote === 'criadora' ? nicho.value.trim() : undefined
+    if (lote === 'criadora' && !nichoDoLote) return erro(t('banco.nicho.pede'))
     if (ocupado) return
     if (!arquivos.length) return
     const candidatas = arquivos.filter(ehFoto)
@@ -69,6 +76,7 @@ export function areaBanco() {
     ocupado = true
     enviar.disabled = true
     ramo.disabled = true
+    nicho.disabled = true
     try {
       const paths = []
       let falhas = 0
@@ -81,7 +89,7 @@ export function areaBanco() {
       }
       if (paths.length) {
         msg.replaceChildren(el('p', { class: 'muted', role: 'status', texto: t('banco.descrevendo') }))
-        await descreverBanco(paths, lote)
+        await descreverBanco(paths, lote, nichoDoLote)
       }
       if (falhas) erro(t('banco.falhas', { n: falhas })); else msg.replaceChildren()
       await recarregar()
@@ -91,17 +99,18 @@ export function areaBanco() {
     } finally {
       ocupado = false
       ramo.disabled = false
+      nicho.disabled = false
       enviar.disabled = !ramo.value
     }
   }
 
-  ramo.addEventListener('change', () => { if (ocupado) return; enviar.disabled = !ramo.value; msg.replaceChildren(); recarregar() })
+  ramo.addEventListener('change', () => { if (ocupado) return; nicho.hidden = ramo.value !== 'criadora'; enviar.disabled = !ramo.value; msg.replaceChildren(); recarregar() })
   enviar.addEventListener('click', () => entrada.click())
   entrada.addEventListener('change', () => { const f = [...entrada.files]; entrada.value = ''; subir(f) })
 
   return el('section', { class: 'banco' },
     el('h2', { texto: t('banco.titulo') }),
     el('p', { class: 'muted', texto: t('banco.licenca') }),
-    el('div', { class: 'banco-barra' }, ramo, enviar, entrada),
+    el('div', { class: 'banco-barra' }, ramo, nicho, enviar, entrada),
     msg, resumo, grade)
 }

@@ -170,6 +170,23 @@ describe('admin', () => {
     expect(m.pedidos[0].conteudo.some((c) => c.tipo === 'texto' && /beleza/i.test(c.texto))).toBe(true)
   })
 
+  test('criadora: exige o nicho (400 sem ele, sem chamar a IA) e grava o nicho normalizado', async () => {
+    const m = montar({ admin: true, cliente: null })
+    expect((await descreverFotos({ paths: ['criadora/a.jpg'], ramo: 'criadora' }, m.deps)).status).toBe(400)
+    expect((await descreverFotos({ paths: ['criadora/a.jpg'], ramo: 'criadora', nicho: '   ' }, m.deps)).status).toBe(400)
+    expect(m.pedidos).toHaveLength(0)
+    const r = await descreverFotos({ paths: ['criadora/a.jpg'], ramo: 'criadora', nicho: '  Autoestima   Feminina ' }, m.deps)
+    expect(r.status).toBe(200)
+    expect(m.gravadas[0]).toEqual({ path: 'criadora/a.jpg', cliente_id: null, origem: 'banco', ramo: 'criadora', nicho: 'autoestima feminina',
+      descricao: 'Fachada da loja.', serve: true, motivo: null, expressao: 'neutra' })
+  })
+
+  test('outro ramo: o nicho enviado e ignorado (a linha continua igual a de hoje)', async () => {
+    const m = montar({ admin: true, cliente: null })
+    await descreverFotos({ paths: ['beleza/a.jpg'], ramo: 'beleza', nicho: 'qualquer' }, m.deps)
+    expect(m.gravadas[0]).not.toHaveProperty('nicho')
+  })
+
   test('ramo inválido: 400', async () => {
     const m = montar({ admin: true })
     expect((await descreverFotos({ paths: ['xyz/a.jpg'], ramo: 'xyz' }, m.deps)).status).toBe(400)
