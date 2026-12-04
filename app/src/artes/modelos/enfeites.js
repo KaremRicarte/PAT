@@ -4,7 +4,7 @@ import { NICHO_AUTOESTIMA } from './catalogo.js'
 export const ENFEITES = Object.freeze({ [NICHO_AUTOESTIMA]: Object.freeze(['flor', 'ramo']) })
 
 // Os enfeites do nicho ([] para nicho sem kit).
-export const enfeitesDoNicho = (nicho) => [...(Object.hasOwn(ENFEITES, nicho) ? ENFEITES[nicho] : [])]
+export const enfeitesDoNicho = (nicho) => [...(Object.prototype.hasOwnProperty.call(ENFEITES, nicho) ? ENFEITES[nicho] : [])]
 
 // Flor: 5 pétalas elípticas e miolo amarelado (caixa de lado `tam`, canto em x, y).
 function flor(ctx, x, y, tam, cor) {

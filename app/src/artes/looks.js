@@ -1,4 +1,5 @@
 import { fontesDaFamilia } from './familia.js'
+import { FONTES_DOS_MODELOS } from './modelos/comum.js'
 
 // Estilo da arte de cada ramo (tabela LOOKS do v1, bancada/index.html).
 // fd = fonte do título, fb = fonte do texto, dw = peso do título, hs = escala do título,
@@ -25,5 +26,6 @@ export function lookDoRamo(ramoId) {
 export function fontesDoLook(look) {
   const base = [`${look.dw} 40px ${look.fd}`, `800 40px ${look.fb}`, `700 40px ${look.fb}`]
   const estilo = Object.keys(LOOKS).find((k) => LOOKS[k] === look) ?? 'varejo'
-  return [...base, ...fontesDaFamilia(estilo)] // e as da família de artes (familia.js)
+  // e as da família de artes (familia.js) e as dos modelos com foto (letra cursiva e de máquina)
+  return [...base, ...fontesDaFamilia(estilo), ...FONTES_DOS_MODELOS]
 }

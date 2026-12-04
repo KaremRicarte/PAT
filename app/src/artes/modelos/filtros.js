@@ -68,7 +68,8 @@ export function quente(d) {
   return d
 }
 
-const tela = (w, h) => typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h)
+// Uma tela fora da página (OffscreenCanvas; sem ele, um <canvas> do documento).
+export const tela = (w, h) => typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h)
   : Object.assign(document.createElement('canvas'), { width: w, height: h })
 
 // A foto desfocada cobrindo (x, y, w, h): desenha pequena e amplia de volta (duas vezes, para ficar suave).

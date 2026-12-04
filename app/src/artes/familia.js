@@ -72,9 +72,9 @@ export function escolherArte(post, posts = []) {
 export const rgb = (h) => { const n = parseInt(String(h ?? '#888888').slice(1, 7), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255] }
 const hex = (r, g, b) => `#${[r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`
 export const misturar = (a, b, k) => { const x = rgb(a), y = rgb(b); return hex(...x.map((v, i) => v + (y[i] - v) * k)) }
-const luminancia = (h) => { const c = rgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] }
-const sobre = (fundo, escura, clara) => (luminancia(fundo) > 0.4 ? escura : clara)
-const alfa = (h, a) => { const [r, g, b] = rgb(h); return `rgba(${r},${g},${b},${a})` }
+export const luminancia = (h) => { const c = rgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] }
+export const sobre = (fundo, escura, clara) => (luminancia(fundo) > 0.4 ? escura : clara)
+export const alfa = (h, a) => { const [r, g, b] = rgb(h); return `rgba(${r},${g},${b},${a})` }
 const saturacao = (h) => { const c = rgb(h), mx = Math.max(...c), mn = Math.min(...c); return mx ? (mx - mn) / mx : 0 }
 export const contraste = (a, b) => { const [x, y] = [luminancia(a), luminancia(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
 // escurece a cor até ter `min` de contraste com o branco
@@ -83,7 +83,7 @@ const escurecerAte = (cor, min) => { let c = cor; for (let k = 0; k < 30 && cont
 // A cor de destaque sobre um fundo: se não contrastar (ex.: azul sobre azul), vira um tom claro ou escuro dela.
 // a cor da marca clareada (fundo escuro) ou escurecida (fundo claro) até ter contraste para ícone (4,5:1)
 const corDoIcone = (cor, fundo) => { const alvo = luminancia(fundo) < 0.3 ? '#ffffff' : '#000000'; let c = cor; for (let k = 0; k < 20 && contraste(c, fundo) < 4.5; k++) c = misturar(c, alvo, 0.15); return c }
-const destacar = (cor, fundo) => (contraste(cor, fundo) >= 3 ? cor : luminancia(fundo) < 0.3 ? misturar(cor, '#ffffff', 0.6) : misturar(cor, '#000000', 0.5))
+export const destacar = (cor, fundo) => (contraste(cor, fundo) >= 3 ? cor : luminancia(fundo) < 0.3 ? misturar(cor, '#ffffff', 0.6) : misturar(cor, '#000000', 0.5))
 
 // Os papéis das cores nas artes, venham as cores do cliente em qualquer ordem:
 // c1 = destaque (a mais viva das duas); c2 = a tinta escura (a mais escura, escurecida até o texto ler bem).
@@ -152,7 +152,7 @@ export function montar(ctx, texto, { tam, min = 0.55, largura, altura, lh = 1.12
   return { s, linhas, lh, fonte, h: linhas.length * s * lh }
 }
 
-function pintar(ctx, b, x, y, cor, { alinhar = 'left', largura = 0, corItalico } = {}) {
+export function pintar(ctx, b, x, y, cor, { alinhar = 'left', largura = 0, corItalico } = {}) {
   ctx.textBaseline = 'top'
   ctx.textAlign = 'left'
   b.linhas.forEach((linha, i) => {
@@ -170,7 +170,7 @@ function pintar(ctx, b, x, y, cor, { alinhar = 'left', largura = 0, corItalico }
   })
 }
 
-function rotulo(f, texto, x, y, tam, cor, { alinhar = 'left', espacamento = 0.14, peso = 700, maxW } = {}) {
+export function rotulo(f, texto, x, y, tam, cor, { alinhar = 'left', espacamento = 0.14, peso = 700, maxW } = {}) {
   if (!texto) return
   const { ctx } = f
   ctx.save()
@@ -270,12 +270,13 @@ function fotoDeFundo(f, escurecer = 0.55) {
 
 // ---------- a folha: tudo o que as artes precisam ----------
 
-function folha(ctx, { pecas, cores, logo, foto, estilo, W, H, tipo, pagina, paginas = 1 }) {
+// `nicho`: o nicho do cliente (catalogo.js nichoDoCliente), para os enfeites dos modelos com foto (null = sem enfeite).
+export function folha(ctx, { pecas, cores, logo, foto, estilo, W, H, tipo, pagina, paginas = 1, nicho = null }) {
   // cores de uma data especial (temas.js) já vêm nos papéis certos; as do cliente passam pela paleta
   const { c1, c2 } = cores.fixas ? { c1: cores.cor1, c2: cores.cor2 } : paletaDaArte(cores.cor1, cores.cor2), voz = vozDe(estilo)
   const fonte = (peso) => (s, it) => `${it && voz.italico ? 'italic ' : ''}${peso} ${s}px ${voz.fd}`
   return {
-    ctx, W, H, u: W / 100, tipo, pagina, total: paginas, logo, foto, voz,
+    ctx, W, H, u: W / 100, tipo, pagina, total: paginas, logo, foto, voz, nicho,
     // Turismo: a palavra-tema da capa (as páginas de dentro ficam sem formas abstratas)
     palavra: pecas.palavra ?? null,
     blocos: pecas.blocos ?? { gancho: pecas.gancho ?? '', meios: pecas.meio ? [pecas.meio] : [], convite: pecas.convite ?? '' },

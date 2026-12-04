@@ -74,9 +74,10 @@ export function letraMao(f, texto, x, y, tam, cor, ang = 0, fonte = '"Parisienne
   ctx.restore()
 }
 
-// Polaroid: moldura branca com sombra e a foto quadrada no alto (margem fina e pé grosso), girada `ang` em volta do centro.
-export function polaroid(ctx, img, x, y, w, h, ang = 0) {
-  const m = w * 0.06, pe = h * 0.2
+// Polaroid: moldura branca com sombra e a foto no alto (margem fina e pé grosso), girada `ang` em volta do centro.
+// `pe`: a altura do pé (onde vai a legenda); sem ele, 20% da altura.
+export function polaroid(ctx, img, x, y, w, h, ang = 0, pe = h * 0.2) {
+  const m = w * 0.06
   ctx.save()
   ctx.translate(x + w / 2, y + h / 2); ctx.rotate(ang)
   ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = w * 0.04; ctx.shadowOffsetY = w * 0.015
