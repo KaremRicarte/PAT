@@ -542,3 +542,15 @@ test('texto sobre foto nos stories e no m9: um véu pintado depois da última fo
     }
   }
 })
+
+test('m35: o clipe fica no canto da polaroid, fora da zona do rosto (centro-alto da foto); m9 e m35 sem título não quebram; m9 só em story', async () => {
+  const { clipeDoRecibo } = await import('../../app/src/artes/modelos/paginas.js')
+  const u = 10.8, fw = 26 * u, fh = 32 * u, c = clipeDoRecibo(fw, fh, u)
+  const m = fw * 0.06, foto = { x: -fw / 2 + m, y: -fh / 2 + m, w: fw - 2 * m, h: fh - m - fh * 0.14 }
+  // zona do rosto: os 40% do meio na largura e os 60% de cima na altura
+  const rosto = { x: foto.x + foto.w * 0.3, y: foto.y, w: foto.w * 0.4, h: foto.h * 0.6 }
+  const cruza = c.x < rosto.x + rosto.w && c.x + c.w > rosto.x && c.y < rosto.y + rosto.h && c.y + c.h > rosto.y
+  expect(cruza).toBe(false)
+  for (const id of ['m9', 'm35']) expect(() => desenharT6(id, { post: { gancho: 'x' } })).not.toThrow()
+  expect(modeloPorId('m9').lugares).toEqual(['story'])
+})

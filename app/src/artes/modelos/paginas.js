@@ -99,6 +99,10 @@ function m33(f, v, [foto]) {
   assinatura(f, f.tinta)
 }
 
+// O clipe do m35, em coordenadas do centro da polaroid (fw x fh): no canto de cima à esquerda, quase todo na borda
+// branca, longe do rosto (que fica no alto, no centro da foto).
+export const clipeDoRecibo = (fw, fh, u) => ({ x: -fw / 2 + 1.2 * u, y: -fh / 2 - 3 * u, w: 4 * u, h: 10 * u })
+
 // ---------- 35. Recibo (nicho autoestima): o título do post e os itens, a foto presa no alto por um clipe ----------
 function m35(f, v, [foto]) {
   const { ctx, W, H, u } = f, k = coresDoModelo(f)
@@ -109,7 +113,7 @@ function m35(f, v, [foto]) {
   // encolhe tudo junto até o recibo caber entre a foto e a assinatura
   let L
   for (let esc = 1; esc >= 0.4; esc -= 0.05) {
-    const titulo = montar(ctx, v.titulo.toLocaleUpperCase('pt-BR'), { tam: 5.6 * u * esc, min: 1, largura: iw, altura: 1e6, fonte: maquina(700), lh: 1.2 })
+    const titulo = montar(ctx, (v.titulo ?? '').toLocaleUpperCase('pt-BR'), { tam: 5.6 * u * esc, min: 1, largura: iw, altura: 1e6, fonte: maquina(700), lh: 1.2 })
     const linhas = itens.map((t) => montar(ctx, t, { tam: 4.6 * u * esc, min: 1, largura: iw, altura: 1e6, fonte: maquina(400), lh: 1.25 }))
     const alturas = linhas.map((b) => b.h + 2.2 * u * esc)
     const topoTexto = fh - sobra + 7 * u, rh = topoTexto + titulo.h + 3 * u + alturas.reduce((a, c) => a + c, 0) + 5 * u
@@ -138,7 +142,7 @@ function m35(f, v, [foto]) {
   const fx = W / 2 - fw / 2 - 3 * u, fy = topoFoto + yo
   polaroid(ctx, foto, fx, fy, fw, fh, grau(-7), fh * 0.14)
   ctx.save(); ctx.translate(fx + fw / 2, fy + fh / 2); ctx.rotate(grau(-7))
-  ctx.strokeStyle = '#9aa0a6'; ctx.lineWidth = 0.6 * u; cantos(ctx, -2 * u, -fh / 2 - 3 * u, 4 * u, 10 * u, 2 * u); ctx.stroke(); ctx.restore()
+  ctx.strokeStyle = '#9aa0a6'; ctx.lineWidth = 0.6 * u; const c = clipeDoRecibo(fw, fh, u); cantos(ctx, c.x, c.y, c.w, c.h, 2 * u); ctx.stroke(); ctx.restore()
   granulado(f, 0.04)
   // os textos, no mesmo giro do papel
   ctx.save(); ctx.translate(W / 2, ry + L.rh / 2); ctx.rotate(grau(2))
@@ -189,7 +193,7 @@ function m9(f, v, [foto]) {
   veu(f, fh - 0.25 * H, fh, 0, 1, k.forte)
   ctx.fillStyle = k.forte; ctx.fillRect(0, fh, W, H - fh)
   const base = H - (PE + 7) * u, larg = W - 18 * u
-  const b = montar(ctx, v.titulo, { tam: 12 * u, min: 0.4, largura: larg, altura: base - fh - 18 * u, fonte: f.forte, lh: 1.05, italicoFinal: 2 })
+  const b = montar(ctx, v.titulo ?? '', { tam: 12 * u, min: 0.4, largura: larg, altura: base - fh - 18 * u, fonte: f.forte, lh: 1.05, italicoFinal: 2 })
   const yT = base - b.h
   // os enfeites do nicho acima do título (nicho sem kit: nenhum)
   const kit = enfeitesDoNicho(f.nicho)
