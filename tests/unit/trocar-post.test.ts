@@ -440,3 +440,18 @@ test('ideias do mês que não são lidas (linha inválida) ficam de fora sem err
   expect((await trocarPostDoCliente({ post_id: ID }, deps)).status).toBe(200)
   expect(gravado(deps).ideia_id).toBeNull()
 })
+
+test('criadora: foto de modelo do banco fica no post, mas a IA escreve sem imagem (R14)', async () => {
+  const modelo = 'c1/banco/banco-a2.jpg'
+  const { deps, pedidos } = comIA(() => ok(TEXTO_IA), {
+    cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'criadora' }),
+    negocio: async () => ({ nome: 'Karem', insta: null, tom: 'proximo', horario: '19:00', nicho: 'autoestima feminina' }),
+    produtos: async () => [{ id: 'p1', nome: 'Amor próprio', descricao: null, preco: null, preco_promo: null }],
+    post: async () => ({ ...POST, estrategia: 'crescer', data: '2026-12-09', ordem: 15, produto_id: 'p1', foto_path: modelo }),
+  })
+  expect((await trocarPostDoCliente({ post_id: ID }, deps)).status).toBe(200)
+  expect(pedidos).toHaveLength(1)
+  expect(pedidos[0].conteudo.filter((c) => c.tipo === 'imagem')).toEqual([])
+  expect(JSON.stringify(pedidos[0].conteudo)).toContain('foto ilustrativa de modelo')
+  expect(gravado(deps).foto_path).toBe(modelo)
+})

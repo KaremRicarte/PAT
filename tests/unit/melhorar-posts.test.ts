@@ -766,6 +766,7 @@ describe('criadora: foto do banco do nicho, por regra (sem a IA)', () => {
     await melhorarUmPost(m.deps, pg({ tom: 'intimo' }))
     expect(m.gravados[0].campos.foto_path).toBe(`${UID}/banco/banco-a2.jpg`)
     expect(imagensDo(m.pedidos.find((p) => p.esquema === ESQUEMA_POST)!)).toEqual([])
+    expect(JSON.stringify(m.pedidos.find((p) => p.esquema === ESQUEMA_POST))).toContain('foto ilustrativa de modelo')
   })
 
   test('post sem foto marcado pelo cliente continua sem foto', async () => {

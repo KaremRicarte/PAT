@@ -48,6 +48,8 @@ export type EntradaPost = {
   // contato: pacote com "Entrar em contato para as condições" (Turismo): o post do pacote sai sem valor
   produto: { nome: string, descricao: string | null, pacote?: string | null, contato?: boolean } | null,
   foto: { url: string, descricao: string, ilustrativa?: boolean } | null,
+  // criadora: o post tem uma foto de modelo do banco, mas ela não é enviada à IA (gasta tokens de visão): texto neutro
+  fotoDeModelo?: boolean,
   textoModelo: string,
   textosDoCliente: string[],
   // título que o post já teve ("Refazer"): a IA escreve outro, sem repetir o título nem a abertura
@@ -174,7 +176,9 @@ function dadosDoPost(e: EntradaPost, noPromo: boolean): string {
       ? `Foto do post (anexada${!e.foto.ilustrativa ? ''
         : criadora ? '; imagem ilustrativa, não é da criadora: não diga que é ela, a casa, a rotina ou o trabalho dela'
         : '; imagem ilustrativa, não é do negócio: não diga que é o espaço, a equipe, o produto ou o trabalho do cliente'}): ${e.foto.descricao}`
-      : 'Este post não tem foto: escreva sem mencionar imagem.',
+      : e.fotoDeModelo
+        ? 'A imagem do post é uma foto ilustrativa de modelo: escreva sem descrever a imagem.'
+        : 'Este post não tem foto: escreva sem mencionar imagem.',
   ]
   if (preco) {
     linhas.push(preco.preco_de != null

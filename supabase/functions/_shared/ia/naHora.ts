@@ -3,7 +3,7 @@
 // quem chama segue sem a IA, nunca com erro por causa dela.
 import { escreverPost, type CamposDaIA, type ChamarIA } from './escrever.ts'
 import { comLimiteEUso, type RegistroUso } from './uso.ts'
-import { fotoIlustrativa, montarEntradaPost, SEM_DESCRICAO, type DadosDoCliente, type LugarDoPost } from './entrada.ts'
+import { fotoDeModeloDaCriadora, fotoIlustrativa, montarEntradaPost, SEM_DESCRICAO, type DadosDoCliente, type LugarDoPost } from './entrada.ts'
 
 // O cliente está esperando: todas as chamadas juntas (inclusive a nova tentativa de escreverPost) cabem neste tempo.
 // (Cada chamada também é cortada em TEMPO_TROCA_MS pelo adaptador.)
@@ -43,10 +43,12 @@ export async function escreverNaHora(deps: DepsNaHora, a: {
     })(pedido)
   }
   try {
-    const url = a.foto ? await deps.urlAssinada(a.foto.path) : null
+    // criadora com foto de modelo do banco: a foto fica no post, mas a IA escreve sem ver a imagem (R14)
+    const modelo = Boolean(a.foto) && fotoDeModeloDaCriadora(a.dados.ramo, a.clienteId, a.foto!.path)
+    const url = a.foto && !modelo ? await deps.urlAssinada(a.foto.path) : null
     const foto = a.foto && url ? { url, descricao: a.foto.descricao || SEM_DESCRICAO, ilustrativa: fotoIlustrativa(a.clienteId, a.foto.path) } : null
-    const escrito = await escreverPost(chamar, montarEntradaPost(a.dados, a.post, foto))
-    return escrito ? { campos: escrito.post, fotoPath: foto ? a.foto!.path : null } : null
+    const escrito = await escreverPost(chamar, montarEntradaPost(a.dados, a.post, foto, modelo))
+    return escrito ? { campos: escrito.post, fotoPath: foto || modelo ? a.foto!.path : null } : null
   } catch (e) {
     console.error('IA na hora: falhou', a.clienteId, e)
     return null

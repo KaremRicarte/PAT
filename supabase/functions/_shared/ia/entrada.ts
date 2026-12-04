@@ -19,6 +19,8 @@ export const daPastaDoCliente = (clienteId: string) => (p: string) => p.startsWi
 export const fotoEnviadaParaOPost = (clienteId: string, path: string) => path.startsWith(`${clienteId}/posts/`)
 
 // Imagem de banco, ilustrativa ou gerada ({uid}/banco/...): não é do negócio, o redator não pode apresentá-la como dele.
+// Criadora: a foto do post é uma cópia do banco de modelos do cliente; ela vai no post, mas não é enviada à IA.
+export const fotoDeModeloDaCriadora = (ramo: string, clienteId: string, path: string) => ramo === 'criadora' && path.startsWith(`${clienteId}/banco/`)
 export const fotoIlustrativa = (clienteId: string, path: string) => path.startsWith(`${clienteId}/banco/`)
 
 // numeric do Postgres pode chegar como texto
@@ -52,6 +54,7 @@ export type LugarDoPost = {
 
 export function montarEntradaPost(
   c: DadosDoCliente, post: LugarDoPost, foto: { url: string, descricao: string, ilustrativa?: boolean } | null,
+  fotoDeModelo = false,
 ): EntradaPost {
   const produto = post.produto_id ? c.produtos.find((p) => p.id === post.produto_id) ?? null : null
   const nichoDaCriadora = c.ramo === 'criadora' ? c.negocio.nicho?.trim() || null : null
@@ -71,6 +74,7 @@ export function montarEntradaPost(
         contato: c.ramo === 'turismo' && Boolean(produto.ocultar_preco) && pacoteAtivo(produto.pacote) != null }
       : null,
     foto,
+    ...(fotoDeModelo && !foto ? { fotoDeModelo: true } : {}),
     textoModelo: [post.titulo, post.legenda].filter(Boolean).join('\n\n'),
     evitar: post.titulo_anterior ?? null,
     // mesmos textos do cliente de gerar-mes (o que ele escreveu não conta nas checagens)

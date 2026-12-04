@@ -535,3 +535,11 @@ describe('criadora de conteúdo: instruções próprias e o nicho digitado', () 
     ])
   })
 })
+
+test('fotoDeModelo (criadora): texto neutro, sem dizer que o post nao tem foto', async () => {
+  const { chamar, pedidos } = falsa(ok(resposta()))
+  await escreverPost(chamar, entrada({ foto: null, fotoDeModelo: true }))
+  const texto = textoDo(pedidos[0])
+  expect(texto).toContain('A imagem do post é uma foto ilustrativa de modelo: escreva sem descrever a imagem.')
+  expect(texto).not.toContain('Este post não tem foto')
+})

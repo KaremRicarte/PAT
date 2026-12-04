@@ -178,3 +178,25 @@ test('sem negócio cadastrado → { post: null }', async () => {
   expect(await reescreverPostDoCliente({ post_id: ID }, deps)).toEqual({ status: 200, corpo: { post: null } })
   expect(pedidos).toHaveLength(0)
 })
+
+describe('criadora: foto de modelo do banco nao vai para a IA (R14)', () => {
+  const MODELO = `${UID}/banco/banco-a2.jpg`
+  const imagens = (p: PedidoIA) => p.conteudo.filter((c) => c.tipo === 'imagem')
+  const criadora = { cliente: async () => ({ id: UID, situacao: 'ativo', senha_provisoria: false, ramo: 'criadora' }),
+    post: async () => ({ ...POST, produto_id: null, estrategia: 'crescer', foto_path: MODELO }),
+    negocio: async () => ({ nome: 'Karem', insta: null, tom: 'proximo', nicho: 'autoestima feminina' }), produtos: async () => [] }
+
+  test('criadora: a reescrita nao recebe imagem e o texto fala em foto ilustrativa de modelo', async () => {
+    const { deps, pedidos } = montar({}, criadora as Partial<DepsReescrever>)
+    await reescreverPostDoCliente({ post_id: ID }, deps)
+    expect(pedidos).toHaveLength(1)
+    expect(imagens(pedidos[0])).toEqual([])
+    expect(JSON.stringify(pedidos[0].conteudo)).toContain('foto ilustrativa de modelo')
+  })
+
+  test('outro ramo com foto em banco/ continua enviando a imagem', async () => {
+    const { deps, pedidos } = montar({}, { post: async () => ({ ...POST, foto_path: MODELO }) })
+    await reescreverPostDoCliente({ post_id: ID }, deps)
+    expect(imagens(pedidos[0])).toEqual([{ tipo: 'imagem', url: `https://assinada/${MODELO}` }])
+  })
+})

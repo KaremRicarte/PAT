@@ -325,7 +325,8 @@ async function melhorarComPrazo(
 
   const entrada = montarEntradaPost(
     { ramo, estrategia: ctx.estrategia as Estrategia, negocio, produtos: ctx.produtos },
-    post, foto && url && !fotoSoDaArte ? { url, descricao: foto.descricao, ilustrativa: fotoIlustrativa(clienteId, foto.path) } : null)
+    post, foto && url && !fotoSoDaArte ? { url, descricao: foto.descricao, ilustrativa: fotoIlustrativa(clienteId, foto.path) } : null,
+    fotoSoDaArte)
   const escrito = await escreverPost(chamarPost, entrada)
   if (!escrito) return desistir()
 
