@@ -56,7 +56,8 @@ function fotosDoModelo(modelo, fotos, tom, rnd, principal = null) {
       const s = sortearFoto(disp, tom, rnd)
       if (!s) return null
       tirar(s.foto); res[i] = s.foto.path
-      if (i === 0 && !principal && s.contrario) contrario = true
+      // sem a foto do post: vale a 1ª vaga; com ela, cada foto extra de expressão oposta ao tom também conta
+      if (principal ? opostaAoTom(expressaoDe(s.foto), tom) : i === 0 && s.contrario) contrario = true
     }
   }
   return { fotos: res, contrario }
@@ -124,15 +125,16 @@ export function escolherModelos(sequencia, { nicho, fotos } = {}) {
 
 // Carrossel com foto: capa, uma pagina de dentro para cada interna (null = a interna de hoje) e o fecho.
 // paginas = total de páginas (artes/texto.js paginasDoCarrossel): as de dentro são paginas - 2.
-export function modelosDoCarrossel(post, { nicho, fotos, paginas } = {}) {
+// evitar (paths): as fotos da capa já escolhida na sequência do mês; com ele, a capa não é escolhida aqui (capa: null).
+export function modelosDoCarrossel(post, { nicho, fotos, paginas, evitar } = {}) {
   const todas = fotosUnicas(fotos)
   const nInternas = Math.max(0, (paginas ?? 2) - 2)
   const vazio = { capa: null, internas: Array(nInternas).fill(null), fecho: null }
   if (!todas.length) return vazio
   const tom = tomDe(post)
   const rnd = sorte(hashTexto(`c:${post.id ?? post.titulo ?? ''}`))
-  const capa = escolherModelos([{ ...post, lugar: 'capa' }], { nicho, fotos: todas })[0]
-  const daCapa = capa?.fotos ?? []
+  const capa = evitar ? null : escolherModelos([{ ...post, lugar: 'capa' }], { nicho, fotos: todas })[0]
+  const daCapa = evitar ?? capa?.fotos ?? []
   const uma = (m) => {
     const s = sortearFoto(todas, tom, rnd, daCapa)
     return s ? { id: m, fotos: [s.foto.path] } : null

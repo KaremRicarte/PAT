@@ -133,3 +133,26 @@ describe('modelosDoCarrossel', () => {
     expect(modelosDoCarrossel(simples, { nicho: 'x', fotos: [foto(1)], paginas: 5 })).toEqual(r)
   })
 })
+
+describe('fotos do próprio post (Task 7)', () => {
+  test('post íntimo, foto do post séria, extras sorrindo: nunca 15, 21 ou 22 enquanto houver modelo de 1 foto', () => {
+    const fotos = [foto(1, 'seria'), foto(2, 'sorrindo'), foto(3, 'sorrindo'), foto(4, 'sorrindo')]
+    const r = escolherModelos(posts(80, { tom: 'intimo', fotos }), { nicho: 'autoestima feminina' })
+    expect(r.every(Boolean)).toBe(true)
+    for (const x of r) {
+      expect(['m15', 'm21', 'm22']).not.toContain(x.id)
+      expect(x.fotos).toContain('f1.jpg')
+    }
+    // controle: com extras sérias, os de 2 fotos voltam a sair
+    const serias = [foto(1, 'seria'), foto(2, 'seria'), foto(3, 'neutra')]
+    const ids = escolherModelos(posts(80, { tom: 'intimo', fotos: serias }), { nicho: 'autoestima feminina' }).map((x) => x.id)
+    expect(ids.some((id) => ['m15', 'm21'].includes(id))).toBe(true)
+  })
+  test('modelosDoCarrossel com evitar: dentro e fecho não repetem a foto da capa quando há outra', () => {
+    for (let i = 0; i < 40; i++) {
+      const c = modelosDoCarrossel(post(i), { nicho: 'autoestima feminina', fotos: SEIS, paginas: 7, evitar: ['f1.jpg', 'f2.jpg'] })
+      expect(c.capa).toBeNull()
+      for (const m of [...c.internas, c.fecho].filter(Boolean)) expect(['f1.jpg', 'f2.jpg']).not.toContain(m.fotos[0])
+    }
+  })
+})

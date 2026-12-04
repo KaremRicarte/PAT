@@ -145,7 +145,10 @@ export function fotosDoPost(post, produtos, ramo, max = 4, fotosInfo) {
 // sempre na arte), depois as outras para os modelos de 2–4 fotos, sem repetir. [] = post sem foto.
 // - criadora: as cópias do banco do nicho dela (fotos_ia origem 'banco', do mesmo nicho, que servem); só quando a
 //   foto do post também é do banco do nicho (foto própria escolhida fica sozinha; nunca foto de outro nicho);
-// - post de um item: as outras fotos do item; turismo, post geral: só a foto escolhida; outros: as fotos da cliente.
+// - post de um item: as outras fotos do item; turismo, post geral: só a foto escolhida; outros: as fotos da cliente;
+//   sempre da mesma origem da foto do post: foto do banco só com fotos do banco; foto da cliente só com as dela.
+const ehDoBanco = (p, fotosInfo) => fotosInfo?.get(p)?.origem === 'banco' || /(^|\/)banco\//.test(p)
+
 export function fotosParaModelos(post, produtos, ramo, fotosInfo, nicho) {
   const principal = fotoDoPost(post, produtos, ramo, fotosInfo)
   if (!principal) return []
@@ -154,8 +157,15 @@ export function fotosParaModelos(post, produtos, ramo, fotosInfo, nicho) {
   if (ramo?.id === 'criadora') {
     const doBanco = (p) => { const i = fotosInfo?.get(p); return i?.origem === 'banco' && i.serve !== false && Boolean(nicho) && i.nicho === nicho }
     if (doBanco(principal)) outras = [...(fotosInfo?.keys() ?? [])].filter(doBanco).sort()
-  } else if (produto) outras = fotosDoProduto(produto, fotosInfo)
-  else if (ramo?.id !== 'turismo') outras = todasAsFotos(produtos, fotosInfo)
+  } else {
+    if (produto) outras = fotosDoProduto(produto, fotosInfo)
+    else if (ramo?.id !== 'turismo') outras = todasAsFotos(produtos, fotosInfo)
+    if (ehDoBanco(principal, fotosInfo)) {
+      // foto do banco (cópia ilustrativa): as outras cópias do banco da cliente que servem, nunca as fotos dela
+      outras = produto || ramo?.id === 'turismo' ? outras.filter((p) => ehDoBanco(p, fotosInfo))
+        : [...(fotosInfo?.keys() ?? [])].filter((p) => fotosInfo.get(p)?.origem === 'banco' && fotosInfo.get(p)?.serve !== false).sort()
+    } else outras = outras.filter((p) => !ehDoBanco(p, fotosInfo))
+  }
   return [principal, ...outras.filter((p) => p !== principal)]
     .map((path) => ({ path, expressao: fotosInfo?.get(path)?.expressao ?? null }))
 }

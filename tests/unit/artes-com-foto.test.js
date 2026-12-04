@@ -113,6 +113,21 @@ describe('fotosParaModelos', () => {
     expect(fotosParaModelos({ tipo: 'feed', foto_path: 'u3/banco/x.jpg' }, produtos, TURISMO, new Map(), 'turismo').map((f) => f.path)).toEqual(['u3/banco/x.jpg'])
     expect(fotosParaModelos({ tipo: 'feed' }, [], ADVOCACIA, new Map(), 'advocacia')).toEqual([])
   })
+  test('outros ramos: foto do banco só com fotos do banco; foto da cliente só com as dela', () => {
+    const produtos = [{ id: 'a', fotos: ['u2/a1.jpg', 'u2/a2.jpg'] }]
+    const info = new Map([
+      ['u2/banco/s1.jpg', { serve: true, expressao: 'neutra', origem: 'banco' }],
+      ['u2/banco/s2.jpg', { serve: true, expressao: 'seria', origem: 'banco' }],
+      ['u2/banco/s3.jpg', { serve: false, expressao: 'seria', origem: 'banco' }],
+      ['u2/a1.jpg', { serve: true, expressao: 'sorrindo', origem: 'cliente' }],
+    ])
+    const doBanco = fotosParaModelos({ tipo: 'feed', foto_path: 'u2/banco/s1.jpg' }, produtos, BELEZA, info, 'beleza').map((f) => f.path)
+    expect(doBanco).toEqual(['u2/banco/s1.jpg', 'u2/banco/s2.jpg'])
+    const dela = fotosParaModelos({ tipo: 'feed', foto_path: 'u2/a2.jpg' }, produtos, BELEZA, info, 'beleza').map((f) => f.path)
+    expect(dela).toEqual(['u2/a2.jpg', 'u2/a1.jpg'])
+    const adv = fotosParaModelos({ tipo: 'feed', foto_path: 'u2/banco/s2.jpg' }, [], ADVOCACIA, info, 'advocacia').map((f) => f.path)
+    expect(adv).toEqual(['u2/banco/s2.jpg', 'u2/banco/s1.jpg'])
+  })
 })
 
 describe('escolha no mês (Review Focus)', () => {
@@ -170,12 +185,31 @@ describe('escolha no mês (Review Focus)', () => {
   })
 
   test('4. post íntimo só com fotos sorrindo: nunca 25 nem 31, e ainda sai num modelo', () => {
-    const ctx = { negocio: { ...negocio, nicho: 'Autoestima feminina' }, produtos: [], ramo: CRIADORA, fotosInfo: bancoInfo(BANCO, { expressao: () => 'sorrindo' }) }
-    const esc = escolhasDoMes(mes({ tom: () => 'intimo' }), ctx)
+    const ctx = (expressao) => ({ negocio: { ...negocio, nicho: 'Autoestima feminina' }, produtos: [], ramo: CRIADORA, fotosInfo: bancoInfo(BANCO, { expressao }) })
+    const esc = escolhasDoMes(mes({ tom: () => 'intimo' }), ctx(() => 'sorrindo'))
     for (const { modelos } of esc) {
       expect(modelos[0]).not.toBeNull()
       expect(['m25', 'm31']).not.toContain(modelos[0].id)
     }
+    // controle: o mesmo mês com fotos sérias usa o 25 ou o 31 (é a expressão que os tira)
+    const ids = escolhasDoMes(mes({ tom: () => 'intimo' }), ctx(() => 'seria')).map((e) => e.modelos[0]?.id)
+    expect(ids.some((id) => id === 'm25' || id === 'm31')).toBe(true)
+  })
+
+  test('carrossel: páginas de dentro e fecho não repetem a foto da capa do mês quando há outra', () => {
+    const ctx = { negocio: { ...negocio, nicho: 'Autoestima feminina' }, produtos: [], ramo: CRIADORA, fotosInfo: bancoInfo(BANCO) }
+    const carrosseis = escolhasDoMes(mes(), ctx).filter((e) => e.post.formato === 'carrossel' && e.post.tipo === 'feed')
+    expect(carrosseis.length).toBeGreaterThan(3)
+    for (const { modelos } of carrosseis) {
+      const daCapa = modelos[0].fotos
+      for (const m of modelos.slice(1).filter(Boolean)) for (const p of m.fotos) expect(daCapa).not.toContain(p)
+    }
+  })
+
+  test('vídeo: nenhum modelo e nem passa pelos posts do mês', () => {
+    const posts = new Proxy([], { get: () => { throw new Error('leu os posts do mês') } })
+    const video = { id: 'v1', tipo: 'video', formato: 'gravar', titulo: 'a', foto_path: 'u1/banco/f0.jpg', rede: 'instagram' }
+    expect(modelosDoPost(video, { negocio, produtos: [], ramo: CRIADORA, fotosInfo: bancoInfo(BANCO), posts }, 1)).toEqual([null])
   })
 
   test('5. título curto ou última palavra longa: nenhum modelo de palavra à mão', () => {

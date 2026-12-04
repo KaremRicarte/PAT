@@ -27,13 +27,15 @@ export function modelosDoPost(post, { negocio, produtos, ramo, fotosInfo, posts 
     const lugar = lugarDoPost(p, pecas)
     return { id: p.id, titulo: p.titulo, tom: p.tom, lugar, pecas, fotos: lugar ? fotosParaModelos(p, itens, ramo, fotosInfo, nicho) : [] }
   }
-  const seq = sequenciaDoMes(post, posts ?? []).map(item)
+  // vídeo, preço, data especial no feed ou sem foto: nem passa pelo mês
+  const meu = item(post)
+  if (!meu.lugar || !meu.fotos.length) return lista
+  const seq = sequenciaDoMes(post, posts ?? []).map((p) => (p.id === post.id ? meu : item(p)))
   const i = seq.findIndex((x) => x.id === post.id)
-  const meu = seq[i]
-  if (!meu?.lugar || !meu.fotos.length) return lista
   lista[0] = escolherModelos(seq, { nicho })[i]
   if (paginas > 1 && meu.lugar === 'capa') {
-    const c = modelosDoCarrossel(meu, { nicho, fotos: meu.fotos, paginas })
+    // as páginas de dentro e o fecho evitam as fotos da capa de verdade (a da sequência do mês)
+    const c = modelosDoCarrossel(meu, { nicho, fotos: meu.fotos, paginas, evitar: lista[0]?.fotos ?? [] })
     c.internas.forEach((m, k) => { lista[k + 1] = m })
     lista[paginas - 1] = c.fecho
   }

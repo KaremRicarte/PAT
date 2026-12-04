@@ -100,7 +100,8 @@ async function esperarFontes(look) {
 }
 
 // Tudo o que desenharArte precisa para um post (menos o ctx e a página).
-async function prepararArte(supabase, post, { negocio, produtos, ramo, fotosInfo, posts }) {
+// desenhar: as páginas que vão ser desenhadas (null = todas); só as fotos dos modelos delas são carregadas.
+async function prepararArte(supabase, post, { negocio, produtos, ramo, fotosInfo, posts }, desenhar = null) {
   const medida = medidaDaArte(post)
   if (!medida) return null
   const look = lookDoRamo(ramo?.id)
@@ -108,7 +109,8 @@ async function prepararArte(supabase, post, { negocio, produtos, ramo, fotosInfo
   const fotoPath = fotoDoPost(post, produtos ?? [], ramo, fotosInfo)
   const logoPath = pecas.assinatura.logo ? negocio.logo_path : null
   // post com foto: o modelo de cada página (escolhido entre os posts do mês) e as fotos extras que ele pede
-  const escolhidos = fotoPath ? modelosDoPost(post, { negocio, produtos, ramo, fotosInfo, posts }, medida.paginas) : []
+  const escolhidos = (fotoPath ? modelosDoPost(post, { negocio, produtos, ramo, fotosInfo, posts }, medida.paginas) : [])
+    .map((m, i) => (desenhar && !desenhar.includes(i + 1) ? null : m))
   const extras = [...new Set(escolhidos.flatMap((m) => m?.fotos ?? []))].filter((p) => p !== fotoPath)
   const soltar = prenderImagens([fotoPath, logoPath, ...extras]) // quem chama solta depois de desenhar (todas as fotos)
   const [foto, logo, , ...imgExtras] = await Promise.all([
@@ -179,7 +181,7 @@ export async function gerarImagens(supabase, post, ctxDados) {
 
 // A página 1 da arte, reduzida para `largura`. null se o post não tem arte.
 export async function miniatura(supabase, post, ctxDados, largura = 240) {
-  const arte = await prepararArte(supabase, post, ctxDados)
+  const arte = await prepararArte(supabase, post, ctxDados, [1])
   if (!arte) return null
   const grande = novaTela(arte.W, arte.H)
   try {
