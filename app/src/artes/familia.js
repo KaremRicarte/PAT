@@ -56,13 +56,18 @@ export function escolherArtes(sequencia) {
 const grupo = (p) => (p.tipo === 'feed' || p.tipo === 'video' ? 'grade' : p.tipo === 'stories' || p.tipo === 'status' ? 'vertical' : null)
 const ordem = (a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : (a.ordem ?? 0) - (b.ordem ?? 0) || String(a.id).localeCompare(String(b.id)))
 
-// A arte do post entre os posts do mês (`posts`; sem eles, só o próprio post).
-export function escolherArte(post, posts = []) {
+// Os posts do mês na sequência do post (mesma rede e mesmo grupo, na ordem do perfil), com o próprio post.
+export function sequenciaDoMes(post, posts = []) {
   const g = grupo(post)
-  const seq = (posts.some((p) => p.id === post.id) ? posts : [...posts, post])
+  return (posts.some((p) => p.id === post.id) ? posts : [...posts, post])
     .filter((p) => p.rede === post.rede && grupo(p) === g)
     .map((p) => (p.id === post.id ? post : p))
     .sort(ordem)
+}
+
+// A arte do post entre os posts do mês (`posts`; sem eles, só o próprio post).
+export function escolherArte(post, posts = []) {
+  const seq = sequenciaDoMes(post, posts)
   const i = seq.findIndex((p) => p.id === post.id)
   return escolherArtes(seq)[i] ?? FAMILIA[0]
 }

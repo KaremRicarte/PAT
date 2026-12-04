@@ -401,6 +401,23 @@ describe('carregarFotosInfo: refaz a expressão das fotos antigas', () => {
     expect(invoke).toHaveBeenCalledTimes(1)
   })
 
+  test('o mapa traz origem e nicho (fotos do banco do nicho para os modelos de 2–4 fotos)', async () => {
+    const { supabase } = montar([{ path: 'u7/banco/a.jpg', serve: true, motivo: null, expressao: 'seria', origem: 'banco', nicho: 'autoestima feminina' }])
+    const mapa = await carregarFotosInfo(supabase, 'u7')
+    expect(mapa.get('u7/banco/a.jpg')).toEqual({ serve: true, motivo: null, expressao: 'seria', origem: 'banco', nicho: 'autoestima feminina' })
+  })
+
+  test('banco ainda sem a coluna nicho: lê de novo sem ela (as fotos continuam com expressão)', async () => {
+    const select = vi.fn((cols) => ({
+      eq: async () => (cols.includes('nicho')
+        ? { data: null, error: { message: 'column fotos_ia.nicho does not exist' } }
+        : { data: [{ path: 'u6/a.jpg', serve: true, motivo: null, expressao: 'sorrindo', origem: 'cliente' }], error: null }),
+    }))
+    const mapa = await carregarFotosInfo({ from: () => ({ select }) }, 'u6')
+    expect(select).toHaveBeenCalledTimes(2)
+    expect(mapa.get('u6/a.jpg')).toEqual({ serve: true, motivo: null, expressao: 'sorrindo', origem: 'cliente', nicho: null })
+  })
+
   test('erro da função: só registra, o mapa segue', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const { supabase } = montar([{ path: 'u8/a.jpg', serve: true, motivo: null, expressao: null, origem: 'cliente' }],

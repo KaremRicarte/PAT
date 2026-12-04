@@ -7,6 +7,7 @@ import { desenharDaFamilia, marcaDagua } from './familia.js'
 import { logoNaCor } from './logoBranca.js'
 import { arteTipografica } from './tipografica.js'
 import { faixaDaData } from './temas.js'
+import { desenharModelo } from './modelos/desenhar.js'
 
 // ---------- peças básicas ----------
 
@@ -664,7 +665,10 @@ function paginaDoCarrossel(f, { pecas, foto, logo, pagina }) {
 // `capaDeVideo`: na capa do vídeo a frase de cima é o título.
 // `pecas.assinatura` já deve vir pronta (assinaturaDaArte).
 // `arte`: id da família de artes (familia.js). Posts com preço seguem a composição de antes (o selo de preço mora nela).
-export function desenharArte(ctx, { pecas, look, cores, foto = null, logo = null, W, H, pagina = 1, paginas = 1, capaDeVideo = false, arte = null }) {
+// `modelos`: um por página (comFoto.js; { id, fotos: imagens } ou null): post com foto sai no modelo da página;
+// sem foto, sem modelo, capa de vídeo ou com preço, como antes. `nicho`: o do cliente, para os enfeites dos modelos.
+export function desenharArte(ctx, { pecas, look, cores, foto = null, logo = null, W, H, pagina = 1, paginas = 1, capaDeVideo = false, arte = null, modelos = null, nicho = null }) {
+  const modelo = modelos?.[pagina - 1] ?? null
   // Turismo sem foto: a arte tipográfica (a palavra-tema ao fundo e o título num balão), no lugar das formas abstratas
   const tipografica = !foto && pecas.palavra && !pecas.preco && !pecas.pacote && (paginas <= 1 || pagina === 1)
   if (tipografica) {
@@ -673,6 +677,9 @@ export function desenharArte(ctx, { pecas, look, cores, foto = null, logo = null
     ctx.clearRect(0, 0, W, H)
     arteTipografica(f, { pecas, logo, rotuloTexto: paginas > 1 ? `1/${paginas}` : null })
     ctx.restore()
+  } else if (modelo && foto && !capaDeVideo && !pecas.preco && !pecas.pacote) {
+    const tipo = paginas > 1 ? 'car' : H > W * 1.5 ? 'stories' : 'feed'
+    desenharModelo(ctx, { modelo, estilo: nomeDoEstilo(look), pecas, cores, logo, W, H, tipo, pagina, paginas, nicho })
   } else if (arte && !pecas.preco && !pecas.pacote) {
     // o cartão do pacote (Turismo) também segue a composição de preço, mesmo sem preço (Ocultar preço)
     const tipo = paginas > 1 ? 'car' : capaDeVideo ? 'capa' : H > W ? 'stories' : 'feed'

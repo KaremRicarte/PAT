@@ -5,6 +5,8 @@ import { medidaDaArte, assinaturaDaArte, nomeNoAlto } from './texto.js'
 import { desenharArte } from './desenho.js'
 import { escolherArte } from './familia.js'
 import { coresDaData } from './temas.js'
+import { modelosDoPost } from './comFoto.js'
+import { nichoDoCliente } from './modelos/catalogo.js'
 import { montarVideoDeFotos, editarVideo, desenharQuadroDeFotos, W_VIDEO, H_VIDEO } from './video.js'
 
 // Cache das imagens por path, com no máximo LIMITE bitmaps (o usado há mais tempo sai primeiro).
@@ -105,12 +107,22 @@ async function prepararArte(supabase, post, { negocio, produtos, ramo, fotosInfo
   const pecas = pecasDaArte(post, negocio, ramo, produtos)
   const fotoPath = fotoDoPost(post, produtos ?? [], ramo, fotosInfo)
   const logoPath = pecas.assinatura.logo ? negocio.logo_path : null
-  const soltar = prenderImagens([fotoPath, logoPath]) // quem chama solta depois de desenhar
-  const [foto, logo] = await Promise.all([
+  // post com foto: o modelo de cada página (escolhido entre os posts do mês) e as fotos extras que ele pede
+  const escolhidos = fotoPath ? modelosDoPost(post, { negocio, produtos, ramo, fotosInfo, posts }, medida.paginas) : []
+  const extras = [...new Set(escolhidos.flatMap((m) => m?.fotos ?? []))].filter((p) => p !== fotoPath)
+  const soltar = prenderImagens([fotoPath, logoPath, ...extras]) // quem chama solta depois de desenhar (todas as fotos)
+  const [foto, logo, , ...imgExtras] = await Promise.all([
     carregarImagem(supabase, fotoPath),
     carregarImagem(supabase, logoPath),
     esperarFontes(look),
+    ...extras.map((p) => carregarImagem(supabase, p)),
   ])
+  const imagem = new Map([[fotoPath, foto], ...extras.map((p, i) => [p, imgExtras[i]])])
+  // a página cujo modelo perdeu alguma foto (falha ao baixar) fica na família de hoje
+  const modelos = escolhidos.map((m) => {
+    const fotos = m ? m.fotos.map((p) => imagem.get(p) ?? null) : []
+    return m && fotos.every(Boolean) ? { id: m.id, fotos } : null
+  })
   pecas.assinatura = assinaturaDaArte(pecas.assinatura, Boolean(logo), negocio.nome)
   pecas.rotulo = nomeNoAlto(pecas.rotulo, pecas.assinatura)
   // a arte da família deste post, entre os posts do mês (sem repetir as vizinhas)
@@ -121,6 +133,7 @@ async function prepararArte(supabase, post, { negocio, produtos, ramo, fotosInfo
     opcoes: {
       pecas, look, cores: coresDaData({ cor1: negocio.cor1, cor2: negocio.cor2 }, post.ocasiao), foto, logo,
       W: medida.W, H: medida.H, paginas: medida.paginas, capaDeVideo: post.tipo === 'video', arte,
+      modelos, nicho: nichoDoCliente(ramo, negocio),
     },
   }
 }

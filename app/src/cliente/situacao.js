@@ -141,6 +141,25 @@ export function fotosDoPost(post, produtos, ramo, max = 4, fotosInfo) {
   return [...f.slice(i), ...f.slice(0, i)].slice(0, max)
 }
 
+// Fotos que os modelos de arte com foto podem usar no post ({ path, expressao }): a foto do post primeiro (entra
+// sempre na arte), depois as outras para os modelos de 2–4 fotos, sem repetir. [] = post sem foto.
+// - criadora: as cópias do banco do nicho dela (fotos_ia origem 'banco', do mesmo nicho, que servem); só quando a
+//   foto do post também é do banco do nicho (foto própria escolhida fica sozinha; nunca foto de outro nicho);
+// - post de um item: as outras fotos do item; turismo, post geral: só a foto escolhida; outros: as fotos da cliente.
+export function fotosParaModelos(post, produtos, ramo, fotosInfo, nicho) {
+  const principal = fotoDoPost(post, produtos, ramo, fotosInfo)
+  if (!principal) return []
+  const produto = post.produto_id ? produtos.find((p) => p.id === post.produto_id) : null
+  let outras = []
+  if (ramo?.id === 'criadora') {
+    const doBanco = (p) => { const i = fotosInfo?.get(p); return i?.origem === 'banco' && i.serve !== false && Boolean(nicho) && i.nicho === nicho }
+    if (doBanco(principal)) outras = [...(fotosInfo?.keys() ?? [])].filter(doBanco).sort()
+  } else if (produto) outras = fotosDoProduto(produto, fotosInfo)
+  else if (ramo?.id !== 'turismo') outras = todasAsFotos(produtos, fotosInfo)
+  return [principal, ...outras.filter((p) => p !== principal)]
+    .map((path) => ({ path, expressao: fotosInfo?.get(path)?.expressao ?? null }))
+}
+
 // Quantos itens estão sem foto (para o aviso do calendário). Nos ramos só de texto a foto é opcional.
 export function servicosSemFoto(produtos, ramo, fotosInfo) {
   if (ramo?.textOnly) return 0

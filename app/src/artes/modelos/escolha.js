@@ -26,14 +26,24 @@ function sortearFoto(disponiveis, tom, rnd, evitar = []) {
   return { foto: lista[Math.floor(rnd() * lista.length)], contrario: !bons.length }
 }
 
+const opostaAoTom = (k, tom) => (k === 'seria' && tom === 'leve') || (k === 'sorrindo' && tom === 'intimo')
+
 // As fotos de um modelo, uma por vaga (vagas de expressão fixa primeiro), ou null se não der.
 // contrario: a foto contradiz o tom do texto (só serve se não houver outro candidato).
-function fotosDoModelo(modelo, fotos, tom, rnd) {
+// principal: a foto do post, que o modelo tem de usar (numa vaga da expressão dela, senão numa vaga 'qualquer').
+function fotosDoModelo(modelo, fotos, tom, rnd, principal = null) {
   const disp = [...fotos]
   const res = new Array(modelo.fotos.length)
   let contrario = false
   const tirar = (f) => disp.splice(disp.indexOf(f), 1)
-  const ordem = modelo.fotos.map((k, i) => [k, i]).sort((a, b) => (a[0] === 'qualquer') - (b[0] === 'qualquer'))
+  let ordem = modelo.fotos.map((k, i) => [k, i]).sort((a, b) => (a[0] === 'qualquer') - (b[0] === 'qualquer'))
+  if (principal) {
+    const vaga = ordem.find(([k]) => k === expressaoDe(principal)) ?? ordem.find(([k]) => k === 'qualquer')
+    if (!vaga) return null
+    // a foto do post já foi escolhida para o texto (e é a mesma em qualquer modelo): não conta como contrária
+    tirar(principal); res[vaga[1]] = principal.path
+    ordem = ordem.filter((x) => x !== vaga)
+  }
   for (const [k, i] of ordem) {
     if (k !== 'qualquer') {
       const lista = disp.filter((f) => expressaoDe(f) === k)
@@ -41,12 +51,12 @@ function fotosDoModelo(modelo, fotos, tom, rnd) {
       const f = lista[Math.floor(rnd() * lista.length)]
       tirar(f); res[i] = f.path
       // 32 (antes séria, hoje sorrindo) tem as duas expressões de propósito
-      if (modelo.id !== 'm32' && ((k === 'seria' && tom === 'leve') || (k === 'sorrindo' && tom === 'intimo'))) contrario = true
+      if (modelo.id !== 'm32' && opostaAoTom(k, tom)) contrario = true
     } else {
       const s = sortearFoto(disp, tom, rnd)
       if (!s) return null
       tirar(s.foto); res[i] = s.foto.path
-      if (i === 0 && s.contrario) contrario = true
+      if (i === 0 && !principal && s.contrario) contrario = true
     }
   }
   return { fotos: res, contrario }
@@ -70,15 +80,22 @@ const vagaPreenchida = (modelo, v) => modelo.vagas.every((nome) => {
 
 function lugaresDoPost(post, v) {
   if (post.lugar === 'capa') return ['capa']
+  // status do WhatsApp: sem adesivo de enquete nem caixinha
+  if (post.lugar === 'status') return ['story']
   if (post.lugar === 'story') return ['story', ...(v.enquete ? ['story-enquete'] : []), ...(v.pergunta ? ['story-pergunta'] : [])]
   return []
 }
 
-// Um modelo (ou null) para cada post da sequência. post: { id, lugar: 'capa'|'story', tom, pecas }.
+// Um modelo (ou null) para cada post da sequência. post: { id, lugar: 'capa'|'story'|'status', tom, pecas, fotos? }.
+// post.fotos (opcional): as fotos deste post ({ path, expressao }), a primeira é a foto do post e entra sempre na arte;
+// sem elas, as `fotos` gerais.
 export function escolherModelos(sequencia, { nicho, fotos } = {}) {
-  const todas = fotosUnicas(fotos)
+  const gerais = fotosUnicas(fotos)
   const usados = []
   return sequencia.map((post) => {
+    const proprias = Array.isArray(post.fotos)
+    const todas = proprias ? fotosUnicas(post.fotos) : gerais
+    const principal = proprias ? todas[0] ?? null : null
     if (!todas.length) return null
     const v = vagasDoPost(post.pecas)
     const lugares = lugaresDoPost(post, v)
@@ -89,7 +106,7 @@ export function escolherModelos(sequencia, { nicho, fotos } = {}) {
       if (!(m.etiqueta === 'todos' || m.etiqueta === nicho)) continue
       if (!m.lugares.some((l) => lugares.includes(l))) continue
       if (!vagaPreenchida(m, v)) continue
-      const f = fotosDoModelo(m, todas, tom, rnd)
+      const f = fotosDoModelo(m, todas, tom, rnd, principal)
       if (f) cand.push({ m, ...f })
     }
     if (!cand.length) return null

@@ -121,15 +121,18 @@ export async function carregarNegocio(supabase, uid) {
   return { negocio: n.data, produtos }
 }
 
-// Análise das fotos feita pela IA: Map path -> { serve, motivo, expressao }. Sem análise (ou erro), mapa vazio: todas servem.
+// Análise das fotos feita pela IA: Map path -> { serve, motivo, expressao, origem, nicho }. Sem análise (ou erro), mapa vazio: todas servem.
 // Fotos antigas, descritas sem expressão: refeitas em segundo plano, uma vez por foto por sessão da página.
 const jaRefeitas = new Set()
 
 export async function carregarFotosInfo(supabase, uid) {
   try {
-    const { data, error } = await supabase.from('fotos_ia').select('path, serve, motivo, expressao, origem').eq('cliente_id', uid)
+    const ler = (cols) => supabase.from('fotos_ia').select(cols).eq('cliente_id', uid)
+    let { data, error } = await ler('path, serve, motivo, expressao, origem, nicho')
+    // banco ainda sem a coluna nicho (antes da migration do banco por nicho): lê sem ela
+    if (error && /nicho/.test(error.message ?? '')) ({ data, error } = await ler('path, serve, motivo, expressao, origem'))
     if (error) throw error
-    const mapa = new Map((data ?? []).map((x) => [x.path, { serve: x.serve, motivo: x.motivo, expressao: x.expressao }]))
+    const mapa = new Map((data ?? []).map((x) => [x.path, { serve: x.serve, motivo: x.motivo, expressao: x.expressao, origem: x.origem ?? null, nicho: x.nicho ?? null }]))
     const faltam = (data ?? []).filter((x) => x.origem === 'cliente' && x.expressao == null && !jaRefeitas.has(x.path))
       .map((x) => x.path).slice(0, 30)
     if (faltam.length && supabase.functions?.invoke) {
