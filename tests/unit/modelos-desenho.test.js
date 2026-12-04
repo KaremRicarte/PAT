@@ -11,11 +11,14 @@ vi.mock('../../app/src/artes/modelos/enfeites.js', async (importOriginal) => {
 
 const { CAPAS_COM_FOTO } = await import('../../app/src/artes/modelos/index.js')
 const { dividirTitulo } = await import('../../app/src/artes/modelos/capas.js')
+const { palavraGigante } = await import('../../app/src/artes/modelos/capas2.js')
 const { folha } = await import('../../app/src/artes/familia.js')
 const { vagasDoPost } = await import('../../app/src/artes/modelos/vagas.js')
 const { NICHO_AUTOESTIMA, modeloPorId } = await import('../../app/src/artes/modelos/catalogo.js')
 
 const IDS_A = ['m1', 'm4', 'm6', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19']
+const IDS_B = ['m20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm28', 'm29', 'm30', 'm31', 'm32', 'm34']
+const IDS = [...IDS_A, ...IDS_B]
 const PALETAS = {
   flor: { cor1: '#9E3B55', cor2: '#FBEDE6' },
   malibu: { cor1: '#0056d6', cor2: '#ebebeb' },
@@ -28,13 +31,16 @@ const POSTS = [
 ]
 // textos fixos dos protótipos: nunca podem aparecer na arte
 const FIXOS = ['esta.', 'inteira.', 'dia de me escolher', 'Eu me escolhi', 'e foi a primeira vez.', 'sem pedir licença', 'um pouco', 'sobre mim',
-  'Floresça por você', 'Arraste para ler', 'nº 12 · dezembro', "'26 12 04", 'Hoje eu me arrumei pra mim. Não pra foto, não pra ninguém.']
+  'Floresça por você', 'Arraste para ler', 'nº 12 · dezembro', "'26 12 04", 'Hoje eu me arrumei pra mim. Não pra foto, não pra ninguém.',
+  'deixa…', '…a luz', 'entrar.', 'Querida eu…', 'com carinho, eu', 'INTEIRA', 'Florescer também é', 'se olhar com calma.', 'Tem coisa brotando em mim.',
+  'De todas as versões, escolhi a que sorri.', 'Segurança não é barulho.', 'É presença.', 'Eu não volto mais para o lugar onde me diminuí',
+  'Às vezes a luz chega', 'só para você.', 'Você é a mulher que', 'estava esperando.', 'Cor só no que importa:', 'você.']
 
 const palavras = (s) => String(s).toLocaleLowerCase('pt-BR').split(/\s+/).map((p) => p.replace(/[.,;:!?…"“”]+/g, '')).filter(Boolean)
 
 function desenhar(id, { paleta = PALETAS.flor, forma = FORMAS[0], post = POSTS[0], nicho = NICHO_AUTOESTIMA, assinatura = { texto: '@clientedoteste', logo: false } } = {}) {
   const { ctx, textos, ops, pilha } = contextoFalso(forma)
-  TelaFalsa.criadas.length = 0
+  TelaFalsa.criadas.length = 0; TelaFalsa.contextos.length = 0
   const pecas = { ...post, rotulo: 'Ateliê da Cliente', assinatura }
   const f = folha(ctx, { pecas, cores: paleta, estilo: 'elegante', W: forma.W, H: forma.H, tipo: forma.tipo, pagina: 1, paginas: forma.paginas ?? 1, nicho })
   const n = modeloPorId(id).fotos.length
@@ -43,22 +49,24 @@ function desenhar(id, { paleta = PALETAS.flor, forma = FORMAS[0], post = POSTS[0
   // todo save tem o seu restore, e as telas fora da página foram soltas
   expect(pilha).toEqual([])
   for (const t of TelaFalsa.criadas) expect([t.width, t.height]).toEqual([0, 0])
-  return { textos, ops, telas: TelaFalsa.criadas.length }
+  // o texto desenhado em telas fora da página (a palavra gigante do m30) também conta
+  const fora = TelaFalsa.contextos.flatMap((c) => c.textos.map((t) => t.s))
+  return { textos, ops, fora, telas: TelaFalsa.criadas.length }
 }
 
 beforeAll(() => { globalThis.OffscreenCanvas = TelaFalsa })
 afterAll(() => { delete globalThis.OffscreenCanvas })
 
-test('CAPAS_COM_FOTO tem os 10 modelos da parte A', () => {
-  for (const id of IDS_A) expect(typeof CAPAS_COM_FOTO[id]).toBe('function')
+test('CAPAS_COM_FOTO tem os 22 modelos de capa (partes A e B)', () => {
+  for (const id of IDS) expect(typeof CAPAS_COM_FOTO[id]).toBe('function')
 })
 
-describe.each(IDS_A)('%s', (id) => {
+describe.each(IDS)('%s', (id) => {
   test('todo texto dentro da arte, título inteiro, sem texto fixo, nada por cima do texto (3 paletas, feed, story, carrossel)', () => {
     for (const paleta of Object.values(PALETAS)) {
       for (const forma of FORMAS) {
         for (const post of POSTS) {
-          const { textos, ops } = desenhar(id, { paleta, forma, post })
+          const { textos, ops, fora } = desenhar(id, { paleta, forma, post })
           expect(textos.length).toBeGreaterThan(0)
           for (const t of textos) {
             expect(t.esq, `${t.s} esq`).toBeGreaterThanOrEqual(-0.5)
@@ -68,7 +76,7 @@ describe.each(IDS_A)('%s', (id) => {
             expect(FIXOS).not.toContain(t.s)
             expect(t.s).not.toMatch(/…$/)
           }
-          const escrito = textos.flatMap((t) => palavras(t.s))
+          const escrito = [...textos.map((t) => t.s), ...fora, fora.join('')].flatMap((t) => palavras(t))
           for (const p of palavras(post.titulo)) expect(escrito, `"${p}" do título`).toContain(p)
           const primeiro = ops.findIndex((o) => o.op === 'fillText')
           expect(ops.slice(primeiro).filter((o) => o.op !== 'fillText')).toEqual([])
@@ -158,4 +166,99 @@ test('m4: o selo fica na parte de baixo da arte (o rosto no alto fica livre)', (
 
 test('os modelos com filtro nos pixels usam telas fora da página e soltam todas', () => {
   for (const id of ['m13', 'm14', 'm15', 'm16', 'm19']) expect(desenhar(id).telas).toBeGreaterThan(0)
+})
+
+// ---------- parte B ----------
+
+test('m20, m21, m28 e m32 (só autoestima): ornamento só pelo kit do nicho; m20 leva o ramo', () => {
+  enfeitesDesenhados.length = 0
+  desenhar('m20', { nicho: NICHO_AUTOESTIMA })
+  expect(enfeitesDesenhados).toEqual(['ramo'])
+  enfeitesDesenhados.length = 0
+  for (const id of ['m21', 'm28', 'm32']) desenhar(id, { nicho: NICHO_AUTOESTIMA })
+  for (const id of IDS_B) desenhar(id, { nicho: 'advocacia' })
+  expect(enfeitesDesenhados).toEqual([])
+})
+
+test('m22: a palavra à mão em letra cursiva e o título sem ela', () => {
+  const { textos } = desenhar('m22', { post: POSTS[0] })
+  expect(textos.filter((t) => /Parisienne/.test(t.font)).map((t) => t.s)).toEqual(['hoje'])
+  expect(textos.some((t) => !/Parisienne/.test(t.font) && /pronta/.test(t.s))).toBe(true)
+  expect(textos.filter((t) => /hoje/i.test(t.s))).toHaveLength(1)
+})
+
+test('m22: usa as quatro fotos (a quarta é a que sorri) e solta as telas dos três filtros', () => {
+  expect(desenhar('m22').telas).toBe(3)
+  expect(modeloPorId('m22').fotos).toEqual([expect.anything(), expect.anything(), expect.anything(), 'sorrindo'])
+})
+
+test('m29: o começo do título em letra cursiva (regra do m6) e o resto na letra forte', () => {
+  const { textos } = desenhar('m29', { post: { titulo: 'Deixa a luz entrar' } })
+  expect(textos.filter((t) => /Parisienne/.test(t.font)).map((t) => t.s).join(' ')).toBe('Deixa a')
+  expect(textos.filter((t) => !/Parisienne/.test(t.font) && t.s !== '@clientedoteste').map((t) => t.s).join(' ')).toBe('luz entrar')
+})
+
+describe('palavraGigante (m30)', () => {
+  test.each([
+    ['Segurança não é barulho', 'Segurança', 'não é barulho'],
+    ['Eu me escolhi', 'escolhi', 'Eu me'],
+    ['Você não precisa estar pronta', 'precisa', 'Você não estar pronta'],
+    ['Autoestima', 'Autoestima', ''],
+    ['Desenvolvimento pessoal', 'pessoal', 'Desenvolvimento'],
+    ['Inconstitucionalissimamente institucionalizada', 'institucionalizada', 'Inconstitucionalissimamente'],
+    ['Floresça, sempre!', 'Floresça', 'sempre!'],
+  ])('%s', (titulo, palavra, resto) => expect(palavraGigante(titulo)).toEqual({ palavra, resto }))
+})
+
+test('m30: a palavra gigante sai em maiúsculas na tela fora da página (inteira, ou em duas linhas) e o resto do título em cima', () => {
+  const um = desenhar('m30', { post: { titulo: 'Segurança não é barulho' } })
+  expect(um.fora).toEqual(['SEGURANÇA'])
+  expect(um.textos.map((t) => t.s).filter((s) => s !== '@clientedoteste').join(' ')).toBe('não é barulho')
+  expect(um.telas).toBe(1)
+  // 9 letras em duas linhas quando não cabe em uma só com tamanho bom
+  const dois = desenhar('m30', { post: { titulo: 'Desenvolvimento' } })
+  expect(dois.fora.join('')).toBe('DESENVOLVIMENTO')
+  const curta = desenhar('m30', { post: { titulo: 'Floresça' } })
+  expect(curta.fora).toEqual(['FLORESÇA'])
+  expect(curta.textos.map((t) => t.s)).toEqual(['@clientedoteste'])
+})
+
+test('m31: a legenda em letra cursiva na carta e a assinatura é o @ do perfil (sem texto fixo)', () => {
+  const { textos } = desenhar('m31', { post: POSTS[0] })
+  const mao = textos.filter((t) => /Parisienne/.test(t.font)).map((t) => t.s)
+  expect(mao.join(' ')).toContain('cansada')
+  expect(mao.at(-1)).toBe('@clientedoteste')
+  expect(textos.filter((t) => t.s === '@clientedoteste')).toHaveLength(1)
+  // sem @ e sem logo: assina com o nome
+  const nome = desenhar('m31', { post: POSTS[0], assinatura: { texto: '', logo: false } })
+  expect(nome.textos.every((t) => !/carinho/i.test(t.s))).toBe(true)
+})
+
+test('m32: antes e hoje vêm do post; os rótulos pequenos em minúsculas', () => {
+  const post = { titulo: 'Eu me vi de outro jeito', gancho: 'Antes eu me escondia nas fotos. Hoje eu apareço inteira.' }
+  const { textos } = desenhar('m32', { post })
+  const s = textos.map((t) => t.s).join(' ')
+  expect(s).toContain('Antes eu me escondia nas fotos')
+  expect(s).toContain('Hoje eu apareço inteira')
+  expect(textos.map((t) => t.s)).toEqual(expect.arrayContaining(['antes', 'hoje']))
+  // sem antes/hoje no post: nenhum rótulo
+  expect(desenhar('m32', { post: POSTS[1] }).textos.map((t) => t.s)).not.toContain('antes')
+})
+
+test('m34 e m25: o texto fica sobre um véu (nada mais pintado depois dele)', () => {
+  for (const id of ['m25', 'm34', 'm31', 'm32', 'm23', 'm21']) {
+    const { ops } = desenhar(id)
+    const i = ops.findIndex((o) => o.op === 'fillText')
+    expect(ops.slice(0, i).length).toBeGreaterThan(3)
+  }
+})
+
+test('os modelos B com filtro nos pixels usam telas fora da página e soltam todas', () => {
+  for (const id of ['m21', 'm22', 'm23', 'm24', 'm30', 'm32', 'm34']) expect(desenhar(id).telas, id).toBeGreaterThan(0)
+})
+
+test('m31: o título fica abaixo do rosto (o alto da foto fica livre)', () => {
+  for (const forma of FORMAS.slice(0, 2)) for (const post of POSTS) {
+    for (const t of desenhar('m31', { forma, post }).textos) expect(t.topo, t.s).toBeGreaterThanOrEqual(forma.H * 0.4)
+  }
 })

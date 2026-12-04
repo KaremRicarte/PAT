@@ -50,10 +50,12 @@ export function contextoFalso({ W = 1080, H = 1350 } = {}) {
 // OffscreenCanvas falso para os filtros nos pixels (getImageData devolve pixels transparentes do tamanho pedido).
 export class TelaFalsa {
   static criadas = []
+  static contextos = [] // o que foi desenhado em cada tela fora da página (textos, ops)
   constructor(w, h) { this.width = w; this.height = h; TelaFalsa.criadas.push(this) }
   getContext() {
-    const { ctx } = contextoFalso({ W: this.width, H: this.height })
-    return ctx
+    const r = contextoFalso({ W: this.width, H: this.height })
+    TelaFalsa.contextos.push(r)
+    return r.ctx
   }
 }
 
