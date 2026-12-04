@@ -69,7 +69,7 @@ export function escolherArte(post, posts = []) {
 
 // ---------- cor ----------
 
-const rgb = (h) => { const n = parseInt(String(h ?? '#888888').slice(1, 7), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255] }
+export const rgb = (h) => { const n = parseInt(String(h ?? '#888888').slice(1, 7), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255] }
 const hex = (r, g, b) => `#${[r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`
 export const misturar = (a, b, k) => { const x = rgb(a), y = rgb(b); return hex(...x.map((v, i) => v + (y[i] - v) * k)) }
 const luminancia = (h) => { const c = rgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] }
@@ -190,7 +190,7 @@ function retangulo(ctx, x, y, w, h, r) {
   if (ctx.roundRect) ctx.roundRect(x, y, w, h, r)
   else ctx.rect(x, y, w, h)
 }
-function bolha(ctx, cx, cy, r, semente, oscila = 0.14) {
+export function bolha(ctx, cx, cy, r, semente, oscila = 0.14) {
   const rnd = sorte(semente), n = 7, pts = []
   for (let i = 0; i < n; i++) {
     const a = i / n * Math.PI * 2 + rnd() * 0.3, rr = r * (1 - oscila + rnd() * oscila * 2)
@@ -202,11 +202,11 @@ function bolha(ctx, cx, cy, r, semente, oscila = 0.14) {
   for (let i = 0; i < n; i++) { const p = pts[i], m = meio(p, pts[(i + 1) % n]); ctx.quadraticCurveTo(p[0], p[1], m[0], m[1]) }
   ctx.closePath()
 }
-function arco(ctx, x, y, w, h) {
+export function arco(ctx, x, y, w, h) {
   const r = w / 2
   ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + r); ctx.arc(x + r, y + r, r, Math.PI, 0); ctx.lineTo(x + w, y + h); ctx.closePath()
 }
-function grao(ctx, x0, y0, W, H, forca = 0.05, semente = 7) {
+export function grao(ctx, x0, y0, W, H, forca = 0.05, semente = 7) {
   const rnd = sorte(semente), n = Math.round(W * H / 220), lado = Math.max(1.2, W / 450)
   for (let i = 0; i < n; i++) {
     ctx.fillStyle = rnd() > 0.5 ? `rgba(255,255,255,${forca * rnd()})` : `rgba(0,0,0,${forca * rnd()})`
@@ -242,7 +242,7 @@ export function marcaDagua(ctx, logo, dir, base, u, cor = null) {
 
 
 // A foto cobrindo o retângulo (x, y, w, h), cortando o que sobra.
-function cobrirEm(ctx, img, x, y, w, h) {
+export function cobrirEm(ctx, img, x, y, w, h) {
   const [iw, ih] = dimensoes(img)
   if (!iw || !ih) return
   const s = Math.max(w / iw, h / ih), dw = iw * s, dh = ih * s
