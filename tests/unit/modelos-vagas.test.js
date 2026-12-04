@@ -1,0 +1,50 @@
+import { vagasDoPost } from '../../app/src/artes/modelos/vagas.js'
+import { nichoDoCliente } from '../../app/src/artes/modelos/catalogo.js'
+import { normalizarNicho } from '../../supabase/functions/_shared/modelos/ideias.ts'
+
+describe('vagasDoPost', () => {
+  test('"Volte para você" -> palavra à mão "você"', () => {
+    const v = vagasDoPost({ titulo: 'Volte para você' })
+    expect(v.palavraMao).toBe('você')
+    expect(v.tituloSemPalavra).toBe('Volte para')
+    expect(v.titulo).toBe('Volte para você')
+  })
+  test('título de 2 palavras ou palavra longa -> sem palavra à mão', () => {
+    expect(vagasDoPost({ titulo: 'Volte você' }).palavraMao).toBeUndefined()
+    expect(vagasDoPost({ titulo: 'Cuide da sua extraordinariamente' }).palavraMao).toBeUndefined()
+  })
+  test('itens numerados viram frases curtas, cortadas no primeiro sinal', () => {
+    const v = vagasDoPost({ titulo: 'Sinais', blocos: { gancho: 'g', convite: '', meios: ['1. Por ter uma opinião diferente.\n2. Por dizer não, sem culpa.\n3. Por se cuidar'] } })
+    expect(v.itens).toEqual(['Por ter uma opinião diferente', 'Por dizer não', 'Por se cuidar'])
+  })
+  test('gancho "Antes eu… Hoje eu…" -> antes e hoje', () => {
+    const v = vagasDoPost({ titulo: 'Mudei', gancho: 'Antes eu me escondia. Hoje eu me mostro.' })
+    expect(v.antes).toBe('Antes eu me escondia')
+    expect(v.hoje).toBe('Hoje eu me mostro')
+    expect(vagasDoPost({ titulo: 'x y z', gancho: 'Hoje eu venci.' }).antes).toBeUndefined()
+  })
+  test('legenda: o gancho cortado em frase inteira (até ~120 caracteres)', () => {
+    const g = `${'Primeira frase curta aqui.'} ${'Segunda frase um pouco maior que a primeira, mas cabe ainda.'} ${'Terceira frase que estoura o limite de cento e vinte caracteres com folga.'}`
+    const l = vagasDoPost({ titulo: 'a b c', gancho: g }).legenda
+    expect(l.length).toBeLessThanOrEqual(120)
+    expect(l.endsWith('.')).toBe(true)
+    expect(vagasDoPost({ titulo: 'a b c', gancho: 'x'.repeat(40) + ' ' + 'y'.repeat(200) }).legenda.length).toBeLessThanOrEqual(121)
+  })
+  test('enquete e caixinha dos stories', () => {
+    const e = vagasDoPost({ titulo: 'Você prefere?', enquete: true, gancho: 'Vote', meio: 'Enquete: Café / Chá' })
+    expect(e.enquete).toEqual({ pergunta: 'Você prefere?', opcoes: ['Café', 'Chá'] })
+    expect(e.legenda).toBeUndefined()
+    expect(vagasDoPost({ titulo: 'Conta pra mim', convite: 'Caixinha: o que te trava?' }).pergunta).toBe('o que te trava?')
+  })
+})
+
+describe('nichoDoCliente', () => {
+  test('criadora usa o nicho do perfil normalizado; outros ramos, o próprio ramo', () => {
+    expect(nichoDoCliente('criadora', { nicho: 'Autoestima  Feminina' })).toBe('autoestima feminina')
+    expect(nichoDoCliente({ id: 'advocacia' }, { nicho: 'x' })).toBe('advocacia')
+    expect(nichoDoCliente('criadora', {})).toBe('criadora')
+  })
+  test('normalizarNicho (importado do servidor)', () => {
+    expect(normalizarNicho('Autoestima  Feminina')).toBe('autoestima feminina')
+  })
+})

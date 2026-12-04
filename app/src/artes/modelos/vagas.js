@@ -1,0 +1,65 @@
+// As vagas de texto dos modelos com foto, preenchidas por regra (sem IA) a partir das peças que o post já tem
+// (a mesma forma de pecasDaArte: titulo, gancho, meio, convite, blocos { gancho, meios, convite }, itens opcional).
+
+const LEGENDA_MAX = 120
+const quebrarFrases = (s) => String(s ?? '').split(/\n+/).flatMap((l) => l.split(/(?<=[.!?…])\s+/)).map((x) => x.trim()).filter(Boolean)
+const semPonto = (s) => s.replace(/[\s.,;:!?…]+$/, '')
+
+// Todos os textos de corpo do post, por linha (gancho, meios, convite).
+function linhasDoPost(p) {
+  const b = p.blocos ?? {}
+  return [p.gancho, p.meio, ...(b.meios ?? []), p.convite, b.convite]
+    .flatMap((t) => String(t ?? '').split(/\n+/)).map((x) => x.trim()).filter(Boolean)
+}
+
+function legendaDe(gancho) {
+  const frases = quebrarFrases(gancho)
+  if (!frases.length) return null
+  let s = ''
+  for (const fr of frases) { if ((s ? `${s} ${fr}` : fr).length > LEGENDA_MAX) break; s = s ? `${s} ${fr}` : fr }
+  if (s) return s
+  const corte = frases[0].slice(0, LEGENDA_MAX).replace(/\s+\S*$/, '')
+  return `${semPonto(corte)}…`
+}
+
+function antesHoje(p) {
+  const frases = [p.gancho, p.meio, ...(p.blocos?.meios ?? [])].flatMap(quebrarFrases)
+  const i = frases.findIndex((f) => /^antes\b/i.test(f))
+  if (i < 0) return null
+  const h = frases.findIndex((f, j) => j > i && /^(hoje|agora)\b/i.test(f))
+  return h < 0 ? null : { antes: semPonto(frases[i]), hoje: semPonto(frases[h]) }
+}
+
+function itensDe(p) {
+  if (Array.isArray(p.itens) && p.itens.length) return p.itens.map((x) => semPonto(String(x).split(/[.,;:!?…—–]/)[0].trim())).filter(Boolean)
+  return linhasDoPost(p).map((l) => /^\d+\s*[.)\-–]\s*(.+)$/.exec(l)?.[1]).filter(Boolean)
+    .map((x) => x.split(/[.,;:!?…—–]/)[0].trim()).filter(Boolean)
+}
+
+export function vagasDoPost(pecas) {
+  const p = pecas ?? {}
+  const titulo = String(p.titulo ?? '').trim()
+  const v = { titulo }
+  const palavras = titulo.split(/\s+/).filter(Boolean)
+  const ultima = palavras.at(-1)?.replace(/[.,;:!?…]+$/, '') ?? ''
+  if (palavras.length >= 3 && ultima && ultima.length <= 12) {
+    v.palavraMao = ultima
+    v.tituloSemPalavra = palavras.slice(0, -1).join(' ')
+  }
+  const linhas = linhasDoPost(p)
+  const enquete = p.enquete ? linhas.map((l) => /^Enquete:\s*(.+)$/i.exec(l)?.[1]).find(Boolean) : null
+  if (enquete) {
+    const opcoes = enquete.split('/').map((x) => x.trim()).filter(Boolean)
+    if (opcoes.length >= 2) v.enquete = { pergunta: titulo, opcoes }
+  } else {
+    if (p.gancho) { const l = legendaDe(p.gancho); if (l) v.legenda = l }
+    const caixinha = linhas.map((l) => /^Caixinha:\s*(.+)$/i.exec(l)?.[1]).find(Boolean)
+    if (caixinha) v.pergunta = caixinha
+    else if (/\?\s*$/.test(titulo)) v.pergunta = titulo
+  }
+  const ah = antesHoje(p)
+  if (ah) Object.assign(v, ah)
+  const itens = itensDe(p)
+  if (itens.length) v.itens = itens
+  return v
+}
