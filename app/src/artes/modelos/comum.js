@@ -47,9 +47,12 @@ export function cobrir(ctx, img, x, y, w, h, { foco = [0.5, 0.3], zoom = 1 } = {
   ctx.restore()
 }
 
+// Solta a memória de uma tela fora da página (o iPhone segura o canvas até ele ficar 0 x 0).
+export const soltarTela = (c) => { if (c) { c.width = 0; c.height = 0 } }
+
 // A foto já cortada para uma caixa w x h e passada pelo `filtro` (filtros.js, nos pixels: sem ctx.filter).
-// Devolve a tela, para desenhar com drawImage ou entregar a uma peça (polaroid, tiras...).
-export function fotoFiltrada(img, w, h, filtro, opcoes) {
+// Interna: use comFotoFiltrada / desenharFiltrada, que soltam a tela depois.
+function fotoFiltrada(img, w, h, filtro, opcoes) {
   const c = tela(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)))
   const cc = c.getContext('2d')
   cobrir(cc, img, 0, 0, c.width, c.height, opcoes)
@@ -59,6 +62,17 @@ export function fotoFiltrada(img, w, h, filtro, opcoes) {
     cc.putImageData(d, 0, 0)
   }
   return c
+}
+
+// Entrega a foto filtrada (uma tela w x h) a `usar` (ex.: uma peça como a polaroid) e solta a tela em seguida.
+export function comFotoFiltrada(img, w, h, filtro, opcoes, usar) {
+  const c = fotoFiltrada(img, w, h, filtro, opcoes)
+  try { usar(c) } finally { soltarTela(c) }
+}
+
+// Desenha a foto filtrada cobrindo (x, y, w, h) e solta a tela.
+export function desenharFiltrada(ctx, img, x, y, w, h, filtro, opcoes) {
+  comFotoFiltrada(img, w, h, filtro, opcoes, (c) => ctx.drawImage(c, x, y, w, h))
 }
 
 // Véu de cor (preto por padrão) em degradê vertical de y0 (alfa a0) a y1 (alfa a1), na largura toda.

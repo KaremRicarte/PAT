@@ -8,7 +8,7 @@ import { pretoBranco, sepia, duotone, quente } from './filtros.js'
 import { bordaRasgada, picote, fita, polaroid, letraMao } from './pecas.js'
 import { enfeitesDoNicho, desenharEnfeite } from './enfeites.js'
 import {
-  FONTE_MAO, FONTE_MAQUINA, PE, grau, ehVertical, maiusculas, corpo, legivel, coresDoModelo, cobrir, fotoFiltrada, veu,
+  FONTE_MAO, FONTE_MAQUINA, PE, grau, ehVertical, maiusculas, corpo, legivel, coresDoModelo, cobrir, desenharFiltrada, comFotoFiltrada, veu,
   granulado, assinatura,
 } from './comum.js'
 
@@ -59,13 +59,20 @@ function m1(f, v, [foto]) {
 // 4. Selo picotado sobre a foto: a foto inteira e a frase num selo de borda picotada, levemente inclinado.
 function m4(f, v, [foto]) {
   const { ctx, W, H, u } = f, k = coresDoModelo(f)
-  cobrir(ctx, foto, 0, 0, W, H, { foco: ROSTO })
+  // a foto presa no alto (o rosto fica livre) e o selo na parte de baixo da arte
+  cobrir(ctx, foto, 0, 0, W, H, { foco: [0.5, 0] })
   veu(f, H - 22 * u, H, 0, 0.45)
-  const sw = 64 * u, d = 2 * u, pad = 5 * u, larg = sw - 2 * d - 2 * pad, selo = k.forte
-  const b = montar(ctx, v.titulo, { tam: 10 * u, min: 0.45, largura: larg, altura: H * 0.42, fonte: f.forte, lh: 1.0, italicoFinal: 2 })
-  const l = v.legenda ? montar(ctx, v.legenda, { tam: 3.3 * u, min: 0.8, largura: larg, altura: 5 * 3.3 * u * 1.4, fonte: corpo(f, 500), lh: 1.4 }) : null
-  // no story o selo desce um pouco (o rosto fica no alto da foto)
-  const sh = 2 * d + 16 * u + b.h + (l?.h ? 4 * u + l.h : 0), cy = Math.min((H - PE * u) * (ehVertical(f) ? 0.58 : 0.5) + 2 * u, H - PE * u - sh / 2 - 4 * u)
+  const sw = 68 * u, d = 2 * u, pad = 5 * u, vao = 6 * u, larg = sw - 2 * d - 2 * pad, selo = k.forte
+  const topo = H * (ehVertical(f) ? 0.45 : 0.42), fundo = H - (PE + 3) * u, maxH = fundo - topo - 3 * u
+  const titulo = (alt) => montar(ctx, v.titulo, { tam: 9 * u, min: 0.4, largura: larg, altura: alt, fonte: f.forte, lh: 1.0, italicoFinal: 2 })
+  const cortado = (x) => Boolean(x?.linhas.flat().at(-1)?.p.endsWith('…'))
+  let l = v.legenda ? montar(ctx, v.legenda, { tam: 3.3 * u, min: 0.8, largura: larg, altura: 3 * 3.3 * u * 1.4, fonte: corpo(f, 500), lh: 1.4 }) : null
+  if (cortado(l)) l = null // legenda que não cabe inteira não entra
+  const livre = (x) => maxH - 2 * d - 2 * vao - (x?.h ? 3 * u + x.h : 0)
+  let b = titulo(livre(l))
+  // sem lugar para os dois, o título fica e a legenda sai
+  if (l?.h && (b.s < 5 * u || cortado(b))) { l = null; b = titulo(livre(null)) }
+  const sh = 2 * d + 2 * vao + b.h + (l?.h ? 3 * u + l.h : 0), cy = fundo - sh / 2 - 1.5 * u // encostado no pé: o máximo de foto livre em cima
   ctx.save()
   ctx.translate(W / 2, cy); ctx.rotate(grau(-3))
   ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 2.5 * u; ctx.shadowOffsetY = 1.5 * u
@@ -74,9 +81,9 @@ function m4(f, v, [foto]) {
   const o = d + 2.4 * u
   ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 0.3 * u; ctx.setLineDash?.([1 * u, 0.8 * u])
   ctx.strokeRect(-sw / 2 + o, -sh / 2 + o, sw - 2 * o, sh - 2 * o); ctx.setLineDash?.([])
-  const yT = -sh / 2 + d + 8 * u
+  const yT = -sh / 2 + d + vao
   pintar(ctx, b, -larg / 2, yT, '#ffffff', { alinhar: 'center', largura: larg, corItalico: f.voz.italico ? undefined : legivel(misturar(f.c1, '#ffffff', 0.6), selo, 3) })
-  if (l?.h) pintar(ctx, l, -larg / 2, yT + b.h + 4 * u, '#ffffff', { alinhar: 'center', largura: larg })
+  if (l?.h) pintar(ctx, l, -larg / 2, yT + b.h + 3 * u, '#ffffff', { alinhar: 'center', largura: larg })
   ctx.restore()
   assinatura(f, '#ffffff', { sombra: true })
 }
@@ -107,7 +114,7 @@ function m6(f, v, [foto]) {
 function m13(f, v, [foto]) {
   const { ctx, W, H, u } = f
   const escura = legivel(f.c1, '#ffffff', 6), clara = misturar(f.c1, '#ffffff', 0.9)
-  ctx.drawImage(fotoFiltrada(foto, W, H, (d) => duotone(pretoBranco(d, 1.15), escura, clara), { foco: [0.5, 0.2] }), 0, 0, W, H)
+  desenharFiltrada(ctx, foto, 0, 0, W, H, (d) => duotone(pretoBranco(d, 1.15), escura, clara), { foco: [0.5, 0.2] })
   granulado(f, 0.07)
   const b = montar(ctx, v.titulo, { tam: 15 * u, min: 0.45, largura: W - 14 * u, altura: H * 0.5, fonte: f.forte, lh: 0.92, italicoFinal: 2 })
   const yT = H - (PE + 1) * u - b.h, yNome = yT - 5 * u
@@ -122,7 +129,7 @@ function m13(f, v, [foto]) {
 // em letra cursiva na cor do perfil, embaixo à direita.
 function m14(f, v, [foto]) {
   const { ctx, W, H, u } = f
-  ctx.drawImage(fotoFiltrada(foto, W, H, (d) => pretoBranco(d, 1.25), { foco: [0.4, 0.35] }), 0, 0, W, H)
+  desenharFiltrada(ctx, foto, 0, 0, W, H, (d) => pretoBranco(d, 1.25), { foco: [0.4, 0.35] })
   ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.fillRect(0, 0, W, H)
   granulado(f, 0.1)
   const palavra = v.palavraMao ?? '', titulo = maiusculas(palavra ? v.tituloSemPalavra : v.titulo)
@@ -134,7 +141,8 @@ function m14(f, v, [foto]) {
   ctx.font = mao(tam)
   const w = ctx.measureText(palavra).width, base = H - 12 * u - tam * 0.25
   // véus: escuro no alto (título) e no pé (palavra e assinatura)
-  veu(f, 0, 8 * u + b.h + 16 * u, 0.55, 0)
+  // o véu do alto não fica abaixo de 0,25 em todo o título (as últimas linhas leem em foto clara)
+  veu(f, 0, 8 * u + b.h, 0.55, 0.25); veu(f, 8 * u + b.h, 8 * u + b.h + 16 * u, 0.25, 0)
   veu(f, base - tam - 14 * u, H, 0, 0.55)
   ctx.save()
   ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 2 * u; ctx.shadowOffsetY = 0.4 * u
@@ -154,9 +162,9 @@ function m15(f, v, fotos) {
   // foto 1: borda rasgada, um toque de sépia
   const w1 = 62 * u, h1 = 70 * u
   ctx.save(); ctx.translate(6 * u + w1 / 2, 6 * u + yo + h1 / 2); ctx.rotate(grau(-4))
-  bordaRasgada(ctx, [[-w1 / 2, -h1 / 2], [w1 / 2, -h1 / 2], [w1 / 2, h1 / 2], [-w1 / 2, h1 / 2]], 5, 1.2 * u)
+  bordaRasgada(ctx, [[-w1 / 2, -h1 / 2], [w1 / 2, -h1 / 2], [w1 / 2, h1 / 2], [-w1 / 2, h1 / 2]], 5, 0.4 * u)
   sombra(); ctx.fillStyle = k.creme; ctx.fill(); semSombra(); ctx.clip()
-  ctx.drawImage(fotoFiltrada(a, w1, h1, (d) => sepia(d, 0.25), { foco: ROSTO }), -w1 / 2, -h1 / 2, w1, h1)
+  desenharFiltrada(ctx, a, -w1 / 2, -h1 / 2, w1, h1, (d) => sepia(d, 0.25), { foco: ROSTO })
   ctx.restore()
   // foto 2: moldura branca
   const w2 = 40 * u, h2 = 50 * u, bw = 1.6 * u
@@ -206,7 +214,7 @@ function m16(f, v, [foto]) {
   const pw = lado / 0.88, m = pw * 0.06, ph = m + lado + pe, px = (W - pw) / 2 - 1 * u
   // no story, a polaroid e o título descem juntos para o meio (sem buraco entre eles)
   const desce = ehVertical(f) ? Math.max(0, (yT - (py + ph + 8 * u)) / 2) : 0, y0 = py + desce, yTit = ehVertical(f) ? y0 + ph + 8 * u : yT
-  polaroid(ctx, fotoFiltrada(foto, lado, lado, (d) => sepia(d, 0.12), { foco: ROSTO }), px, y0, pw, ph, grau(-5), pe)
+  comFotoFiltrada(foto, lado, lado, (d) => sepia(d, 0.12), { foco: ROSTO }, (c) => polaroid(ctx, c, px, y0, pw, ph, grau(-5), pe))
   fita(ctx, px + pw * 0.39, y0 - 3 * u, 20 * u, 6 * u, grau(3), misturar(f.c1, '#ffffff', 0.45))
   if (l.h) {
     ctx.save(); ctx.translate(px + pw / 2, y0 + ph / 2); ctx.rotate(grau(-5))
@@ -260,7 +268,7 @@ function m19(f, v, [foto]) {
   ctx.fillStyle = k.noite; ctx.fillRect(0, 0, W, H)
   const ft = (vert ? 16 : 10) * u, fh = (vert ? 96 : 66) * u
   ctx.fillStyle = misturar(k.noite, '#000000', 0.35); ctx.fillRect(0, ft, W, fh)
-  ctx.drawImage(fotoFiltrada(foto, W, fh - 12 * u, (d) => quente(sepia(d, 0.3)), { foco: [0.5, 0.25] }), 0, ft + 6 * u, W, fh - 12 * u)
+  desenharFiltrada(ctx, foto, 0, ft + 6 * u, W, fh - 12 * u, (d) => quente(sepia(d, 0.3)), { foco: [0.5, 0.25] })
   ctx.fillStyle = 'rgba(233,223,214,.85)'
   for (const y of [ft + 1.5 * u, ft + fh - 4.5 * u]) for (let x = 2 * u; x < W; x += 7 * u) ctx.fillRect(x, y, 3 * u, 3 * u)
   granulado(f, 0.08)

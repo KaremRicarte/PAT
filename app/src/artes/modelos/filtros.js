@@ -88,4 +88,6 @@ export function desfocar(ctx, img, x, y, w, h, raio = 8) {
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(meia, x, y, w, h)
   ctx.restore()
+  // solta a memória das duas telas (o iPhone segura o canvas até ele ficar 0 x 0)
+  for (const c of [pequena, meia]) { c.width = 0; c.height = 0 }
 }

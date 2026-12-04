@@ -42,12 +42,13 @@ export function contextoFalso({ W = 1080, H = 1350 } = {}) {
   }
   const ctx = new Proxy(alvo, { get: (t, k) => (k in t ? t[k] : () => {}) })
   alvo.measureText = alvo.measureText.bind(ctx)
-  return { ctx, textos, ops }
+  return { ctx, textos, ops, pilha }
 }
 
 // OffscreenCanvas falso para os filtros nos pixels (getImageData devolve pixels transparentes do tamanho pedido).
 export class TelaFalsa {
-  constructor(w, h) { this.width = w; this.height = h }
+  static criadas = []
+  constructor(w, h) { this.width = w; this.height = h; TelaFalsa.criadas.push(this) }
   getContext() {
     const { ctx } = contextoFalso({ W: this.width, H: this.height })
     return ctx

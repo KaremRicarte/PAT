@@ -33,13 +33,17 @@ const FIXOS = ['esta.', 'inteira.', 'dia de me escolher', 'Eu me escolhi', 'e fo
 const palavras = (s) => String(s).toLocaleLowerCase('pt-BR').split(/\s+/).map((p) => p.replace(/[.,;:!?…"“”]+/g, '')).filter(Boolean)
 
 function desenhar(id, { paleta = PALETAS.flor, forma = FORMAS[0], post = POSTS[0], nicho = NICHO_AUTOESTIMA, assinatura = { texto: '@clientedoteste', logo: false } } = {}) {
-  const { ctx, textos, ops } = contextoFalso(forma)
+  const { ctx, textos, ops, pilha } = contextoFalso(forma)
+  TelaFalsa.criadas.length = 0
   const pecas = { ...post, rotulo: 'Ateliê da Cliente', assinatura }
   const f = folha(ctx, { pecas, cores: paleta, estilo: 'elegante', W: forma.W, H: forma.H, tipo: forma.tipo, pagina: 1, paginas: forma.paginas ?? 1, nicho })
   const n = modeloPorId(id).fotos.length
   const fotos = Array.from({ length: n }, (_, i) => fotoFalsa(800 + i * 100, 1000))
   CAPAS_COM_FOTO[id](f, vagasDoPost(pecas), fotos)
-  return { textos, ops }
+  // todo save tem o seu restore, e as telas fora da página foram soltas
+  expect(pilha).toEqual([])
+  for (const t of TelaFalsa.criadas) expect([t.width, t.height]).toEqual([0, 0])
+  return { textos, ops, telas: TelaFalsa.criadas.length }
 }
 
 beforeAll(() => { globalThis.OffscreenCanvas = TelaFalsa })
@@ -125,4 +129,17 @@ test('as fontes dos modelos (cursiva e de máquina) carregam com as do estilo', 
     expect(fontes).toContain('Parisienne')
     expect(fontes).toContain('Courier Prime')
   }
+})
+
+test('m4: o selo fica na parte de baixo da arte (o rosto no alto fica livre)', () => {
+  for (const forma of FORMAS.slice(0, 2)) {
+    for (const post of POSTS) {
+      const { textos } = desenhar('m4', { forma, post })
+      for (const t of textos) expect(t.topo, t.s).toBeGreaterThanOrEqual(forma.H * 0.4)
+    }
+  }
+})
+
+test('os modelos com filtro nos pixels usam telas fora da página e soltam todas', () => {
+  for (const id of ['m13', 'm14', 'm15', 'm16', 'm19']) expect(desenhar(id).telas).toBeGreaterThan(0)
 })
