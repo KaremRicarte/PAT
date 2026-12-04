@@ -1,4 +1,5 @@
-import { pretoBranco, sepia, duotone, reticula, quente } from '../../app/src/artes/modelos/filtros.js'
+import { readFileSync, readdirSync } from 'node:fs'
+import { pretoBranco, desfocar, sepia, duotone, reticula, quente } from '../../app/src/artes/modelos/filtros.js'
 import { fotoEmForma, bordaRasgada, picote, fita, papelPautado, letraMao, polaroid, tiras, furosDeFilme } from '../../app/src/artes/modelos/pecas.js'
 import { ENFEITES, desenharEnfeite, enfeitesDoNicho } from '../../app/src/artes/modelos/enfeites.js'
 import { NICHO_AUTOESTIMA } from '../../app/src/artes/modelos/catalogo.js'
@@ -136,6 +137,7 @@ describe('enfeites por nicho', () => {
     expect(enfeitesDoNicho(NICHO_AUTOESTIMA)).toEqual(['flor', 'ramo'])
     expect(enfeitesDoNicho('advocacia')).toEqual([])
     expect(enfeitesDoNicho(undefined)).toEqual([])
+    for (const n of ['__proto__', 'constructor', 'toString']) expect(enfeitesDoNicho(n)).toEqual([])
   })
   test.each(['flor', 'ramo'])('desenharEnfeite %s desenha com save/restore balanceados dentro da caixa', (nome) => {
     const g = ctxGravador(); desenharEnfeite(g.ctx, nome, 100, 200, 80, '#c2185b')
@@ -146,5 +148,34 @@ describe('enfeites por nicho', () => {
     const g = ctxGravador(); desenharEnfeite(g.ctx, 'xyz', 0, 0, 50, '#000')
     expect(g.log.some((l) => l[0] === 'fill' || l[0] === 'stroke')).toBe(false)
     expect(g.nivel.v).toBe(0)
+  })
+})
+
+describe('proteções', () => {
+  test('nenhum arquivo de modelos usa ctx.filter', () => {
+    const dir = new URL('../../app/src/artes/modelos/', import.meta.url)
+    for (const f of readdirSync(dir).filter((n) => n.endsWith('.js'))) expect(readFileSync(new URL(f, dir), 'utf8')).not.toMatch(/\.filter\s*=[^=]/)
+  })
+  test('tiras e furosDeFilme não desenham com n < 1 ou largura degenerada', () => {
+    for (const roda of [(c) => tiras(c, img, 0, 0, 400, 300, 0, 8), (c) => tiras(c, img, 0, 0, 10, 300, 3, 8), (c) => furosDeFilme(c, 0, 0, 0, 400), (c) => furosDeFilme(c, 0, 0, 400, 0)]) {
+      const g = ctxGravador(); roda(g.ctx); expect(g.log.length).toBe(0)
+    }
+  })
+  test('desfocar reduz e amplia duas vezes com suavização e termina dentro da caixa', () => {
+    const telas = []
+    class Fake { constructor(w, h) { this.width = w; this.height = h; this.g = ctxGravador(); telas.push(this) } getContext() { return this.g.ctx } }
+    vi.stubGlobal('OffscreenCanvas', Fake)
+    try {
+      const g = ctxGravador()
+      desfocar(g.ctx, img, 100, 200, 300, 400, 9)
+      expect(telas.length).toBe(2)
+      for (const t of telas) { expect(t.g.ctx.imageSmoothingEnabled).toBe(true); expect(t.g.chamou('drawImage')).toBe(true) }
+      expect(telas[0].width).toBeLessThan(300); expect(telas[1].width).toBeLessThan(300)
+      const finais = g.log.filter((l) => l[0] === 'drawImage')
+      expect(finais.length).toBe(1)
+      expect(finais[0].slice(2)).toEqual([100, 200, 300, 400])
+      expect(g.ctx.imageSmoothingEnabled).toBe(true)
+      expect(g.nivel.v).toBe(0); expect(g.nivel.min).toBe(0)
+    } finally { vi.unstubAllGlobals() }
   })
 })

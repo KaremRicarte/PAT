@@ -65,11 +65,11 @@ export function papelPautado(ctx, x, y, w, h, { papel = '#fffdf5', linha = '#b9c
 }
 
 // Texto "escrito à mão" (fonte cursiva) com a base em (x, y), levemente girado. `f` = { ctx, u }.
-export function letraMao(f, texto, x, y, tam, cor, ang = 0, fonte = '"Caveat","Segoe Script",cursive') {
+export function letraMao(f, texto, x, y, tam, cor, ang = 0, fonte = '"Parisienne",cursive') {
   const { ctx } = f
   ctx.save()
   ctx.translate(x, y); ctx.rotate(ang)
-  ctx.font = `700 ${tam}px ${fonte}`; ctx.fillStyle = cor; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
+  ctx.font = `400 ${tam}px ${fonte}`; ctx.fillStyle = cor; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
   ctx.fillText(texto, 0, 0)
   ctx.restore()
 }
@@ -92,6 +92,7 @@ export function polaroid(ctx, img, x, y, w, h, ang = 0) {
 // `n` tiras verticais da mesma foto (cada uma mostra o seu pedaço), separadas por `folga` px.
 export function tiras(ctx, img, x, y, w, h, n = 3, folga = 8) {
   const tw = (w - folga * (n - 1)) / n
+  if (!(n >= 1) || !(tw > 0) || !(h > 0)) return
   for (let i = 0; i < n; i++) {
     const tx = x + i * (tw + folga)
     ctx.save()
@@ -104,6 +105,7 @@ export function tiras(ctx, img, x, y, w, h, n = 3, folga = 8) {
 // Furos de filme: duas colunas de furinhos arredondados (borda esquerda e direita) da `cor`, na caixa dada.
 export function furosDeFilme(ctx, x, y, w, h, cor = '#111111') {
   const fw = Math.min(w, h) * 0.035, fh = fw * 1.4, passo = fh * 2.2, m = fw * 1.2
+  if (!(fw > 0) || !(w > 2 * (m + fw))) return
   ctx.save(); ctx.fillStyle = cor
   for (let fy = y + m; fy + fh <= y + h - m + 0.01; fy += passo) {
     for (const fx of [x + m, x + w - m - fw]) {
