@@ -3,7 +3,7 @@
 // Candidatos = etiqueta certa (todos ou o nicho) + lugar + vagas de texto preenchidas + fotos suficientes e de
 // expressão certa. Nenhum candidato (ou sem foto) -> null = a família de hoje (nunca um modelo de outro nicho).
 import { sorte, hashTexto } from '../familia.js'
-import { MODELOS, modeloPorId } from './catalogo.js'
+import { MODELOS, NICHO_AUTOESTIMA, modeloPorId } from './catalogo.js'
 import { vagasDoPost } from './vagas.js'
 
 const PREFERIDAS = { intimo: ['seria', 'neutra'], leve: ['sorrindo', 'neutra'] }
@@ -52,8 +52,15 @@ function fotosDoModelo(modelo, fotos, tom, rnd) {
   return { fotos: res, contrario }
 }
 
+// Os itens da lista cabem no modelo (catálogo: itens [mín, máx]; sem limite = pelo menos 1).
+const itensCabem = (modelo, itens) => {
+  const n = Array.isArray(itens) ? itens.length : 0
+  const [min, max] = modelo.itens ?? [1, Infinity]
+  return n >= min && n <= max
+}
+
 const vagaPreenchida = (modelo, v) => modelo.vagas.every((nome) => {
-  if (nome === 'itens') return Array.isArray(v.itens) && v.itens.length >= (modelo.itens?.[0] ?? 1)
+  if (nome === 'itens') return itensCabem(modelo, v.itens)
   return Boolean(v[nome])
 })
 
@@ -111,9 +118,9 @@ export function modelosDoCarrossel(post, { nicho, fotos, paginas } = {}) {
   }
   const internas = Array.from({ length: nInternas }, (_, i) => (i % 2 === 1 ? uma('m27') : null))
   const v = vagasDoPost(post.pecas)
-  if (nInternas && nicho === 'autoestima feminina' && (v.itens?.length ?? 0) >= 3) {
-    const id = v.itens.length >= 4 ? 'm35' : 'm33'
-    internas[Math.floor(rnd() * nInternas)] = uma(id)
+  if (nInternas && nicho === NICHO_AUTOESTIMA) {
+    const lista = MODELOS.filter((m) => m.lugares.includes('interna-lista') && (m.etiqueta === 'todos' || m.etiqueta === nicho) && vagaPreenchida(m, v))
+    if (lista.length) internas[Math.floor(rnd() * nInternas)] = uma(lista[Math.floor(rnd() * lista.length)].id)
   }
   return { capa, internas, fecho: uma('m8') }
 }

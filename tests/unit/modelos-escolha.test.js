@@ -33,7 +33,7 @@ describe('escolherModelos', () => {
     const dup = escolherModelos(posts(5), { nicho: 'x', fotos: [foto(1), foto(1)] }).filter(Boolean)
     dup.forEach((x) => expect(x.fotos).toHaveLength(1))
   })
-  test('(d) post íntimo com fotos só sorrindo: nunca m25/m31 (nem m22)', () => {
+  test('(d) post íntimo com fotos só sorrindo: nunca m25/m31/m32', () => {
     const fs = [foto(1, 'sorrindo'), foto(2, 'sorrindo'), foto(3, 'sorrindo'), foto(4, 'sorrindo')]
     const r = escolherModelos(posts(100, { tom: 'intimo' }), { nicho: 'autoestima feminina', fotos: fs }).filter(Boolean).map((x) => x.id)
     expect(r).not.toContain('m25'); expect(r).not.toContain('m31'); expect(r).not.toContain('m32')
@@ -47,6 +47,14 @@ describe('escolherModelos', () => {
       if (x.fotos.length === 1) expect(x.fotos[0]).toBe('f1.jpg')
     })
   })
+  test('tom real: leve -> a foto sorrindo; íntimo -> a séria (modelos de 1 foto sem expressão fixa)', () => {
+    const fs = [foto(1, 'sorrindo'), foto(2, 'seria')]
+    const livres = (tom) => escolherModelos(posts(80, { tom }), { nicho: 'x', fotos: fs }).filter((x) => x && x.fotos.length === 1 && !['m25', 'm31'].includes(x.id))
+    const leve = livres('leve'), intimo = livres('intimo')
+    expect(leve.length).toBeGreaterThan(0); expect(intimo.length).toBeGreaterThan(0)
+    leve.forEach((x) => expect(x.fotos[0]).toBe('f1.jpg'))
+    intimo.forEach((x) => expect(x.fotos[0]).toBe('f2.jpg'))
+  })
   test('tom ausente = leve; expressao null = neutra', () => {
     const r = escolherModelos(posts(20, { tom: undefined }), { nicho: 'x', fotos: [{ path: 'a.jpg', expressao: null }, foto(2, 'sorrindo')] }).filter(Boolean)
     r.filter((x) => x.fotos.length === 1).forEach((x) => expect(['a.jpg', 'f2.jpg']).toContain(x.fotos[0]))
@@ -57,6 +65,7 @@ describe('escolherModelos', () => {
     const semSorriso = [foto(1, 'seria'), foto(2), foto(3), foto(4)]
     expect(escolherModelos(posts(80), { nicho: 'x', fotos: semSorriso }).filter(Boolean).map((x) => x.id)).not.toContain('m22')
     const ok = escolherModelos(posts(120, { tom: 'leve' }), { nicho: 'x', fotos: SEIS }).filter(Boolean).filter((x) => x.id === 'm22')
+    expect(ok.length).toBeGreaterThan(0)
     ok.forEach((x) => { expect(new Set(x.fotos).size).toBe(4); expect(x.fotos.some((p) => ['f1.jpg', 'f4.jpg'].includes(p))).toBe(true); expect(x.fotos[3]).toMatch(/f[14]\.jpg/) })
     const semAntes = posts(80, { pecas: { titulo: 'Deixa a luz entrar agora', gancho: 'Hoje eu venci.', blocos: { meios: [] } } })
     expect(escolherModelos(semAntes, { nicho: 'autoestima feminina', fotos: SEIS }).filter(Boolean).map((x) => x.id)).not.toContain('m32')
@@ -108,6 +117,14 @@ describe('modelosDoCarrossel', () => {
     expect(r.internas.find((x) => x?.id === 'm35')).toBeTruthy()
     const o = modelosDoCarrossel(lista, { nicho: 'advocacia', fotos: SEIS, paginas: 7 })
     expect(o.internas.some((x) => ['m33', 'm35'].includes(x?.id))).toBe(false)
+  })
+  test('limites de itens: 7 -> nem m33 nem m35; 5 -> m35; 3 -> m33', () => {
+    const com = (n) => ({ id: 'cl', tom: 'leve', pecas: { titulo: 'Sinais de que você se valoriza', gancho: 'g', blocos: { meios: [Array.from({ length: n }, (_, i) => `${i + 1}. Item ${i + 1}.`).join('\n')] } } })
+    const usados = (n) => modelosDoCarrossel(com(n), { nicho: 'autoestima feminina', fotos: SEIS, paginas: 7 }).internas.map((x) => x?.id)
+    expect(usados(7).some((id) => ['m33', 'm35'].includes(id))).toBe(false)
+    expect(usados(5)).toContain('m35')
+    expect(usados(3)).toContain('m33')
+    expect(escolherModelos([{ ...com(7), lugar: 'capa' }], { nicho: 'autoestima feminina', fotos: SEIS })[0]).not.toBeNull()
   })
   test('uma foto só: m27 e m8 usam a mesma; sem foto tudo null; estável', () => {
     const r = modelosDoCarrossel(simples, { nicho: 'x', fotos: [foto(1)], paginas: 5 })
