@@ -132,6 +132,6 @@ export function ideiaParaAprox(i: Ideia): AproxDeIdeia {
     id: i.id, tema: i.categoria, fmt: i.formato === 'reels' ? 'Reels' : i.formato === 'carrossel' ? 'Carrossel' : ehDeStories(i) ? 'Stories' : 'Post',
     poll: i.enquete ?? undefined, t: i.titulo,
     f: [['Gancho', i.gancho], ['Conteúdo', i.conteudo], ['Conexão', i.conexao], ['Convite', i.convite]],
-    quadro: i.quadro, estatico: i.formato === 'estatico', tom: i.tom ?? 'leve',
+    quadro: i.quadro, estatico: i.formato === 'estatico', tom: i.tom,
   }
 }

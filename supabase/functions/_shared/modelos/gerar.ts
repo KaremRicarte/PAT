@@ -5,7 +5,7 @@ import { ENGAJA_CTA, RAMOS, assuntoDoPerfil, itemDoProduto } from './ramos/index
 import { agendaDoMes } from './calendario.ts'
 import { datasDoMes, diaMes } from './datas.ts'
 import { fraseDoPacote, pacoteAtivo, resumoDoItem } from './pacote.ts'
-import { ehDeStories, ideiaParaAprox, type AproxDeIdeia, type Ideia, type Tom } from './ideias.ts'
+import { ehDeStories, ideiaParaAprox, type AproxDeIdeia, type Ideia } from './ideias.ts'
 
 export type Pacote = {
   ramo: string, estrategia: Estrategia, anoMes: string, inicio: string,
@@ -39,7 +39,7 @@ export type PostGerado = {
   // a ideia do banco que o post usa; só existe nos posts que vêm de ideia
   ideia_id?: string,
   // tom da foto da arte: o da ideia do post; sem ideia, 'leve'
-  tom: Tom,
+  tom: Ideia['tom'],
 }
 // nome null = promoção marcada para um dia sem data comemorativa ("outro dia")
 export type Ocasiao = { nome: string | null, data: string, fase: 'tema' | 'aquecimento' | 'dia' }
@@ -176,7 +176,7 @@ type Partes = {
   enquete: Enquete,
   // dia de uma ideia do banco: o id, o quadro que não coube no título (vai na 1ª linha da legenda)
   // e o conteúdo da ideia (as cenas do vídeo para gravar)
-  ideia_id?: string, quadro?: string, conteudo?: string, tom?: Tom,
+  ideia_id?: string, quadro?: string, conteudo?: string, tom?: Ideia['tom'],
 }
 type Enquete = { pergunta: string, opcoes: [string, string] }
 const SEM_PRECO = { preco: '', preco_de: null, preco_por: null }
@@ -412,7 +412,7 @@ export function gerarMes(p: Pacote): PostGerado[] {
     const conv = crescer || !partes.conviteProprio ? convite() : partes.conviteProprio
     const precos = { preco_de: partes.preco_de, preco_por: partes.preco_por }
     // a chave ideia_id só existe nos posts que vêm de ideia (sem ideias, o mês sai igual ao de antes)
-    const comum = { data, pilar: partes.pilar, produto_id: partes.produto_id, ...precos, ocasiao, tom: partes.tom ?? 'leve' as Tom,
+    const comum = { data, pilar: partes.pilar, produto_id: partes.produto_id, ...precos, ocasiao, tom: partes.tom ?? 'leve',
       ...(partes.ideia_id ? { ideia_id: partes.ideia_id } : {}) }
     const base = { ...comum, formato: partes.formato, titulo: partes.titulo, roteiro: partes.roteiro }
     // o quadro que não coube no título abre a legenda, numa linha própria
@@ -434,7 +434,7 @@ export function gerarMes(p: Pacote): PostGerado[] {
       legenda: paragrafos(q.pergunta, partes.preco, `Enquete: ${q.opcoes[0]} / ${q.opcoes[1]}`),
       hashtags: [], roteiro: roteiroDoStory(q),
       // story com ideia de Stories: o assunto é a ideia, não o item do dia
-      ...(doStory ? { ideia_id: doStory.id, produto_id: null, tom: doStory.tom ?? 'leve' } : {}) })
+      ...(doStory ? { ideia_id: doStory.id, produto_id: null, tom: doStory.tom } : {}) })
 
     out.push({ ...comum, rede: 'whatsapp', tipo: 'status', formato: 'texto', titulo: partes.titulo,
       legenda: paragrafos(partes.gancho, partes.preco, ramo.conviteStatus ?? CONVITE_STATUS), hashtags: [], roteiro: null })
