@@ -60,7 +60,7 @@ const itensCabem = (modelo, itens) => {
 }
 
 // Textos que o desenho só mostra em 2 linhas pequenas (m32): acima disso o modelo não é escolhido (nada é cortado com "…").
-export const VAGA_MAX = Object.freeze({ antes: 55, hoje: 55 })
+export const VAGA_MAX = Object.freeze({ antes: 45, hoje: 45 })
 
 const vagaPreenchida = (modelo, v) => modelo.vagas.every((nome) => {
   if (nome === 'itens') return itensCabem(modelo, v.itens)

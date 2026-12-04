@@ -309,21 +309,32 @@ test('modelos com texto sobre foto: um véu pintado DEPOIS da última foto e ant
   }
 })
 
-test('m32: antes e hoje de até 55 letras cabem em 2 linhas sem corte; acima disso o modelo não é escolhido', async () => {
-  const antes = 'Antes eu me escondia muito nas fotos e nos espelhos.', hoje = 'Hoje eu apareço inteira e feliz agora mesmo.'
-  expect(antes.length).toBeLessThanOrEqual(55); expect(hoje.length).toBeLessThanOrEqual(55)
-  for (const forma of FORMAS.slice(0, 2)) {
-    const { textos } = desenhar('m32', { forma, post: { titulo: 'Eu me vi de outro jeito', gancho: `${antes} ${hoje}` } })
-    expect(textos.every((t) => !t.s.endsWith('…'))).toBe(true)
-    expect(textos.map((t) => t.s).join(' ')).toContain('feliz agora mesmo')
+test('m32: antes e hoje de até 45 letras (inclusive palavras longas) nunca são cortados e ficam longe do rosto; 46 ou mais: o modelo não é escolhido', async () => {
+  const pares = [
+    ['Antes eu me escondia nas fotos e nos espelhos', 'Hoje eu me reconheço inteira nas fotos aqui'], // 45 e 43 letras
+    ['Antes extraordinariamente inconstitucional', 'Hoje internacionalizadamente desconhecida'], // palavras longas: precisam de mais encolhimento
+  ]
+  for (const [antes, hoje] of pares) {
+    expect(Math.max(antes.length, hoje.length)).toBeLessThanOrEqual(45)
+    for (const forma of FORMAS.slice(0, 2)) {
+      const { textos } = desenhar('m32', { forma, post: { titulo: 'Eu me vi de outro jeito', gancho: `${antes}. ${hoje}.` } })
+      expect(textos.every((t) => !t.s.endsWith('…'))).toBe(true)
+      const palavrasDe = (frase) => frase.split(' ')
+      const escritas = textos.map((t) => t.s)
+      for (const p of [...palavrasDe(antes), ...palavrasDe(hoje)]) expect(escritas, p).toContain(p)
+      // antes: no alto, acima do rosto; hoje: na metade de baixo
+      for (const t of textos.filter((x) => palavrasDe(antes).includes(x.s) && x.topo < forma.H * 0.3)) expect(t.base, t.s).toBeLessThanOrEqual(forma.H * 0.17)
+      for (const t of textos.filter((x) => palavrasDe(hoje).includes(x.s) && x.topo > forma.H * 0.5)) expect(t.topo).toBeGreaterThan(forma.H * 0.5)
+    }
   }
   const { escolherModelos } = await import('../../app/src/artes/modelos/escolha.js')
   const fotos = [{ path: 'a', expressao: 'seria' }, { path: 'b', expressao: 'sorrindo' }]
-  const longo = { titulo: 'Eu me vi', gancho: `Antes ${'eu me escondia '.repeat(5)}nas fotos. Hoje eu apareço inteira.` }
-  const curto = { titulo: 'Eu me vi', gancho: 'Antes eu me escondia. Hoje eu apareço.' }
-  const ids = (pecas) => { const r = new Set(); for (let i = 0; i < 40; i++) r.add(escolherModelos([{ id: `p${i}`, lugar: 'capa', tom: 'intimo', pecas }], { nicho: NICHO_AUTOESTIMA, fotos })[0]?.id); return r }
-  expect(ids(longo).has('m32')).toBe(false)
-  expect(ids(curto).has('m32')).toBe(true)
+  const ids = (gancho) => { const r = new Set(); for (let i = 0; i < 40; i++) r.add(escolherModelos([{ id: `p${i}`, lugar: 'capa', tom: 'intimo', pecas: { titulo: 'Eu me vi', gancho } }], { nicho: NICHO_AUTOESTIMA, fotos })[0]?.id); return r }
+  const antes45 = 'Antes eu me escondia nas fotos e nos espelhos', antes46 = `${antes45}!`.replace('!', 's')
+  expect(antes46.length).toBe(46)
+  expect(ids(`${antes45}. Hoje eu apareço.`).has('m32')).toBe(true)
+  expect(ids(`${antes46}. Hoje eu apareço.`).has('m32')).toBe(false)
+  expect(ids('Antes eu me escondia. Hoje eu apareço inteira e feliz nas fotos de agora.').has('m32')).toBe(false)
 })
 
 test('os modelos B com filtro nos pixels usam telas fora da página e soltam todas', () => {

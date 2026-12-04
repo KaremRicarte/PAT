@@ -325,14 +325,14 @@ function m32(f, v, fotos) {
   ctx.save(); poli([[63.5, 0], [100, 0], [100, 100], [39.5, 100]]); ctx.clip()
   cobrir(ctx, b2, 0, 0, W, H, { foco: [0.2, 0.3], zoom }); ctx.restore()
   const larg = 42 * u, fonteTt = (z) => `600 ${z}px ${f.voz.fd}`
-  // o texto em no máximo 2 linhas: a letra encolhe de 6u até 2,4u (nunca vira 3 linhas por ficar pequena)
+  // o texto em 2 linhas: a letra encolhe de 6u até 2u; se ainda não couber, uma 3ª linha (nunca corta com "…").
+  // A escolha já barra textos com mais de VAGA_MAX letras, então a 3ª linha é só rede de segurança.
   const tt = (txt) => {
-    let b
-    for (let tam = 6 * u; tam >= 2.4 * u; tam *= 0.96) {
-      b = montar(ctx, txt ?? '', { tam, min: 1, largura: larg, altura: 2 * tam * 1.08 * 1.001, fonte: fonteTt, lh: 1.08 })
+    for (let tam = 6 * u; tam >= 2 * u * 0.999; tam *= 0.96) {
+      const b = montar(ctx, txt ?? '', { tam, min: 1, largura: larg, altura: 2 * tam * 1.08 * 1.001, fonte: fonteTt, lh: 1.08 })
       if (!b.linhas.flat().at(-1)?.p.endsWith('…')) return b
     }
-    return b
+    return montar(ctx, txt ?? '', { tam: 2 * u, min: 1, largura: larg, altura: 1e6, fonte: fonteTt, lh: 1.08 })
   }
   const tit = montar(ctx, v.titulo, { tam: 7 * u, min: 0.4, largura: W - 14 * u, altura: 22 * u, fonte: f.forte, lh: 1.05, italicoFinal: 2 })
   const yTit = fim(f) - tit.h, ba = tt(v.antes), bh = tt(v.hoje)
