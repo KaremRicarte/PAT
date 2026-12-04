@@ -146,3 +146,20 @@ família de hoje (posts sem foto não mudam) e fica liberada só nesses modelos 
 - **Peso no celular:** filtros nos pixels em 1080×1350 podem ficar lentos no iPhone; medir e, se preciso, aplicar o
   filtro numa cópia menor da foto.
 - **Fotos insuficientes:** cliente com 1–2 fotos verá poucos modelos (os de 1 foto); é esperado.
+
+## Adendo (2026-12-04): fotos de modelos pelo banco de imagens, por nicho
+
+A Karem **não vai usar o próprio rosto** no perfil. As fotos dela serviram só para aprovar os modelos e não são material
+de post. Ela vai enviar **fotos de modelos** pelo painel admin (banco de imagens do ramo), como fez no Turismo.
+
+- **Banco por nicho:** o banco é separado por ramo; na criadora, os nichos se misturariam. Cada foto do banco do ramo
+  `criadora` ganha um `nicho` (normalizado). O painel pede o nicho ao enviar fotos para a criadora. As fotos já enviadas
+  ao banco da criadora antes disso ficam como `autoestima feminina` (único nicho com ideias).
+- **Escolha da foto sem IA na criadora:** a foto de cada post sai do banco do nicho do cliente, por regra: expressão ×
+  tom do post (mesma regra da seção "A foto certa para o texto"), sem repetir uma foto já usada por aquele cliente nos
+  últimos 90 dias (regra de hoje do banco), e com variedade no mês. Hoje essa escolha é feita pela IA em
+  `melhorar-posts` (`escolherImagemGeral`); na criadora com banco do nicho, a regra substitui a IA. Sem foto do nicho
+  disponível, segue a ordem de hoje.
+- **Modelos de 2–4 fotos** pegam as fotos extras do mesmo banco do nicho, com as mesmas regras (fotos diferentes,
+  expressão certa).
+- Nunca uma foto do banco de outro nicho.

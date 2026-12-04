@@ -127,3 +127,14 @@
 - [ ] **Step 2:** FAIL. **Step 3:** implementar. **Step 4:** PASS; `npm test`; `npm run build`.
 - [ ] **Step 5:** Conferir no navegador (390 e 1280) com a conta da criadora no pat-dev: um mês gerado, 10 artes abertas, tempo de desenho de uma arte no celular (anotar no relatório). Medir; se passar de ~1,5 s, aplicar os filtros numa cópia menor da foto.
 - [ ] **Step 6: Commit** `feat(artes): posts com foto usam os modelos aprovados` e push de `v2-etapa3`.
+
+### Task 8: Banco de imagens por nicho e escolha da foto sem IA (adendo do spec)
+
+**Files:**
+- Create: `supabase/migrations/20261204000003_banco_nicho.sql` (`fotos_ia.nicho text`; fotos `origem='banco'` com `ramo='criadora'` e nicho nulo → `autoestima feminina`)
+- Modify: painel admin do banco (`app/src/admin/`, o envio de fotos ao banco: campo "Nicho" quando o ramo é `criadora`), `supabase/functions/descrever-fotos/acoes.ts` (admin grava `nicho` normalizado), `supabase/functions/_shared/ia/imagens.ts` + `supabase/functions/melhorar-posts/` (criadora: banco filtrado pelo nicho; escolha por regra expressão × tom, sem a IA `escolher`; sem repetir 90 dias), `app/src/cliente/situacao.js` / `app/src/artes/imagens.js` (fotos extras dos modelos de 2–4 fotos vindas das fotos do banco já copiadas para o cliente)
+- Test: `tests/unit/descrever-fotos.test.ts`, `tests/unit/ia-imagens.test.ts`, `tests/unit/melhorar-posts*.test.ts`, teste do painel
+
+- [ ] **Step 1: Testes:** banco da criadora com fotos de `autoestima feminina` e de `outro nicho` → cliente autoestima só recebe as do seu nicho; post `intimo` recebe foto `seria`/`neutra` se houver; nenhuma chamada a `escolher` (IA) na criadora quando o banco do nicho tem foto livre; ramos ≠ criadora continuam idênticos a hoje.
+- [ ] **Step 2:** FAIL. **Step 3:** implementar. **Step 4:** PASS; `db push`; deploy de `descrever-fotos`, `melhorar-posts` e de toda função que importe `_shared/ia/imagens.ts`.
+- [ ] **Step 5: Commit** `feat(banco): fotos do banco por nicho e escolha sem IA na criadora`.
