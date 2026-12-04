@@ -761,6 +761,13 @@ describe('criadora: foto do banco do nicho, por regra (sem a IA)', () => {
     expect(new Set(m.copias).size).toBe(2)
   })
 
+  test('a foto de modelo vai no post, mas a reescrita da IA nao recebe imagem', async () => {
+    const m = montar({ ctx: cri(), banco })
+    await melhorarUmPost(m.deps, pg({ tom: 'intimo' }))
+    expect(m.gravados[0].campos.foto_path).toBe(`${UID}/banco/banco-a2.jpg`)
+    expect(imagensDo(m.pedidos.find((p) => p.esquema === ESQUEMA_POST)!)).toEqual([])
+  })
+
   test('post sem foto marcado pelo cliente continua sem foto', async () => {
     const m = montar({ ctx: cri(), banco })
     await melhorarUmPost(m.deps, pg({ tom: 'intimo', sem_foto: true }))

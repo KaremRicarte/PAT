@@ -9,6 +9,8 @@ import { normalizarNicho } from '../_shared/modelos/ideias.ts'
 import { RAMOS, ramoValido } from '../_shared/modelos/ramos/index.ts'
 
 export const MAX_FOTOS = 30
+// mesmo limite do nicho do perfil (app/src/cliente/negocio.js)
+const NICHO_MAX = 60
 // fotos descritas ao mesmo tempo (30 em fila passariam do tempo da função)
 const EM_PARALELO = 3
 
@@ -61,6 +63,7 @@ export async function descreverFotos(entrada: unknown, deps: DepsDescrever): Pro
     // o banco da criadora é dividido por nicho: sem nicho a foto não teria a quem servir
     const nicho = ramo === 'criadora' ? normalizarNicho(typeof corpo.nicho === 'string' ? corpo.nicho : null) : null
     if (ramo === 'criadora' && !nicho) return r(400, 'Informe o nicho das fotos.')
+    if (nicho && nicho.length > NICHO_MAX) return r(400, `O nicho pode ter até ${NICHO_MAX} caracteres.`)
     alvo = { bucket: 'banco', pasta: `${ramo}/`, clienteId: null, origem: 'banco', ramo, ...(nicho ? { nicho } : {}),
       contexto: `Banco de imagens do ramo ${RAMOS[ramo].nome}${nicho ? ` (nicho ${nicho})` : ''}: foto para posts de vários negócios do ramo.` }
   } else {

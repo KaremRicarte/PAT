@@ -212,10 +212,10 @@ describe('temaDaImagem', () => {
 describe('escolherImagemGeral: criadora com banco do nicho (sem IA)', () => {
   const NICHO = 'autoestima feminina'
   const banco = [
-    { path: 'criadora/s1.jpg', descricao: 'sorrindo', expressao: 'sorrindo' as const },
-    { path: 'criadora/s2.jpg', descricao: 'seria', expressao: 'seria' as const },
-    { path: 'criadora/n1.jpg', descricao: 'neutra', expressao: 'neutra' as const },
-    { path: 'criadora/s3.jpg', descricao: 'sem expressao' },
+    { path: 'criadora/s1.jpg', descricao: 'sorrindo', expressao: 'sorrindo' as const, nicho: NICHO },
+    { path: 'criadora/s2.jpg', descricao: 'seria', expressao: 'seria' as const, nicho: NICHO },
+    { path: 'criadora/n1.jpg', descricao: 'neutra', expressao: 'neutra' as const, nicho: NICHO },
+    { path: 'criadora/s3.jpg', descricao: 'sem expressao', nicho: NICHO },
   ]
   const cri = { ...base, ramo: 'criadora', nicho: NICHO, temaDoPost: 'amor proprio', postId: 'p1' }
   function d(o: Partial<DepsImagens> = {}, chamadas: unknown[] = []) {
@@ -250,6 +250,13 @@ describe('escolherImagemGeral: criadora com banco do nicho (sem IA)', () => {
   it('sem tom conta como leve', async () => {
     expect((await escolherImagemGeral(d(), cri))?.path).toBe('criadora/s1.jpg')
   })
+  it('linha com nicho nulo ou sem o campo nunca entra (nicho estrito)', async () => {
+    const dd = d({ bancoDoRamo: async () => [
+      { path: 'criadora/nulo.jpg', descricao: 'x', expressao: 'sorrindo', nicho: null },
+      { path: 'criadora/sem.jpg', descricao: 'x', expressao: 'sorrindo' },
+    ] })
+    expect((await escolherImagemGeral(dd, { ...cri, tom: 'leve' }))?.origem).not.toBe('banco')
+  })
   it('pula usadas em 90 dias e reprovadas', async () => {
     const dd = d({
       bancoDoRamo: async () => [{ ...banco[0], serve: false }, banco[1], banco[2]],
@@ -260,7 +267,7 @@ describe('escolherImagemGeral: criadora com banco do nicho (sem IA)', () => {
   it('deterministica por post e variada entre posts', async () => {
     const mesmas = await Promise.all([1, 2, 3].map(() => escolherImagemGeral(d(), { ...cri, tom: 'leve', postId: 'x' })))
     expect(new Set(mesmas.map((r) => r?.path)).size).toBe(1)
-    const fartas = Array.from({ length: 8 }, (_, i) => ({ path: `criadora/f${i}.jpg`, descricao: 'f', expressao: 'sorrindo' as const }))
+    const fartas = Array.from({ length: 8 }, (_, i) => ({ path: `criadora/f${i}.jpg`, descricao: 'f', expressao: 'sorrindo' as const, nicho: NICHO }))
     const usadas = new Set<string>()
     for (let i = 0; i < 8; i++) {
       const r = await escolherImagemGeral(d({ bancoDoRamo: async () => fartas }), { ...cri, tom: 'leve', postId: `post${i}` })

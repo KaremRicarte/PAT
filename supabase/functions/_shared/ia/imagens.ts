@@ -94,7 +94,7 @@ export async function escolherDoBancoDoNicho(deps: Pick<DepsImagens, 'bancoDoRam
   nicho?: string | null, tom?: 'leve' | 'intimo' | null, postId?: string, reservar?: (path: string) => boolean,
 }): Promise<ImagemEscolhida | null> {
   if (!a.nicho) return null
-  const doNicho = (await deps.bancoDoRamo(a.ramo, a.nicho)).filter((f) => f.serve !== false && (f.nicho === undefined || f.nicho === a.nicho))
+  const doNicho = (await deps.bancoDoRamo(a.ramo, a.nicho)).filter((f) => f.serve !== false && f.nicho === a.nicho)
   if (!doNicho.length) return null
   const usadas = new Set(await deps.usadasPeloCliente(a.clienteId, desde(a.hoje, DIAS_SEM_REPETIR)))
   const f = escolherPorExpressao(doNicho.filter((x) => !usadas.has(x.path)), { tom: a.tom, postId: a.postId ?? a.temaDoPost, reservar: a.reservar })

@@ -250,6 +250,8 @@ async function melhorarComPrazo(
   let foto: { path: string, descricao: string } | null = null
   // foto do item escolhida pelo revezamento (para marcar como usada depois de gravar)
   let fotoDoItem = null as string | null
+  // foto de modelo do banco da criadora: vai no post, mas não é enviada à IA (gasta tokens de visão e o texto não depende dela)
+  let fotoSoDaArte = false
   if (semFoto) {
     // sem foto: só texto
   } else if (post.foto_path) {
@@ -292,7 +294,7 @@ async function melhorarComPrazo(
       clienteId, ramo, temaDoPost: temaDaImagem(post), hoje: deps.hoje(), nicho: normalizarNicho(negocio.nicho), tom: post.tom,
       postId: post.id, reservar: (path) => deps.reservar(clienteId, path),
     })
-    if (escolhida) foto = await trazerParaOCliente(deps, clienteId, ramo, escolhida)
+    if (escolhida) { foto = await trazerParaOCliente(deps, clienteId, ramo, escolhida); fotoSoDaArte = foto !== null }
   } else if (!soTexto) {
     // post de tema geral: fotos do cliente -> banco próprio -> Pexels -> Pixabay -> imagem gerada -> só texto
     let descrever = DESCREVER_POR_POST
@@ -323,7 +325,7 @@ async function melhorarComPrazo(
 
   const entrada = montarEntradaPost(
     { ramo, estrategia: ctx.estrategia as Estrategia, negocio, produtos: ctx.produtos },
-    post, foto && url ? { url, descricao: foto.descricao, ilustrativa: fotoIlustrativa(clienteId, foto.path) } : null)
+    post, foto && url && !fotoSoDaArte ? { url, descricao: foto.descricao, ilustrativa: fotoIlustrativa(clienteId, foto.path) } : null)
   const escrito = await escreverPost(chamarPost, entrada)
   if (!escrito) return desistir()
 

@@ -181,6 +181,13 @@ describe('admin', () => {
       descricao: 'Fachada da loja.', serve: true, motivo: null, expressao: 'neutra' })
   })
 
+  test('criadora: nicho com mais de 60 caracteres: 400; com 60: ok', async () => {
+    const m = montar({ admin: true, cliente: null })
+    expect((await descreverFotos({ paths: ['criadora/a.jpg'], ramo: 'criadora', nicho: 'a'.repeat(61) }, m.deps)).status).toBe(400)
+    expect(m.pedidos).toHaveLength(0)
+    expect((await descreverFotos({ paths: ['criadora/a.jpg'], ramo: 'criadora', nicho: 'a'.repeat(60) }, m.deps)).status).toBe(200)
+  })
+
   test('outro ramo: o nicho enviado e ignorado (a linha continua igual a de hoje)', async () => {
     const m = montar({ admin: true, cliente: null })
     await descreverFotos({ paths: ['beleza/a.jpg'], ramo: 'beleza', nicho: 'qualquer' }, m.deps)
