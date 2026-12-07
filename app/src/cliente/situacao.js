@@ -162,8 +162,9 @@ export function fotosParaModelos(post, produtos, ramo, fotosInfo, nicho) {
     else if (ramo?.id !== 'turismo') outras = todasAsFotos(produtos, fotosInfo)
     if (ehDoBanco(principal, fotosInfo)) {
       // foto do banco (cópia ilustrativa): as outras cópias do banco da cliente que servem, nunca as fotos dela
-      outras = produto || ramo?.id === 'turismo' ? outras.filter((p) => ehDoBanco(p, fotosInfo))
-        : [...(fotosInfo?.keys() ?? [])].filter((p) => fotosInfo.get(p)?.origem === 'banco' && fotosInfo.get(p)?.serve !== false).sort()
+      const serve = (p) => fotosInfo?.get(p)?.serve !== false
+      outras = produto || ramo?.id === 'turismo' ? outras.filter((p) => ehDoBanco(p, fotosInfo) && serve(p))
+        : [...(fotosInfo?.keys() ?? [])].filter((p) => fotosInfo.get(p)?.origem === 'banco' && serve(p)).sort()
     } else outras = outras.filter((p) => !ehDoBanco(p, fotosInfo))
   }
   return [principal, ...outras.filter((p) => p !== principal)]

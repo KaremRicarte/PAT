@@ -126,6 +126,28 @@ describe('modelosDoCarrossel', () => {
     expect(usados(3)).toContain('m33')
     expect(escolherModelos([{ ...com(7), lugar: 'capa' }], { nicho: 'autoestima feminina', fotos: SEIS })[0]).not.toBeNull()
   })
+  test('modelo de lista só na página cujo bloco tem os itens (as outras páginas ficam com o texto delas)', () => {
+    const itens = '1. Por ter uma opinião.\n2. Por dizer não.\n3. Por se cuidar.\n4. Por descansar.'
+    const com = (id, blocos) => ({ id, tom: 'leve', pecas: { titulo: 'Sinais de que você se valoriza hoje', gancho: blocos.gancho, blocos } })
+    for (let i = 0; i < 30; i++) {
+      // gancho, 3 meios (a lista no 2º) e convite = 5 páginas de dentro; a lista é a página de índice 2
+      const p = com(`l${i}`, { gancho: 'Você merece.', meios: ['Primeiro bloco sem lista.', itens, 'Terceiro bloco sem lista.'], convite: 'Me conta.' })
+      const r = modelosDoCarrossel(p, { nicho: 'autoestima feminina', fotos: SEIS, paginas: 7 })
+      const ids = r.internas.map((x) => x?.id ?? null)
+      expect(ids[2]).toBe('m35')
+      ids.forEach((id, k) => { if (k !== 2) expect(['m33', 'm35']).not.toContain(id) })
+    }
+    // a lista no gancho: a página do gancho
+    const g = modelosDoCarrossel(com('lg', { gancho: itens, meios: ['Um bloco.'], convite: '' }), { nicho: 'autoestima feminina', fotos: SEIS, paginas: 4 })
+    expect(g.internas.map((x) => x?.id ?? null)).toEqual(['m35', 'm27'])
+  })
+  test('itens espalhados em mais de uma página: nem m33 nem m35', () => {
+    const p = { id: 'esp', tom: 'leve', pecas: { titulo: 'Sinais de que você se valoriza hoje', gancho: 'g', blocos: { gancho: 'g', meios: ['1. Por ter uma opinião.\n2. Por dizer não.', '3. Por se cuidar.\n4. Por descansar.'], convite: '' } } }
+    for (let i = 0; i < 20; i++) {
+      const r = modelosDoCarrossel({ ...p, id: `esp${i}` }, { nicho: 'autoestima feminina', fotos: SEIS, paginas: 5 })
+      expect(r.internas.some((x) => ['m33', 'm35'].includes(x?.id))).toBe(false)
+    }
+  })
   test('uma foto só: m27 e m8 usam a mesma; sem foto tudo null; estável', () => {
     const r = modelosDoCarrossel(simples, { nicho: 'x', fotos: [foto(1)], paginas: 5 })
     expect(r.internas[1].fotos).toEqual(['f1.jpg'])

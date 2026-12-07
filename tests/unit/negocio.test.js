@@ -401,6 +401,21 @@ describe('carregarFotosInfo: refaz a expressão das fotos antigas', () => {
     expect(invoke).toHaveBeenCalledTimes(1)
   })
 
+  test('resposta do redescrever só preenche a expressão que faltava: serve e motivo não mudam', async () => {
+    const linhas = [
+      { path: 'u10/a.jpg', serve: true, motivo: null, expressao: null, origem: 'cliente' },
+      { path: 'u10/b.jpg', serve: true, motivo: null, expressao: 'seria', origem: 'cliente' },
+    ]
+    const { supabase } = montar(linhas, { data: { fotos: [
+      { path: 'u10/a.jpg', serve: false, motivo: 'Escura.', expressao: 'sorrindo' },
+      { path: 'u10/b.jpg', serve: false, motivo: 'Escura.', expressao: 'sorrindo' },
+    ] }, error: null })
+    const mapa = await carregarFotosInfo(supabase, 'u10')
+    await esperar()
+    expect(mapa.get('u10/a.jpg')).toMatchObject({ serve: true, motivo: null, expressao: 'sorrindo' })
+    expect(mapa.get('u10/b.jpg')).toMatchObject({ serve: true, motivo: null, expressao: 'seria' })
+  })
+
   test('o mapa traz origem e nicho (fotos do banco do nicho para os modelos de 2–4 fotos)', async () => {
     const { supabase } = montar([{ path: 'u7/banco/a.jpg', serve: true, motivo: null, expressao: 'seria', origem: 'banco', nicho: 'autoestima feminina' }])
     const mapa = await carregarFotosInfo(supabase, 'u7')

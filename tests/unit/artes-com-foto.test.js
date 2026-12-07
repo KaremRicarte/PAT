@@ -130,6 +130,22 @@ describe('fotosParaModelos', () => {
   })
 })
 
+describe('fotosParaModelos: post de um item com foto do banco', () => {
+  test('as outras cópias do banco do item só entram se servem', () => {
+    const produtos = [{ id: 'a', fotos: ['u2/banco/s1.jpg', 'u2/banco/s2.jpg', 'u2/banco/s3.jpg'] }]
+    const info = new Map([
+      ['u2/banco/s1.jpg', { serve: true, expressao: 'neutra', origem: 'banco' }],
+      ['u2/banco/s2.jpg', { serve: false, expressao: 'seria', origem: 'banco' }],
+      ['u2/banco/s3.jpg', { serve: true, expressao: 'sorrindo', origem: 'banco' }],
+    ])
+    for (const ramo of [BELEZA, TURISMO]) {
+      const r = fotosParaModelos({ tipo: 'feed', produto_id: 'a', foto_path: 'u2/banco/s1.jpg' }, produtos, ramo, info, ramo.id).map((f) => f.path)
+      expect(r, ramo.id).not.toContain('u2/banco/s2.jpg')
+      expect(r[0]).toBe('u2/banco/s1.jpg')
+    }
+  })
+})
+
 describe('escolha no mês (Review Focus)', () => {
   test('1. advocacia e turismo com fotos: nenhum modelo de autoestima, nem flor ou ramo no desenho', () => {
     const advPosts = mes({ foto: (i) => `u5/banco/a${i % 5}.jpg` })
@@ -151,7 +167,7 @@ describe('escolha no mês (Review Focus)', () => {
     // controle: o mesmo desenho no nicho da autoestima tem os enfeites (o registro funciona)
     desenharModeloDeTeste('m6', { nicho: 'autoestima feminina' })
     expect(enfeitesDesenhados).toContain('flor')
-  })
+  }, 20000) // desenha o mês inteiro de dois ramos: passa dos 5 s com a suíte inteira rodando junto
 
   test('2. criadora com nicho "Autoestima  Feminina": o mês tem modelos do nicho', () => {
     const ctx = { negocio: { ...negocio, nicho: 'Autoestima  Feminina' }, produtos: [], ramo: CRIADORA, fotosInfo: bancoInfo(BANCO) }
@@ -206,6 +222,18 @@ describe('escolha no mês (Review Focus)', () => {
     }
   })
 
+  test('o que o calendário carrega do post (COLUNAS) basta para a escolha: mesmos modelos que o post inteiro', async () => {
+    const { COLUNAS } = await import('../../app/src/cliente/calendario.js')
+    const campos = COLUNAS.split(',').map((x) => x.trim())
+    const doBanco = (p) => Object.fromEntries(campos.filter((c) => c in p).map((c) => [c, p[c]]))
+    // post como vem da tabela (todas as colunas que a escolha pode ler), mês íntimo com fotos sérias
+    const inteiros = mes({ tom: () => 'intimo' }).map((p) => ({ ...p, produto_id: null, ocasiao: null, preco_de: null, preco_por: null, sem_foto: false, origem: 'ideia' }))
+    const ctx = { negocio: { ...negocio, nicho: 'Autoestima feminina' }, produtos: [], ramo: CRIADORA, fotosInfo: bancoInfo(BANCO, { expressao: () => 'seria' }) }
+    const carregados = inteiros.map(doBanco)
+    expect(escolhasDoMes(carregados, ctx).map((e) => e.modelos)).toEqual(escolhasDoMes(inteiros, ctx).map((e) => e.modelos))
+    expect(campos).toContain('tom')
+  }, 20000)
+
   test('vídeo: nenhum modelo e nem passa pelos posts do mês', () => {
     const posts = new Proxy([], { get: () => { throw new Error('leu os posts do mês') } })
     const video = { id: 'v1', tipo: 'video', formato: 'gravar', titulo: 'a', foto_path: 'u1/banco/f0.jpg', rede: 'instagram' }
@@ -218,7 +246,7 @@ describe('escolha no mês (Review Focus)', () => {
       const posts = mes().map((p) => ({ ...p, titulo }))
       for (const { modelos } of escolhasDoMes(posts, ctx)) for (const m of modelos.filter(Boolean)) expect(PALAVRA_MAO.has(m.id), `${titulo}: ${m.id}`).toBe(false)
     }
-  })
+  }, 20000)
 
   test('5. título longo: a letra diminui e nenhum texto sai da arte, em todas as capas (feed e carrossel) e stories', () => {
     const titulo = 'Você não precisa estar pronta, perfeita ou resolvida para começar a cuidar de si mesma com carinho e paciência todos os dias'
@@ -233,7 +261,7 @@ describe('escolha no mês (Review Focus)', () => {
         }
       }
     }
-  })
+ }, 20000) // desenha todas as capas em 3 formas
 })
 
 // Desenha o modelo `id` pela desenharArte (o caminho do app), com fotos falsas.

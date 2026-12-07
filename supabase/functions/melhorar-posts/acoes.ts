@@ -252,6 +252,15 @@ async function melhorarComPrazo(
   let fotoDoItem = null as string | null
   // foto de modelo do banco da criadora: vai no post, mas não é enviada à IA (gasta tokens de visão e o texto não depende dela)
   let fotoSoDaArte = false
+  // criadora (só texto por padrão): se o banco do nicho dela tem foto livre, o post leva uma foto de modelo, escolhida por
+  // expressão × tom, sem a IA e sem Pexels/Pixabay/imagem gerada; sem foto livre, fica só o texto como sempre.
+  const doBancoDoNicho = async () => {
+    const escolhida = await escolherDoBancoDoNicho(deps, {
+      clienteId, ramo, temaDoPost: temaDaImagem(post), hoje: deps.hoje(), nicho: normalizarNicho(negocio.nicho), tom: post.tom,
+      postId: post.id, reservar: (path) => deps.reservar(clienteId, path),
+    })
+    if (escolhida) { foto = await trazerParaOCliente(deps, clienteId, ramo, escolhida); fotoSoDaArte = foto !== null }
+  }
   if (semFoto) {
     // sem foto: só texto
   } else if (post.foto_path) {
@@ -289,14 +298,10 @@ async function melhorarComPrazo(
     }
     // todas reservadas por outros posts: repete a foto, na mesma ordem
     if (!achou) for (const path of ordem) if (!tentadas.has(path) && await tentar(path)) break
+    // tema da criadora sem foto que sirva: a mesma regra do post geral dela (banco do nicho, sem IA)
+    if (!foto && ramo === 'criadora') await doBancoDoNicho()
   } else if (ramo === 'criadora') {
-    // criadora (só texto por padrão): se o banco do nicho dela tem foto livre, o post leva uma foto de modelo, escolhida por
-    // expressão × tom, sem a IA e sem Pexels/Pixabay/imagem gerada; sem foto livre, fica só o texto como sempre.
-    const escolhida = await escolherDoBancoDoNicho(deps, {
-      clienteId, ramo, temaDoPost: temaDaImagem(post), hoje: deps.hoje(), nicho: normalizarNicho(negocio.nicho), tom: post.tom,
-      postId: post.id, reservar: (path) => deps.reservar(clienteId, path),
-    })
-    if (escolhida) { foto = await trazerParaOCliente(deps, clienteId, ramo, escolhida); fotoSoDaArte = foto !== null }
+    await doBancoDoNicho()
   } else if (!soTexto) {
     // post de tema geral: fotos do cliente -> banco próprio -> Pexels -> Pixabay -> imagem gerada -> só texto
     let descrever = DESCREVER_POR_POST

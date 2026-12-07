@@ -96,7 +96,7 @@ describe.each(IDS)('%s', (id) => {
     desenhar(id, { nicho: null })
     expect(enfeitesDesenhados).toEqual([])
   })
-})
+}, 20000) // desenha cada modelo em 3 paletas e 3 formas: passa dos 5 s com a suíte inteira rodando junto
 
 test('m6 no nicho autoestima desenha a flor e o ramo', () => {
   enfeitesDesenhados.length = 0
@@ -126,7 +126,7 @@ test('título e gancho decompostos (NFD): todo texto desenhado sai composto (NFC
       for (const t of textos) expect(t.s, `${id}: ${t.s}`).toBe(t.s.normalize('NFC'))
     }
   }
-})
+}, 20000)
 
 test('canvasFalso: restore sem save é erro', () => {
   const { ctx } = contextoFalso()
@@ -443,7 +443,7 @@ describe.each(IDS_T6)('%s (task 6)', (id) => {
     const post = JSON.parse(JSON.stringify(POSTS_T6[id][0]), (k, v) => (typeof v === 'string' ? v.normalize('NFD') : v))
     for (const forma of FORMAS_T6) for (const t of desenharT6(id, { post, forma, assinatura: { texto: '@café', logo: false } }).textos) expect(t.s).toBe(t.s.normalize('NFC'))
   })
-})
+}, 20000)
 
 test('m27: o número da página "02 / 05" e o texto da própria página', () => {
   const p2 = desenharT6('m27', { pagina: 2 }).textos.map((t) => t.s)

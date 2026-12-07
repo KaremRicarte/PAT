@@ -9,10 +9,13 @@ const RUIM: RespostaIA = { ok: true, tokensEntrada: 1500, tokensSaida: 80, dados
 
 function montar(o: {
   admin?: boolean, resposta?: (p: PedidoIA) => RespostaIA, semChave?: boolean, restante?: number | null,
-  descritas?: string[], semExpressao?: string[], semArquivo?: string[], cliente?: Awaited<ReturnType<DepsDescrever['cliente']>>,
+  descritas?: string[], semExpressao?: string[], semArquivo?: string[], linhas?: Record<string, Partial<LinhaFotoIA>>, cliente?: Awaited<ReturnType<DepsDescrever['cliente']>>,
 } = {}) {
   const pedidos: PedidoIA[] = []
   const gravadas: LinhaFotoIA[] = []
+  // linhas já em fotos_ia (path -> linha), para ver o que o redescrever muda
+  const linhas = new Map<string, Partial<LinhaFotoIA>>(Object.entries(o.linhas ?? {}))
+  const expressoes: [string, string][] = []
   const usos: RegistroUso[] = []
   const urls: [string, string][] = []
   const chamar: ChamarIA = async (p) => { pedidos.push(p); return (o.resposta ?? (() => BOA))(p) }
@@ -29,9 +32,15 @@ function montar(o: {
     chamar: o.semChave ? null : chamar,
     restanteNoMes: async () => (o.restante ?? null) === null ? null : o.restante! - usos.length * 0.30,
     registrarUso: async (r) => { usos.push(r) },
-    gravarFoto: async (l) => { gravadas.push(l) },
+    gravarFoto: async (l) => { gravadas.push(l); linhas.set(l.path, l) },
+    // como o update do index.ts: só a expressão, só onde ainda é nula
+    gravarExpressao: async (path, expressao) => {
+      expressoes.push([path, expressao])
+      const l = linhas.get(path)
+      if (l && l.expressao == null) linhas.set(path, { ...l, expressao })
+    },
   }
-  return { deps, pedidos, gravadas, usos, urls }
+  return { deps, pedidos, gravadas, usos, urls, linhas, expressoes }
 }
 
 describe('cliente', () => {
@@ -241,7 +250,9 @@ describe('expressão da foto', () => {
     const m = montar({ admin: true, cliente: null, descritas: ['beleza/a.jpg', 'beleza/b.jpg'], semExpressao: ['beleza/a.jpg'] })
     const r = await descreverFotos({ paths: ['beleza/a.jpg', 'beleza/b.jpg', 'beleza/c.jpg'], ramo: 'beleza', redescrever: true }, m.deps)
     expect(r.corpo).toMatchObject({ descritas: 2 })
-    expect(m.gravadas.map((g) => g.path).sort()).toEqual(['beleza/a.jpg', 'beleza/c.jpg'])
+    // a nova é gravada inteira; a já descrita só ganha a expressão
+    expect(m.gravadas.map((g) => g.path)).toEqual(['beleza/c.jpg'])
+    expect(m.expressoes.map(([p]) => p)).toEqual(['beleza/a.jpg'])
   })
 
   test('admin sem redescrever: foto já descrita continua pulada', async () => {
@@ -254,10 +265,30 @@ describe('expressão da foto', () => {
     const m = montar({ resposta: () => comExpressao('sorrindo'),
       descritas: [`${UID}/negocio/a.jpg`, `${UID}/negocio/b.jpg`], semExpressao: [`${UID}/negocio/a.jpg`] })
     const r = await descreverFotos({ paths: [`${UID}/negocio/a.jpg`, `${UID}/negocio/b.jpg`, `${OUTRO}/negocio/x.jpg`], redescrever: true }, m.deps)
-    expect(r.corpo).toEqual({ descritas: 1, fotos: [{ path: `${UID}/negocio/a.jpg`, serve: true, motivo: null, expressao: 'sorrindo' }] })
-    expect(m.gravadas[0]).toMatchObject({ path: `${UID}/negocio/a.jpg`, cliente_id: UID, origem: 'cliente' })
+    expect(r.corpo).toEqual({ descritas: 1, fotos: [{ path: `${UID}/negocio/a.jpg`, expressao: 'sorrindo' }] })
+    expect(m.gravadas).toEqual([])
+    expect(m.expressoes).toEqual([[`${UID}/negocio/a.jpg`, 'sorrindo']])
     expect(m.usos).toHaveLength(1)
     expect(m.usos[0].clienteId).toBe(UID)
+  })
+
+  test('redescrever nunca troca descrição, serve nem motivo: foto que servia continua servindo mesmo se a IA disser que não', async () => {
+    const path = `${UID}/negocio/a.jpg`
+    const antes = { path, cliente_id: UID, origem: 'cliente' as const, ramo: 'beleza', descricao: 'Fachada da loja.', serve: true, motivo: null, expressao: null }
+    const m = montar({ resposta: () => ({ ok: true, tokensEntrada: 1, tokensSaida: 1, dados: { descricao: 'Outra coisa.', serve: false, motivo: 'Escura.', expressao: 'seria' } }),
+      descritas: [path], semExpressao: [path], linhas: { [path]: antes } })
+    const r = await descreverFotos({ paths: [path], redescrever: true }, m.deps)
+    expect(m.gravadas).toEqual([])
+    expect(m.linhas.get(path)).toEqual({ ...antes, expressao: 'seria' })
+    expect((r.corpo as { fotos: unknown[] }).fotos).toEqual([{ path, expressao: 'seria' }])
+  })
+
+  test('redescrever de foto que já ganhou expressão (corrida): a expressão gravada fica', async () => {
+    const path = `${UID}/negocio/a.jpg`
+    const m = montar({ resposta: () => comExpressao('seria'), descritas: [path], semExpressao: [path],
+      linhas: { [path]: { path, descricao: 'x', serve: true, motivo: null, expressao: 'sorrindo' } } })
+    await descreverFotos({ paths: [path], redescrever: true }, m.deps)
+    expect(m.linhas.get(path)?.expressao).toBe('sorrindo')
   })
 
   test('cliente com redescrever só de fotos alheias: 403', async () => {

@@ -20,7 +20,8 @@ export type LinhaFotoIA = {
   // só no banco da criadora (admin): nicho normalizado da foto
   nicho?: string,
 }
-export type FotoDescrita = { path: string, serve: boolean, motivo: string | null, expressao: Expressao }
+// Foto redescrita (só faltava a expressão): volta só com a expressão; serve e motivo gravados antes não mudam.
+export type FotoDescrita = { path: string, serve?: boolean, motivo?: string | null, expressao: Expressao }
 
 export type DepsDescrever = {
   // quem chamou, do token validado pelo Auth (admin = app_metadata.role)
@@ -37,6 +38,8 @@ export type DepsDescrever = {
   restanteNoMes: (clienteId: string) => Promise<number | null>,
   registrarUso: (r: RegistroUso) => Promise<void>,
   gravarFoto: (linha: LinhaFotoIA) => Promise<void>,
+  // redescrever: grava só a expressão, e só se a linha ainda está sem ela (descrição, serve e motivo ficam como estão)
+  gravarExpressao: (path: string, expressao: Expressao) => Promise<void>,
 }
 
 const r = (status: number, erro: string): Resposta => ({ status, corpo: { erro } })
@@ -110,6 +113,12 @@ export async function descreverFotos(entrada: unknown, deps: DepsDescrever): Pro
         const d = await descreverFoto(chamar, { url, contexto: alvo.contexto })
         // falhou (ou limite): não grava; a foto é descrita numa próxima vez
         if (!d) continue
+        if (ja.has(path)) {
+          // já descrita (redescrever): só completa a expressão; nunca troca descrição, serve ou motivo
+          await deps.gravarExpressao(path, d.expressao)
+          resultado[i] = { path, expressao: d.expressao }
+          continue
+        }
         await deps.gravarFoto({ path, cliente_id: alvo.clienteId, origem: alvo.origem, ramo: alvo.ramo,
           descricao: d.descricao, serve: d.serve, motivo: d.motivo, expressao: d.expressao,
           ...(alvo.nicho ? { nicho: alvo.nicho } : {}) })

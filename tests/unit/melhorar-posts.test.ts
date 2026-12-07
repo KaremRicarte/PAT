@@ -792,6 +792,37 @@ describe('criadora: foto do banco do nicho, por regra (sem a IA)', () => {
     expect(m.copias).toEqual([])
   })
 
+  // R16: os Temas da criadora (produto_id) sem foto que sirva seguem a regra do banco do nicho
+  const tema = (fotos: string[]) => contexto({
+    ramo: 'criadora', negocio: { nome: 'Karem', insta: null, tom: 'proximo', fotos: [], nicho: 'Autoestima Feminina' },
+    produtos: [{ id: 't1', nome: 'Autocuidado', descricao: 'Tema', fotos, foto_path: null }],
+  })
+  test('tema da criadora sem foto: foto do banco do nicho por regra, sem escolha da IA e sem imagem na reescrita', async () => {
+    const m = montar({ ctx: tema([]), banco })
+    expect(await melhorarUmPost(m.deps, pg({ produto_id: 't1', tom: 'intimo' }))).toBe('pronto')
+    expect(m.bancoArgs).toEqual([['criadora', NICHO]])
+    expect(escolhas(m)).toEqual([])
+    expect(m.copias).toEqual(['criadora/a2.jpg'])
+    expect(m.gravados[0].campos.foto_path).toBe(`${UID}/banco/banco-a2.jpg`)
+    expect(imagensDo(m.pedidos.find((p) => p.esquema === ESQUEMA_POST)!)).toEqual([])
+  })
+  test('tema da criadora só com foto que não serve: também vai para o banco do nicho', async () => {
+    const ruim = `${UID}/produtos/ruim.jpg`
+    const m = montar({ ctx: tema([ruim]), banco, info: { [ruim]: { descricao: 'Desfocada.', serve: false } } })
+    await melhorarUmPost(m.deps, pg({ produto_id: 't1', tom: 'leve' }))
+    expect(m.copias).toEqual(['criadora/a1.jpg'])
+    expect(m.gravados[0].campos.foto_path).toBe(`${UID}/banco/banco-a1.jpg`)
+    expect(imagensDo(m.pedidos.find((p) => p.esquema === ESQUEMA_POST)!)).toEqual([])
+  })
+  test('tema da criadora com foto que serve: fica com a foto do tema (o banco nem é lido)', async () => {
+    const boa = `${UID}/produtos/boa.jpg`
+    const m = montar({ ctx: tema([boa]), banco, info: { [boa]: { descricao: 'Caderno e chá.', serve: true } } })
+    await melhorarUmPost(m.deps, pg({ produto_id: 't1', tom: 'intimo' }))
+    expect(m.buscas).not.toContain('banco')
+    expect(m.copias).toEqual([])
+    expect(m.gravados[0].campos.foto_path).toBe(boa)
+  })
+
   test('criadora sem nicho preenchido: nao usa o banco', async () => {
     const m = montar({ ctx: cri(null), banco, gerada: null })
     await melhorarUmPost(m.deps, pg({ tom: 'intimo' }))

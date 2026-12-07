@@ -3,7 +3,12 @@ import { el } from '../comum.js'
 import { reduzirFoto, FOTO_MAX } from '../cliente/negocio.js'
 import { listaRamos } from './ramo.js'
 import { resumoDoBanco } from './bancoResumo.js'
+import { NICHO_AUTOESTIMA } from '../artes/modelos/catalogo.js'
 import { listarBanco, listarArquivosDoBanco, enviarParaBanco, descreverBanco, urlDaFoto, removerDoBanco } from './dados.js'
+
+// Nichos que já têm ideias no banco (supabase/ideias/criadora.json): sugestões do campo Nicho, para não errar a
+// digitação (o banco por nicho compara o texto). O campo continua livre para um nicho novo.
+export const NICHOS_CONHECIDOS = Object.freeze([NICHO_AUTOESTIMA])
 
 const ehFoto = (f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)
 
@@ -12,7 +17,8 @@ export function areaBanco() {
     el('option', { value: '', texto: t('admin.ramo.escolha') }),
     listaRamos().map((r) => el('option', { value: r.id, texto: r.nome })))
   // o banco da criadora é dividido por nicho: o campo só aparece nesse ramo e é obrigatório nele
-  const nicho = el('input', { id: 'banco-nicho', type: 'text', placeholder: t('banco.nicho'), 'aria-label': t('banco.nicho') })
+  const nicho = el('input', { id: 'banco-nicho', type: 'text', list: 'banco-nichos', placeholder: t('banco.nicho'), 'aria-label': t('banco.nicho') })
+  const nichos = el('datalist', { id: 'banco-nichos' }, NICHOS_CONHECIDOS.map((n) => el('option', { value: n })))
   nicho.hidden = true
   nicho.value = ''
   const entrada = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true })
@@ -111,6 +117,6 @@ export function areaBanco() {
   return el('section', { class: 'banco' },
     el('h2', { texto: t('banco.titulo') }),
     el('p', { class: 'muted', texto: t('banco.licenca') }),
-    el('div', { class: 'banco-barra' }, ramo, nicho, enviar, entrada),
+    el('div', { class: 'banco-barra' }, ramo, nicho, nichos, enviar, entrada),
     msg, resumo, grade)
 }

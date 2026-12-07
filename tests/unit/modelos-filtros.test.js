@@ -178,4 +178,17 @@ describe('proteções', () => {
       expect(g.nivel.v).toBe(0); expect(g.nivel.min).toBe(0)
     } finally { vi.unstubAllGlobals() }
   })
+  test('desfocar solta as duas telas (0 x 0) mesmo quando o desenho final falha', () => {
+    const telas = []
+    class Fake { constructor(w, h) { this.width = w; this.height = h; this.g = ctxGravador(); telas.push(this) } getContext() { return this.g.ctx } }
+    vi.stubGlobal('OffscreenCanvas', Fake)
+    try {
+      const g = ctxGravador()
+      g.ctx.drawImage = () => { throw new Error('sem memória') }
+      expect(() => desfocar(g.ctx, img, 0, 0, 300, 400, 9)).toThrow('sem memória')
+      expect(telas).toHaveLength(2)
+      for (const t of telas) { expect(t.width).toBe(0); expect(t.height).toBe(0) }
+      expect(g.nivel.v).toBe(0)
+    } finally { vi.unstubAllGlobals() }
+  })
 })

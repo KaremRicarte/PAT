@@ -142,8 +142,9 @@ export async function carregarFotosInfo(supabase, uid) {
         .then((r) => {
           if (r?.error) throw r.error
           for (const f of r?.data?.fotos ?? []) {
+            // só completa a expressão que faltava; serve e motivo da análise de antes nunca mudam aqui
             const info = mapa.get(f.path)
-            if (info && f.expressao) info.expressao = f.expressao
+            if (info && info.expressao == null && f.expressao) info.expressao = f.expressao
           }
         })
         .catch((e) => console.error(e))

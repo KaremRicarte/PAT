@@ -141,11 +141,28 @@ export function modelosDoCarrossel(post, { nicho, fotos, paginas, evitar } = {})
   }
   const internas = Array.from({ length: nInternas }, (_, i) => (i % 2 === 1 ? uma('m27') : null))
   const v = vagasDoPost(post.pecas)
-  if (nInternas && nicho === NICHO_AUTOESTIMA) {
+  const k = nInternas && nicho === NICHO_AUTOESTIMA ? paginaDaLista(post.pecas, v, nInternas) : -1
+  if (k >= 0) {
     const lista = MODELOS.filter((m) => m.lugares.includes('interna-lista') && (m.etiqueta === 'todos' || m.etiqueta === nicho) && vagaPreenchida(m, v))
-    if (lista.length) internas[Math.floor(rnd() * nInternas)] = uma(lista[Math.floor(rnd() * lista.length)].id)
+    if (lista.length) internas[k] = uma(lista[Math.floor(rnd() * lista.length)].id)
   }
   return { capa, internas, fecho: uma('m8') }
+}
+
+// A página de dentro (índice em internas) cujo bloco tem todos os itens numerados do post, ou -1.
+// O modelo de lista (33, 35) só mostra os itens: ele entra no lugar dessa página (e nenhum texto de outra página se
+// perde); se os itens estão espalhados em mais de uma página (ou não há lista), não há modelo de lista.
+// Ordem das páginas de dentro = paginaDaVez (familia.js): gancho, um bloco do meio por página, convite.
+function paginaDaLista(pecas, v, nInternas) {
+  const todos = [...new Set(v.itens ?? [])]
+  if (!todos.length) return -1
+  const b = pecas?.blocos ?? {}
+  const blocos = [b.gancho ?? '', ...(b.meios ?? []), ...(b.convite ? [b.convite] : [])].slice(0, nInternas)
+  const k = blocos.findIndex((bloco) => {
+    const deles = new Set(vagasDoPost({ meio: bloco }).itens ?? [])
+    return todos.every((x) => deles.has(x))
+  })
+  return k
 }
 
 export { modeloPorId }

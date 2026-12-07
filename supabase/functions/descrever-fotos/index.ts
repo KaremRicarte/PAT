@@ -57,6 +57,10 @@ Deno.serve(async (req) => {
       const { error } = await db.from('fotos_ia').upsert(linha, { onConflict: 'path' })
       if (error) throw error
     },
+    async gravarExpressao(path, expressao) {
+      const { error } = await db.from('fotos_ia').update({ expressao }).eq('path', path).is('expressao', null)
+      if (error) throw error
+    },
   }
 
   try {

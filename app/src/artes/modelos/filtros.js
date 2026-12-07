@@ -76,18 +76,23 @@ export const tela = (w, h) => typeof OffscreenCanvas === 'function' ? new Offscr
 // `raio` é o fator de redução (maior = mais borrado).
 export function desfocar(ctx, img, x, y, w, h, raio = 8) {
   const k = Math.max(1, raio)
-  const pequena = tela(Math.max(1, Math.round(w / k)), Math.max(1, Math.round(h / k)))
-  const pc = pequena.getContext('2d')
-  pc.imageSmoothingEnabled = true; pc.imageSmoothingQuality = 'high'
-  cobrirEm(pc, img, 0, 0, pequena.width, pequena.height)
-  const meia = tela(Math.max(1, Math.round(w / Math.sqrt(k))), Math.max(1, Math.round(h / Math.sqrt(k))))
-  const mc = meia.getContext('2d')
-  mc.imageSmoothingEnabled = true; mc.imageSmoothingQuality = 'high'
-  mc.drawImage(pequena, 0, 0, meia.width, meia.height)
-  ctx.save()
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(meia, x, y, w, h)
-  ctx.restore()
-  // solta a memória das duas telas (o iPhone segura o canvas até ele ficar 0 x 0)
-  for (const c of [pequena, meia]) { c.width = 0; c.height = 0 }
+  let pequena = null, meia = null
+  try {
+    pequena = tela(Math.max(1, Math.round(w / k)), Math.max(1, Math.round(h / k)))
+    const pc = pequena.getContext('2d')
+    pc.imageSmoothingEnabled = true; pc.imageSmoothingQuality = 'high'
+    cobrirEm(pc, img, 0, 0, pequena.width, pequena.height)
+    meia = tela(Math.max(1, Math.round(w / Math.sqrt(k))), Math.max(1, Math.round(h / Math.sqrt(k))))
+    const mc = meia.getContext('2d')
+    mc.imageSmoothingEnabled = true; mc.imageSmoothingQuality = 'high'
+    mc.drawImage(pequena, 0, 0, meia.width, meia.height)
+    ctx.save()
+    try {
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(meia, x, y, w, h)
+    } finally { ctx.restore() }
+  } finally {
+    // solta a memória das duas telas mesmo se o desenho falhar (o iPhone segura o canvas até ele ficar 0 x 0)
+    for (const c of [pequena, meia]) if (c) { c.width = 0; c.height = 0 }
+  }
 }

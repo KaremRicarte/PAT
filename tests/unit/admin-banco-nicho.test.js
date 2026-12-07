@@ -10,7 +10,8 @@ const dados = vi.hoisted(() => ({
 vi.mock('../../app/src/admin/dados.js', () => dados)
 vi.mock('../../app/src/cliente/negocio.js', () => ({ reduzirFoto: async (f) => f, FOTO_MAX: 1600 }))
 
-import { areaBanco } from '../../app/src/admin/banco.js'
+import { areaBanco, NICHOS_CONHECIDOS } from '../../app/src/admin/banco.js'
+import { readFileSync } from 'node:fs'
 
 const FOTO = { name: 'a.jpg', type: 'image/jpeg' }
 function montar() {
@@ -54,4 +55,20 @@ test('outro ramo: descreverBanco sem nicho, mesmo com o campo preenchido', async
   m.nicho.value = 'sobra'; m.escolher('beleza')
   await m.enviar([FOTO])
   expect(dados.descreverBanco).toHaveBeenCalledWith(['beleza/novo.jpg'], 'beleza', undefined)
+})
+
+test('o campo Nicho sugere os nichos conhecidos (datalist), e continua livre', () => {
+  const m = montar()
+  const lista = m.no.todos().find((n) => n.tag === 'datalist')
+  expect(lista).toBeTruthy()
+  expect(m.nicho.attrs.list).toBe(lista.attrs.id)
+  const valores = lista.todos().filter((n) => n.tag === 'option').map((n) => n.attrs.value)
+  expect(valores).toContain('autoestima feminina')
+  expect(m.nicho.attrs.type).toBe('text')
+})
+
+test('todo nicho das ideias da criadora está nas sugestões', () => {
+  const ideias = JSON.parse(readFileSync(new URL('../../supabase/ideias/criadora.json', import.meta.url), 'utf8'))
+  const lista = Array.isArray(ideias) ? ideias : (ideias.ideias ?? Object.values(ideias).flat())
+  for (const n of new Set(lista.map((x) => x.nicho).filter(Boolean))) expect(NICHOS_CONHECIDOS).toContain(n)
 })
