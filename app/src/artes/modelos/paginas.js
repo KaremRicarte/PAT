@@ -159,7 +159,7 @@ function m8(f, v, [foto]) {
   const { ctx, W, H, u } = f, k = coresDoModelo(f)
   ctx.fillStyle = k.creme; ctx.fillRect(0, 0, W, H)
   // Siga, Salve e Envie: as frases do fecho (artes/fecho.js), nada fixo; sem Instagram a frase do Siga não existe
-  const frases = ['siga', 'salve', 'envie'].map((a) => f.fecho?.[a]?.normalize('NFC')).filter(Boolean)
+  const frases = (f.fecho?.proprio ? [f.fecho.proprio] : ['siga', 'salve', 'envie'].map((a) => f.fecho?.[a])).filter(Boolean).map((x) => x.normalize('NFC'))
   const d = (ehVertical(f) ? 84 : 64) * u, cx = W / 2, cy = H - 8.5 * u - d / 2
   const topo = 9 * u, disp = cy - d / 2 - 5 * u - topo, larg = W - 18 * u
   let L

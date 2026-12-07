@@ -266,9 +266,12 @@ export function desenharIcone(ctx, nome, x, y, tam, cor) {
 const ACOES_DO_FECHO = [['siga', 'seguir'], ['salve', 'salvar'], ['envie', 'enviar']]
 
 export function fechoEmLinhas(ctx, fecho, { cx, largura, altura, tam, fonte, lh = 1.3 }) {
-  const linhas = ACOES_DO_FECHO.filter(([k]) => fecho?.[k]).map(([k, icone]) => ({ icone, texto: fecho[k] }))
+  // fecho próprio (roteiro da criadora): uma frase só, sem ícone
+  const linhas = fecho?.proprio ? [{ icone: null, texto: fecho.proprio }]
+    : ACOES_DO_FECHO.filter(([k]) => fecho?.[k]).map(([k, icone]) => ({ icone, texto: fecho[k] }))
+  const semIcone = !linhas.some((l) => l.icone)
   const medir = (t) => {
-    const r = t * 0.85, d = r * 2, folga = t * 0.7, s = t * 0.68, entre = t * 0.6
+    const r = semIcone ? 0 : t * 0.85, d = r * 2, folga = semIcone ? 0 : t * 0.7, s = semIcone ? t * 0.9 : t * 0.68, entre = t * 0.6
     ctx.font = fonte(s)
     const partes = linhas.map((l) => quebrarLinhas(l.texto, largura - d - folga, medidor(ctx)))
     const alturas = partes.map((p) => Math.max(d, p.length * s * lh))
@@ -284,9 +287,11 @@ export function fechoEmLinhas(ctx, fecho, { cx, largura, altura, tam, fonte, lh 
       const x0 = cx - m.w / 2
       linhas.forEach(({ icone }, i) => {
         const meio = y + m.alturas[i] / 2
-        ctx.save(); ctx.strokeStyle = corIcone; ctx.lineWidth = Math.max(1, m.t * 0.06)
-        ctx.beginPath(); ctx.arc(x0 + m.r, meio, m.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore()
-        desenharIcone(ctx, icone, x0 + m.r - m.t / 2 + (icone === 'enviar' ? m.t * 0.06 : 0), meio - m.t / 2, m.t, corIcone)
+        if (icone) {
+          ctx.save(); ctx.strokeStyle = corIcone; ctx.lineWidth = Math.max(1, m.t * 0.06)
+          ctx.beginPath(); ctx.arc(x0 + m.r, meio, m.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore()
+          desenharIcone(ctx, icone, x0 + m.r - m.t / 2 + (icone === 'enviar' ? m.t * 0.06 : 0), meio - m.t / 2, m.t, corIcone)
+        }
         // a frase centrada na altura do círculo
         ctx.save(); ctx.font = fonte(m.s); ctx.fillStyle = corFrase; ctx.textAlign = 'left'; ctx.textBaseline = 'top'
         const topo = meio - (m.partes[i].length * m.s * lh) / 2 + (lh - 1) * m.s / 2

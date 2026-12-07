@@ -102,7 +102,7 @@ async function esperarFontes(look) {
 // Tudo o que desenharArte precisa para um post (menos o ctx e a página).
 // desenhar: as páginas que vão ser desenhadas (null = todas); só as fotos dos modelos delas são carregadas.
 async function prepararArte(supabase, post, { negocio, produtos, ramo, fotosInfo, posts }, desenhar = null) {
-  const medida = medidaDaArte(post)
+  const medida = medidaDaArte(post, ramo?.id)
   if (!medida) return null
   const look = lookDoRamo(ramo?.id)
   const pecas = pecasDaArte(post, negocio, ramo, produtos)

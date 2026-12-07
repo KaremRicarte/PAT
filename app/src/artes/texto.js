@@ -67,10 +67,12 @@ export function encaixarTexto(texto, { tamanho, minimo, alturaMax, quebra, altur
 }
 
 // Tamanho e número de páginas da arte de cada post; null = post sem arte (mensagem de lista).
-export function medidaDaArte(post) {
+// ramoId: com ele, o roteiro da criadora tem o fecho próprio (sem a página de convite; ver fechoDoRoteiro).
+export function medidaDaArte(post, ramoId) {
   switch (post.tipo) {
     // carrossel: o texto em páginas (o com preço segue a composição antiga, de 5 páginas)
-    case 'feed': return { W: 1080, H: 1350, paginas: post.formato !== 'carrossel' ? 1 : post.preco_por != null ? 5 : paginasDoCarrossel(post.legenda) }
+    case 'feed': return { W: 1080, H: 1350, paginas: post.formato !== 'carrossel' ? 1 : post.preco_por != null ? 5
+      : paginasDoCarrossel(post.legenda, { fechoProprio: Boolean(fechoDoRoteiro(post, ramoId)) }) }
     case 'stories':
     case 'status': return { W: 1080, H: 1920, paginas: 1 }
     // capa do vídeo: 9:16 no tamanho que TikTok/Reels pedem (o vídeo montado usa W_VIDEO×H_VIDEO, em video.js)
@@ -140,11 +142,12 @@ export function conviteSemPedidos(texto) {
 // Gancho (2ª página), os blocos do meio (uma página cada, no máximo MAX_MEIOS) e o convite (penúltima).
 // A assinatura no fim da legenda ("Siga @...", "Nome · Instagram @...") não vira página.
 // O convite perde os pedidos que o fecho já faz; se não sobrar nada, não há página de convite.
-export function blocosDoCarrossel(legenda) {
+// fechoProprio: o último parágrafo vai inteiro para a página de fecho (roteiro da criadora), então não há convite.
+export function blocosDoCarrossel(legenda, { fechoProprio = false } = {}) {
   const par = String(legenda ?? '').split(/\n\s*\n+/).map((x) => x.trim()).filter(Boolean)
   while (par.length > 1 && ASSINATURA.test(par.at(-1))) par.pop()
   if (!par.length) return { gancho: '', meios: [], convite: '' }
-  const convite = par.length >= 2 ? conviteSemPedidos(par.at(-1)) : ''
+  const convite = par.length >= 2 && !fechoProprio ? conviteSemPedidos(par.at(-1)) : ''
   let meios = par.slice(1, par.length >= 2 ? -1 : 1).flatMap(dividirLongo)
   // sobrou página: junta o par vizinho mais curto (o texto não se perde, só divide a página)
   while (meios.length > MAX_MEIOS) {
@@ -156,7 +159,19 @@ export function blocosDoCarrossel(legenda) {
 }
 
 // Páginas do carrossel: capa, gancho, uma por bloco do meio, convite (se houver) e o fecho.
-export function paginasDoCarrossel(legenda) {
-  const b = blocosDoCarrossel(legenda)
+export function paginasDoCarrossel(legenda, opcoes) {
+  const b = blocosDoCarrossel(legenda, opcoes)
   return 2 + b.meios.length + (b.convite ? 1 : 0) + 1
+}
+
+// Roteiro da criadora (post de ideia em carrossel): a última página da arte mostra o último parágrafo da legenda,
+// exatamente como ela escreveu, no lugar do Siga/Salve/Envie automático. Sem emoji (pode virar quadradinho no
+// celular); o emoji continua na legenda. null quando não é roteiro.
+export function fechoDoRoteiro(post, ramoId) {
+  if (ramoId !== 'criadora' || !post?.ideia_id || post.formato !== 'carrossel' || post.preco_por != null) return null
+  const par = String(post.legenda ?? '').split(/\n\s*\n+/).map((x) => x.trim()).filter(Boolean)
+  while (par.length > 1 && ASSINATURA.test(par.at(-1))) par.pop()
+  if (par.length < 2) return null
+  const texto = par.at(-1).replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim()
+  return texto || null
 }

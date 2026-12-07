@@ -1,5 +1,5 @@
 // Regras puras do calendário e do post (sem DOM).
-import { blocosDoCarrossel } from '../artes/texto.js'
+import { blocosDoCarrossel, fechoDoRoteiro } from '../artes/texto.js'
 import { t } from '../textos.js'
 import { daData } from '../../../supabase/functions/_shared/modelos/gerar.ts'
 import { diaMes } from '../../../supabase/functions/_shared/modelos/datas.ts'
@@ -238,6 +238,8 @@ export function pecasDaArte(post, negocio, ramo, produtos = []) {
   const enquete = post.tipo === 'stories' && /^Enquete: /m.test(post.legenda ?? '')
   const insta = (negocio.insta ?? '').trim()
   const pacote = cartaoDoPacote(post, negocio, ramo, produtos)
+  // roteiro da criadora: a última página é o último parágrafo dela, inteiro (artes/texto.js fechoDoRoteiro)
+  const proprio = fechoDoRoteiro(post, ramo?.id)
   return {
     rotulo: (negocio.nome ?? '').toUpperCase(),
     titulo: post.titulo,
@@ -246,10 +248,10 @@ export function pecasDaArte(post, negocio, ramo, produtos = []) {
     meio: par.length >= 3 ? par[1] : '',
     convite,
     // carrossel: o texto da legenda dividido em páginas (artes/texto.js)
-    blocos: blocosDoCarrossel(post.legenda),
+    blocos: blocosDoCarrossel(post.legenda, { fechoProprio: Boolean(proprio) }),
     // última página do carrossel: Siga (o @ do cliente), Salve e Envie, falando do assunto do post (artes/fecho.js)
     // criadora de conteúdo: o Siga fala do nicho do perfil
-    fecho: fraseDoFecho(post, ramo?.id, insta, ramo?.id === 'criadora' ? negocio.nicho : undefined),
+    fecho: proprio ? { proprio } : fraseDoFecho(post, ramo?.id, insta, ramo?.id === 'criadora' ? negocio.nicho : undefined),
     // data especial do post: as cores e a faixa da data na arte (artes/temas.js)
     ocasiao: post.ocasiao ?? null,
     preco: precoDaArte(post, ramo),

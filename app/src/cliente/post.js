@@ -43,7 +43,7 @@ function carrossel(telas, titulo) {
 // aoVoltar: volta ao calendário, no dia do post.
 export function telaPost(ctx, post, aoVoltar) {
   const { supabase } = ctx
-  const medida = medidaDaArte(post)
+  const medida = medidaDaArte(post, ctx.ramo?.id)
   const ehMontagem = post.tipo === 'video' && post.formato === 'montagem'
   const ehLista = post.tipo === 'lista'
   const modo = modoDoAparelho()
