@@ -2325,9 +2325,9 @@
     "quadro": null,
     "destino": null,
     "gancho": "Você recebe um pedido, já sabe que não consegue atender… e começa a procurar uma justificativa aceitável.",
-    "conteudo": "Capa com o título. Página 2 com a identificação. Uma situação e uma frase por página, a frase entre aspas e em destaque. Última página com o convite para salvar.",
+    "conteudo": "Capa com o título. Página 2 com a identificação. Uma situação e uma frase por página, a frase entre aspas e em destaque. Última página com o convite para seguir o perfil.",
     "conexao": "Quando sua agenda está cheia:\n“Não consigo assumir isso nesta semana.”\n\nQuando você prefere recusar:\n“Obrigada pelo convite. Desta vez, não vou participar.”\n\nQuando precisa pensar:\n“Vou conferir meus compromissos e te respondo amanhã.”\n\nQuando a pessoa insiste:\n“Eu entendo que você precisa, mas não vou conseguir.”",
-    "convite": "Salve para consultar quando faltar uma forma de responder.",
+    "convite": "Gostou de ler isso? Você vai gostar do que vem por aí. ✨ Siga o perfil para continuar recebendo conteúdos que fazem a diferença no seu dia.",
     "enquete": null,
     "pede_material": false
   }
