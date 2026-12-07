@@ -2307,5 +2307,28 @@
     "convite": "Comente o número que você escolheu.",
     "enquete": null,
     "pede_material": false
+  },
+  {
+    "id": "criadora-autoestima-101",
+    "ramo": "criadora",
+    "nicho": "autoestima feminina",
+    "tom": "leve",
+    "categoria": "Relacionamentos, limites e amor-próprio",
+    "subcategoria": "Utilidade",
+    "tema": "Dizer não sem desculpa",
+    "titulo": "4 formas de dizer não sem inventar uma desculpa",
+    "formato": "carrossel",
+    "objetivo": "Dar frases prontas para recusar com firmeza e sem culpa, que a seguidora salva e usa no dia a dia",
+    "etapa_funil": "Meio",
+    "publico": "Mulheres adultas que buscam autoestima e equilíbrio emocional",
+    "sazonalidade": null,
+    "quadro": null,
+    "destino": null,
+    "gancho": "Você recebe um pedido, já sabe que não consegue atender… e começa a procurar uma justificativa aceitável.",
+    "conteudo": "Capa com o título. Página 2 com a identificação. Uma situação e uma frase por página, a frase entre aspas e em destaque. Última página com o convite para salvar.",
+    "conexao": "Quando sua agenda está cheia:\n“Não consigo assumir isso nesta semana.”\n\nQuando você prefere recusar:\n“Obrigada pelo convite. Desta vez, não vou participar.”\n\nQuando precisa pensar:\n“Vou conferir meus compromissos e te respondo amanhã.”\n\nQuando a pessoa insiste:\n“Eu entendo que você precisa, mas não vou conseguir.”",
+    "convite": "Salve para consultar quando faltar uma forma de responder.",
+    "enquete": null,
+    "pede_material": false
   }
 ]
