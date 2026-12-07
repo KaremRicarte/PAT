@@ -16,8 +16,10 @@ async function refazer(db, modo) {
 }
 
 const pronto = (extra = {}) => novoCliente({ senha_provisoria: false, ...extra })
+// ia_estado/ia_em ficam de fora: a fila da IA (cron do melhorar-posts) pode pegar um post a qualquer momento
+const semFilaDaIA = ({ ia_estado, ia_em, ...resto }) => resto
 const todosOsPosts = async (mesId) =>
-  (await servico().from('posts').select('*').eq('mes_id', mesId).order('ordem')).data
+  (await servico().from('posts').select('*').eq('mes_id', mesId).order('ordem')).data.map(semFilaDaIA)
 
 test('refaz com o item novo; não mexe em postado, aprovado (no modo não aprovados) nem em outro cliente', async () => {
   const a = await pronto(), b = await pronto()
