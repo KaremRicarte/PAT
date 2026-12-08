@@ -6,8 +6,10 @@ import { telaInicial } from './tela.js'
 import { desenhar } from './telas.js'
 import { carregarNegocio, carregarFotosInfo } from './negocio.js'
 import { limparImagens } from '../artes/imagens.js'
+import { vigiarVersao } from '../atualizar.js'
 
 prepararAviso() // a região dos avisos existe desde o início
+vigiarVersao() // versão nova publicada: o app se atualiza (atualizar.js)
 
 let acessoRegistrado = false // um evento 'acesso' por abertura do app
 let recuperando = veioDaRecuperacao // abriu pelo link de "Esqueci minha senha" e ainda não criou a senha nova

@@ -4,6 +4,9 @@ import { t } from '../textos.js'
 import { carregando, telaEntrar, formSenha, mostrar, logo, aviso } from '../comum.js'
 import { ehAdmin } from './acesso.js'
 import { telaSoAdmin, telaPainel } from './telas.js'
+import { vigiarVersao } from '../atualizar.js'
+
+vigiarVersao() // versão nova publicada: o painel se atualiza (atualizar.js)
 
 let usuarioMostrado
 let recuperando = veioDaRecuperacao // abriu pelo link de "Esqueci minha senha"

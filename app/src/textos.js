@@ -495,6 +495,8 @@ const pt = {
   'refazer1.qual.dia': 'Todos os posts do dia {dia} ({n})',
   'post.trocarimagem': 'Trocar imagem',
   'post.enviarvideo': 'Enviar meu vídeo',
+  'versao.nova': 'Tem uma versão nova do PAT.',
+  'versao.atualizar': 'Atualizar',
   'post.video.escolha': 'Como fazer este vídeo',
   'post.video.montar': 'PAT monta',
   'post.video.gravar': 'Eu gravo',
