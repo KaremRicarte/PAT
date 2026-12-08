@@ -42,6 +42,8 @@ export type Contexto = {
   clienteId: string, situacao: string, ramo: string | null, estrategia: string,
   negocio: { nome: string, insta: string | null, tom: Tom, fotos: string[] | null, nicho?: string | null } | null,
   produtos: ProdutoDoCliente[],
+  // clientes.ideias_sem_ia: na criadora, o post de ideia só ganha a foto (por regra); o texto da ideia fica como está
+  ideiasSemIa?: boolean,
 }
 export type InfoFoto = { descricao: string | null, serve: boolean | null }
 export type LinhaFotoIA = {
@@ -84,6 +86,8 @@ export type DepsMelhorar = Omit<DepsImagens, 'escolher' | 'palavras' | 'gerar'> 
   // gravação condicional: true se pegou a linha (legenda, foto, sem_foto, estado e postado iguais ao lido,
   // e ainda 'trabalhando' com o mesmo ia_em)
   gravar: (post: PostDaFila, campos: CamposGravados) => Promise<boolean>,
+  // só a foto (post de ideia sem IA): grava foto_path e ia_estado 'pulado', com as mesmas condições de gravar; o texto não muda
+  gravarSoFoto: (post: PostDaFila, fotoPath: string | null) => Promise<boolean>,
   // muda só ia_estado, e só se o post ainda estiver 'trabalhando' com o mesmo ia_em ('fila' = adiado)
   marcar: (post: PostDaFila, estado: 'desistiu' | 'pulado' | 'fila') => Promise<void>,
   hoje: () => string,
@@ -187,9 +191,11 @@ async function melhorarComPrazo(
   if (!semFoto && post.foto_path && !doCliente(post.foto_path)) return desistir()
   // ramos só de texto (advocacia, psicologia): post geral fica só texto, como fotoDoPost em situacao.js
   const soTexto = RAMOS[ramo].textOnly
+  // criadora com "ideias sem IA": o post de ideia só ganha a foto do banco do nicho (sem IA nenhuma) e o texto fica
+  const soFoto = ctx.ideiasSemIa === true && ramo === 'criadora' && Boolean(post.ideia_id)
 
-  // cota do mês já esgotada: nem procura imagem
-  const cota = await deps.restanteNoMes(clienteId)
+  // cota do mês já esgotada: nem procura imagem (só a foto não gasta cota)
+  const cota = soFoto ? null : await deps.restanteNoMes(clienteId)
   if (cota !== null && cota <= 0) return desistir()
 
   // Cada chamada: tempo cortado pelo prazo, guardando `reserva` para o que vem depois. Sem tempo -> SemTempo
@@ -325,6 +331,13 @@ async function melhorarComPrazo(
       aproximacao: post.pilar === 'aprox', formato: post.tipo === 'feed' ? 'feed' : 'vertical',
     })
     if (escolhida) foto = await trazerParaOCliente(deps, clienteId, ramo, escolhida)
+  }
+
+  if (soFoto) {
+    const fotoPost = semFoto ? null : post.foto_path ?? (foto as { path: string } | null)?.path ?? null
+    if (await deps.gravarSoFoto(post, fotoPost)) return 'pronto'
+    await deps.marcar(post, 'pulado')
+    return 'cliente-mexeu'
   }
 
   const url = foto ? await deps.urlAssinada(foto.path) : null

@@ -49,7 +49,7 @@ function criarDeps(): { deps: DepsMelhorar, pegar: (n: number) => Promise<PostDa
         db.from('meses').select('cliente_id, estrategia').eq('id', mesId).maybeSingle())
       if (!mes) return null
       const [cliente, negocio, produtos] = await Promise.all([
-        ler<{ situacao: string, ramo: string | null }>(db.from('clientes').select('situacao, ramo').eq('id', mes.cliente_id).maybeSingle()),
+        ler<{ situacao: string, ramo: string | null, ideias_sem_ia: boolean | null }>(db.from('clientes').select('situacao, ramo, ideias_sem_ia').eq('id', mes.cliente_id).maybeSingle()),
         ler(db.from('negocios').select('nome, insta, tom, fotos, nicho').eq('cliente_id', mes.cliente_id).maybeSingle()),
         ler(db.from('produtos').select('id, nome, descricao, pacote, ocultar_preco, fotos, foto_path').eq('cliente_id', mes.cliente_id).order('ordem')),
       ])
@@ -58,6 +58,7 @@ function criarDeps(): { deps: DepsMelhorar, pegar: (n: number) => Promise<PostDa
         clienteId: mes.cliente_id, situacao: cliente.situacao, ramo: cliente.ramo, estrategia: mes.estrategia,
         negocio: negocio as Contexto['negocio'],
         produtos: (produtos ?? []) as Contexto['produtos'],
+        ideiasSemIa: cliente.ideias_sem_ia === true,
       }
     },
 
@@ -138,6 +139,16 @@ function criarDeps(): { deps: DepsMelhorar, pegar: (n: number) => Promise<PostDa
       })
       if (error) throw error
       return data === true
+    },
+    // mesmas condições de gravar_post_ia (o cliente não mexeu no post enquanto isso); o texto e a origem não mudam
+    async gravarSoFoto(post, fotoPath) {
+      let q = db.from('posts').update({ foto_path: fotoPath, ia_estado: 'pulado' }).eq('id', post.id).eq('ia_estado', 'trabalhando')
+        .eq('legenda', post.legenda).eq('estado', post.estado).in('estado', ['gerado', 'reprovado']).eq('sem_foto', post.sem_foto).is('postado_em', null)
+      q = post.ia_em ? q.eq('ia_em', post.ia_em) : q.is('ia_em', null)
+      q = post.foto_path ? q.eq('foto_path', post.foto_path) : q.is('foto_path', null)
+      const { data, error } = await q.select('id')
+      if (error) throw error
+      return (data ?? []).length > 0
     },
     async marcar(post, estado) {
       let q = db.from('posts').update({ ia_estado: estado }).eq('id', post.id).eq('ia_estado', 'trabalhando')

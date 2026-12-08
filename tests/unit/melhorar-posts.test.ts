@@ -64,6 +64,7 @@ function montar(o: Opcoes = {}) {
   const pedidos: PedidoIA[] = []
   const usos: RegistroUso[] = []
   const gravados: { post: PostDaFila, campos: Record<string, unknown> }[] = []
+  const soFotos: { id: string, foto_path: string | null }[] = []
   const marcados: { id: string, estado: string }[] = []
   const fotosGravadas: LinhaFotoIA[] = []
   const urls: string[] = []
@@ -105,10 +106,11 @@ function montar(o: Opcoes = {}) {
     ultimoUso: async (_c, paths) => Object.fromEntries(paths.filter((p) => o.ultimoUso?.[p]).map((p) => [p, o.ultimoUso![p]])),
     reservar: (() => { const r = o.reservadas ?? new Set<string>(); return (c: string, p: string) => { const k = `${c}|${p}`; if (r.has(k)) return false; r.add(k); return true } })(),
     gravar: async (p, campos) => { gravados.push({ post: p, campos }); return o.gravarPega ?? true },
+    gravarSoFoto: async (p, foto_path) => { soFotos.push({ id: p.id, foto_path }); return o.gravarPega ?? true },
     marcar: async (p, estado) => { marcados.push({ id: p.id, estado }) },
     hoje: () => '2026-11-17',
   }
-  return { deps, pedidos, usos, gravados, marcados, fotosGravadas, urls, copias, usadas, tempos, buscas, geracoes, bancoArgs }
+  return { deps, soFotos, pedidos, usos, gravados, marcados, fotosGravadas, urls, copias, usadas, tempos, buscas, geracoes, bancoArgs }
 }
 
 const imagensDo = (p: PedidoIA) => p.conteudo.filter((c) => c.tipo === 'imagem').map((c) => (c as { url: string }).url)
@@ -729,6 +731,29 @@ describe('criadora: foto do banco do nicho, por regra (sem a IA)', () => {
     expect(m.gravados[0].campos.foto_path).toBe(`${UID}/banco/banco-a2.jpg`)
     expect(m.fotosGravadas).toContainEqual({ path: `${UID}/banco/banco-a2.jpg`, cliente_id: UID, origem: 'banco', ramo: 'criadora',
       descricao: 'Mulher séria.', serve: true, motivo: null, expressao: 'seria', nicho: NICHO })
+  })
+
+  test('ideias sem IA: post de ideia ganha a foto do banco e mantém o texto, sem nenhuma chamada à IA', async () => {
+    const m = montar({ ctx: { ...cri(), ideiasSemIa: true }, banco, restante: 0 })
+    expect(await melhorarUmPost(m.deps, pg({ tom: 'intimo', ideia_id: 'criadora-autoestima-001' }))).toBe('pronto')
+    expect(m.pedidos).toEqual([])
+    expect(m.usos).toEqual([])
+    expect(m.gravados).toEqual([])
+    expect(m.soFotos).toEqual([{ id: 'p1', foto_path: `${UID}/banco/banco-a2.jpg` }])
+    expect(m.usadas).toEqual([[UID, 'criadora/a2.jpg']])
+  })
+
+  test('ideias sem IA: o cliente mexeu no post enquanto isso -> pulado, nada sobrescrito', async () => {
+    const m = montar({ ctx: { ...cri(), ideiasSemIa: true }, banco, gravarPega: false })
+    expect(await melhorarUmPost(m.deps, pg({ ideia_id: 'criadora-autoestima-001' }))).toBe('cliente-mexeu')
+    expect(m.marcados).toEqual([{ id: 'p1', estado: 'pulado' }])
+  })
+
+  test('ideias sem IA: post que não é de ideia continua com a IA escrevendo', async () => {
+    const m = montar({ ctx: { ...cri(), ideiasSemIa: true }, banco })
+    expect(await melhorarUmPost(m.deps, pg({ tom: 'leve', ideia_id: null }))).toBe('pronto')
+    expect(m.soFotos).toEqual([])
+    expect(m.gravados).toHaveLength(1)
   })
 
   test('post leve (ou sem tom) recebe a sorrindo', async () => {

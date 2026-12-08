@@ -201,6 +201,19 @@ describe('banco de ideias', () => {
     expect(pularIdeias).toHaveBeenCalledWith('m1')
   })
 
+  test('criadora com a chave ligada: os posts de ideia ficam na fila (lá só ganham a foto, sem IA)', async () => {
+    const pularIdeias = vi.fn(async () => {})
+    const deps = turismo({
+      cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'criadora', ideias_sem_ia: true }),
+      negocio: async () => ({ nome: 'Floresça', insta: null, tom: 'proximo', horario: '19:00', nicho: 'Autoestima feminina' }),
+      produtos: async () => [{ id: 't1', nome: 'Autoconfiança', descricao: null, preco: null, preco_promo: null }],
+      ideias: async () => ['a', 'b', 'c'].map((id) => ({ ...linhaIdeia(id), ramo: 'criadora' })), pularIdeias,
+    })
+    const r = await gerarMesDoCliente({ estrategia: 'crescer' }, deps)
+    expect(r).toMatchObject({ status: 201 })
+    expect(pularIdeias).not.toHaveBeenCalled()
+  })
+
   test('chave ligada e pularIdeias falha: o mês continua 201 com o id', async () => {
     const erro = vi.spyOn(console, 'error').mockImplementation(() => {})
     const deps = turismo({

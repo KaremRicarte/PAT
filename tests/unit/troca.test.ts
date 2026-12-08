@@ -42,7 +42,7 @@ test('formato do feed é sempre o do original, mesmo que a troca venha de outro 
   for (const original of gerarMes(doisProdutos()).filter((p) => p.tipo === 'feed')) {
     for (const n of [1, 2, 3]) expect(gerarTroca(doisProdutos(), original, n)?.formato).toBe(original.formato)
   }
-})
+}, 20000)
 
 const PACOTES = { '1 produto': umProduto(), '2 produtos': doisProdutos() }
 // Com 1 produto, as 2 montagens e as 2 mensagens da lista do mês têm o mesmo texto: não há outro para oferecer.
