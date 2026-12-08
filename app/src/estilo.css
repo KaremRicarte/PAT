@@ -458,3 +458,9 @@ dialog.janela-cota .link-cota { display: block; margin-top: 14px; text-align: ce
 .escolha-ideias .caixinha.ideia strong { display: block; font-size: 15px; font-weight: 600; }
 .escolha-ideias .caixinha.ideia small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
 .escolha-ideias .caixinha.ideia:has(input:disabled) { opacity: .5; cursor: not-allowed; }
+
+/* vídeo da criadora: PAT monta ou Eu gravo */
+.escolha-video { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.escolha-video .opcao-video { flex: 1 1 140px; background: transparent; color: var(--ink); border-color: var(--line); }
+.escolha-video .opcao-video[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.escolha-video p { flex-basis: 100%; margin: 0; }

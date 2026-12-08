@@ -18,6 +18,8 @@ const ramo: Ramo = {
   noPromo: true,
   // o texto das ideias (roteiros da administradora) sai sem a IA: quanto mais dias com ideia, menos gasto
   ideiasTodoDia: true,
+  // ela não mostra o rosto: o vídeo sai montado com as fotos das modelos (pode trocar para "Eu gravo")
+  videoMontado: true,
   // "Rotina de treinos" não vira o tema geral "Rotina e hábitos": só a sugestão do quiz, pelo nome inteiro
   libExata: true,
   conviteStatus: "Responde aqui o que você achou.",

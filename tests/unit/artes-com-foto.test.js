@@ -9,7 +9,7 @@ vi.mock('../../app/src/artes/modelos/enfeites.js', async (importOriginal) => {
   return { ...orig, desenharEnfeite: (...a) => { enfeitesDesenhados.push(a[1]); return orig.desenharEnfeite(...a) } }
 })
 
-const { lugarDoPost, modelosDoPost } = await import('../../app/src/artes/comFoto.js')
+const { lugarDoPost, modelosDoPost, fotosDaMontagem } = await import('../../app/src/artes/comFoto.js')
 const { fotosParaModelos, pecasDaArte } = await import('../../app/src/cliente/situacao.js')
 const { desenharArte } = await import('../../app/src/artes/desenho.js')
 const { LOOKS } = await import('../../app/src/artes/looks.js')
@@ -340,5 +340,28 @@ describe('desenharArte com modelos', () => {
     } finally {
       info.mockRestore(); vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('fotosDaMontagem (vídeo da criadora)', () => {
+  const NICHO = 'autoestima feminina'
+  const info = new Map([
+    ['u1/banco/dia.jpg', { serve: true, expressao: 'neutra', origem: 'banco', nicho: NICHO }],
+    ['u1/banco/s1.jpg', { serve: true, expressao: 'sorrindo', origem: 'banco', nicho: NICHO }],
+    ['u1/banco/s2.jpg', { serve: true, expressao: 'sorrindo', origem: 'banco', nicho: NICHO }],
+    ['u1/banco/s3.jpg', { serve: true, expressao: 'sorrindo', origem: 'banco', nicho: NICHO }],
+    ['u1/banco/r1.jpg', { serve: true, expressao: 'seria', origem: 'banco', nicho: NICHO }],
+  ])
+  const ctxDados = { negocio: { nicho: 'Autoestima feminina' }, produtos: [], ramo: CRIADORA, fotosInfo: info }
+  test('a foto do dia primeiro e mais 2 que combinam com o tom; sempre as mesmas para o mesmo post', () => {
+    const post = { id: 'v1', tipo: 'video', tom: 'leve', foto_path: 'u1/banco/dia.jpg' }
+    const f = fotosDaMontagem(post, ctxDados)
+    expect(f).toHaveLength(3)
+    expect(f[0]).toBe('u1/banco/dia.jpg')
+    expect(f.slice(1).every((p) => /\/s\d\.jpg$/.test(p))).toBe(true)
+    expect(fotosDaMontagem(post, ctxDados)).toEqual(f)
+  })
+  test('sem foto no post: nenhuma', () => {
+    expect(fotosDaMontagem({ id: 'v2', tipo: 'video', tom: 'leve', foto_path: null, sem_foto: true }, ctxDados)).toEqual([])
   })
 })

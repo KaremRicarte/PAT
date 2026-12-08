@@ -38,6 +38,9 @@ export type Ramo = {
   // ideiasTodoDia: com ideias no mês, todo dia de feed sem preço usa a próxima ideia (não só os dias de tema);
   //   os temas do ramo ficam só de reserva, quando as ideias acabam.
   ideiasTodoDia?: boolean,
+  // videoMontado: o vídeo sem item sai como montagem (o PAT monta com as fotos), não como roteiro para gravar;
+  //   o cliente pode trocar para "Eu gravo" no post.
+  videoMontado?: boolean,
   // conviteStatus: o fecho do Status do WhatsApp no lugar do CONVITE_STATUS.
   conviteStatus?: string,
   // enqueteDemo: a enquete do story no dia do item, no lugar de "Você já conhece ...?".

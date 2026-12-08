@@ -2,7 +2,7 @@
 import { t } from '../textos.js'
 import { el, mostrar, aviso, filhosValidos } from '../comum.js'
 import { situacaoDoPost, diaPorExtenso, chaveFormato, rotuloOcasiao } from './situacao.js'
-import { aplicarAcao, gerarOutro, arquivosParaSalvar, trocasRestantes, LIMITE_TROCAS, rotuloDoBaixar } from './acoesPost.js'
+import { aplicarAcao, gravarMudanca, gerarOutro, arquivosParaSalvar, trocasRestantes, LIMITE_TROCAS, rotuloDoBaixar } from './acoesPost.js'
 import { entregar, baixarArquivos, modoDoAparelho, aparelhoEnvia, enviarParaRede } from './salvarArquivo.js'
 import { textoParaCopiar, linhaDoWhatsApp } from './mes.js'
 import { medidaDaArte } from '../artes/texto.js'
@@ -41,6 +41,9 @@ function carrossel(telas, titulo) {
 
 // ctx: o do calendário ({ supabase, negocio, produtos, ramo, posts, miniaturas, aoMudarPost… }).
 // aoVoltar: volta ao calendário, no dia do post.
+// Só a criadora escolhe como sai o vídeo (montagem automática ou gravado por ela).
+export const temEscolhaDoVideo = (post, ramo) => ramo?.id === 'criadora' && post.tipo === 'video' && ['montagem', 'gravar'].includes(post.formato)
+
 export function telaPost(ctx, post, aoVoltar) {
   const { supabase } = ctx
   const medida = medidaDaArte(post, ctx.ramo?.id)
@@ -62,6 +65,23 @@ export function telaPost(ctx, post, aoVoltar) {
     type: 'button', class: 'secundario voltar', texto: t('post.voltar'),
     onclick: () => { pararPrevia?.(); envioDeVideo?.parar(); aoVoltar() },
   })
+
+  // Vídeo da criadora: "PAT monta" (montagem com as fotos e as frases) ou "Eu gravo" (envia o vídeo e o PAT edita).
+  // A escolha fica gravada no post (formato) e a tela abre de novo no outro jeito.
+  const escolhaDoVideo = temEscolhaDoVideo(post, ctx.ramo) ? (() => {
+    const opcao = (formato, texto) => el('button', {
+      type: 'button', class: 'opcao-video', 'aria-pressed': String(post.formato === formato), texto,
+      onclick: async () => {
+        if (post.formato === formato) return
+        pararPrevia?.(); envioDeVideo?.parar()
+        const ok = await gravarMudanca({ supabase, post, mudanca: { formato }, aoMudar: () => ctx.aoMudarPost?.(post) })
+        if (ok) telaPost(ctx, post, aoVoltar)
+      },
+    })
+    return el('div', { class: 'escolha-video', role: 'group', 'aria-label': t('post.video.escolha') },
+      opcao('montagem', t('post.video.montar')), opcao('gravar', t('post.video.gravar')),
+      el('p', { class: 'pequeno muted', texto: t(post.formato === 'montagem' ? 'post.video.montar.dica' : 'post.video.gravar.dica') }))
+  })() : null
   const cabecalho = el('header', { class: 'cabecalho-post' })
   const textos = el('section', { class: 'textos-post' })
   const acoes = el('section', { class: 'acoes-post' })
@@ -489,7 +509,7 @@ export function telaPost(ctx, post, aoVoltar) {
   desenharCabecalho()
   desenharTextos()
   desenharAcoes()
-  mostrar(voltar, cabecalho, arte, envioDeVideo?.secao, acoes, textos, extras) // ver, decidir e, se quiser, ler e baixar
+  mostrar(voltar, cabecalho, escolhaDoVideo, arte, envioDeVideo?.secao, acoes, textos, extras) // ver, decidir e, se quiser, ler e baixar
   window.scrollTo(0, 0)
   desenharArteGrande()
 }

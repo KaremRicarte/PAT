@@ -296,7 +296,9 @@ export function gerarMes(p: Pacote): PostGerado[] {
   // Dia de ideia: o quadro entra no título ("Quadro · Título") se couber em 90; senão vai na 1ª linha da legenda.
   // A ideia estática sai em arte única.
   const daIdeia = (partes: Partes, a: AproxDeIdeia, it: Item): Partes => {
-    const extra: Partial<Partes> = { ideia_id: a.id, tom: a.tom, formato: a.estatico ? 'arte' : 'carrossel', conteudo: campo(a, 1, it) }
+    // o conteúdo só vira as cenas do vídeo quando a ideia é de Reels (a de carrossel fala em capa e páginas)
+    const extra: Partial<Partes> = { ideia_id: a.id, tom: a.tom, formato: a.estatico ? 'arte' : 'carrossel',
+      ...(a.fmt === 'Reels' ? { conteudo: campo(a, 1, it) } : {}) }
     if (a.quadro) {
       const quadro = trocar(a.quadro, it), comQuadro = `${quadro} · ${trocar(a.t, it)}`
       if (comQuadro.length <= 90) extra.titulo = comQuadro
@@ -456,7 +458,7 @@ export function gerarMes(p: Pacote): PostGerado[] {
     if (videos.has(data)) {
       // com item: montagem com as fotos dele; assunto geral: roteiro para gravar
       const item = partes.produto_id ? itens.find((x) => x.pr.id === partes.produto_id) : null
-      out.push({ ...comum, rede: 'tiktok', tipo: 'video', formato: item ? 'montagem' : 'gravar', titulo: partes.titulo,
+      out.push({ ...comum, rede: 'tiktok', tipo: 'video', formato: item || ramo.videoMontado ? 'montagem' : 'gravar', titulo: partes.titulo,
         legenda: paragrafos(partes.gancho, partes.preco, conv), hashtags: tagsIG(partes.pilar),
         roteiro: (item
           ? [`1. Abertura (texto na tela): ${partes.gancho}`, `2. Fotos de ${item.pr.nome}: ${item.it.demo}`, `3. Fechamento: ${conv}`]

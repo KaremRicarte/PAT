@@ -5,7 +5,7 @@ import { medidaDaArte, assinaturaDaArte, nomeNoAlto } from './texto.js'
 import { desenharArte } from './desenho.js'
 import { escolherArte } from './familia.js'
 import { coresDaData } from './temas.js'
-import { modelosDoPost } from './comFoto.js'
+import { modelosDoPost, fotosDaMontagem } from './comFoto.js'
 import { nichoDoCliente } from './modelos/catalogo.js'
 import { montarVideoDeFotos, editarVideo, desenharQuadroDeFotos, W_VIDEO, H_VIDEO } from './video.js'
 import { variarFoto, vezDaFoto } from './variacao.js'
@@ -207,7 +207,9 @@ export async function miniatura(supabase, post, ctxDados, largura = 240) {
 async function prepararVideo(supabase, post, { negocio, produtos, ramo, fotosInfo }, fotoPaths) {
   const look = lookDoRamo(ramo?.id)
   const pecas = pecasDaArte(post, negocio, ramo, produtos)
-  const paths = (fotoPaths ?? fotosDoPost(post, produtos ?? [], ramo, 4, fotosInfo)).filter(Boolean)
+  // criadora: a foto do dia e mais 2 do banco do nicho (a montagem não fica numa foto só)
+  const daCriadora = !fotoPaths && ramo?.id === 'criadora' ? fotosDaMontagem(post, { negocio, produtos, ramo, fotosInfo }) : []
+  const paths = (fotoPaths ?? (daCriadora.length ? daCriadora : fotosDoPost(post, produtos ?? [], ramo, 4, fotosInfo))).filter(Boolean)
   const logoPath = pecas.assinatura.logo ? negocio.logo_path : null
   const soltar = prenderImagens([...paths, logoPath])
   const [logo, , ...fotos] = await Promise.all([

@@ -1,9 +1,22 @@
 // Qual modelo com foto (artes/modelos) cada página da arte de um post usa, escolhido entre os posts do mês.
 // Puro (sem canvas): imagens.js carrega as fotos dos caminhos devolvidos e desenho.js desenha.
 import { pecasDaArte, fotosParaModelos } from '../cliente/situacao.js'
-import { sequenciaDoMes } from './familia.js'
+import { sequenciaDoMes, sorte, hashTexto } from './familia.js'
 import { escolherModelos, modelosDoCarrossel } from './modelos/escolha.js'
 import { nichoDoCliente } from './modelos/catalogo.js'
+
+// Fotos da montagem do vídeo da criadora (paths): a foto do dia primeiro e mais 2 do banco do nicho, de expressão
+// que combina com o tom (sorteio com semente: o mesmo post, as mesmas fotos). Sem foto do banco: só a do post.
+export function fotosDaMontagem(post, { negocio, produtos, ramo, fotosInfo }) {
+  const todas = fotosParaModelos(post, produtos ?? [], ramo, fotosInfo, nichoDoCliente(ramo, negocio))
+  if (!todas.length) return []
+  const [principal, ...resto] = todas
+  const combinam = post.tom === 'intimo' ? ['seria', 'neutra'] : ['sorrindo', 'neutra']
+  const boas = resto.filter((f) => combinam.includes(f.expressao ?? 'neutra'))
+  const rnd = sorte(hashTexto(`v:${post.id ?? post.titulo ?? ''}`))
+  const lista = (boas.length >= 2 ? boas : resto).map((f) => [rnd(), f.path]).sort((a, b) => a[0] - b[0]).map((x) => x[1])
+  return [principal.path, ...lista.slice(0, 2)]
+}
 
 // Onde a arte do post entra: 'capa' (feed e 1ª página do carrossel), 'story', 'status' ou null (fica como hoje).
 // Enquete e caixinha do story saem das vagas do texto (escolha.js). Vídeo e capa de vídeo ficam como hoje; post com
