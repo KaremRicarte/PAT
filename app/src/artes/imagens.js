@@ -202,11 +202,21 @@ export async function miniatura(supabase, post, ctxDados, largura = 240) {
   return pequena
 }
 
+// A frase do meio do post do feed (Instagram) do mesmo dia e da mesma ideia; '' se não houver ou se repetir a abertura.
+export function meioDoDia(post, { negocio, produtos, ramo, posts }, gancho) {
+  const irmao = (posts ?? []).find((p) => p.id !== post.id && p.data === post.data && p.tipo === 'feed' && p.rede === 'instagram'
+    && (p.ideia_id ?? null) === (post.ideia_id ?? null))
+  const meio = irmao ? pecasDaArte(irmao, negocio, ramo, produtos ?? []).meio : ''
+  return meio && meio !== gancho ? meio : ''
+}
+
 // O que os vídeos do post precisam: textos, estilo, cores, logo e as fotos (paths).
 // Fotos e logo ficam presos até soltar(): os bitmaps são desenhados durante toda a gravação.
-async function prepararVideo(supabase, post, { negocio, produtos, ramo, fotosInfo }, fotoPaths) {
+async function prepararVideo(supabase, post, { negocio, produtos, ramo, fotosInfo, posts }, fotoPaths) {
   const look = lookDoRamo(ramo?.id)
   const pecas = pecasDaArte(post, negocio, ramo, produtos)
+  // a legenda do vídeo é curta (abertura e convite): a frase do meio vem do post do feed do mesmo dia e assunto
+  if (!pecas.meio) pecas.meio = meioDoDia(post, { negocio, produtos, ramo, posts }, pecas.gancho)
   // criadora: a foto do dia e mais 2 do banco do nicho (a montagem não fica numa foto só)
   const daCriadora = !fotoPaths && ramo?.id === 'criadora' ? fotosDaMontagem(post, { negocio, produtos, ramo, fotosInfo }) : []
   const paths = (fotoPaths ?? (daCriadora.length ? daCriadora : fotosDoPost(post, produtos ?? [], ramo, 4, fotosInfo))).filter(Boolean)

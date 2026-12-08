@@ -128,10 +128,13 @@ export function desenharQuadroDeFotos(ctx, { pecas, look, cores, fotos = [], log
   const tinta = foto ? '#fff' : f.b2i
   const caixa = foto ? {} : { cor: f.b1, tinta: f.b1i }
   const fundo = H - 22 * u, alturaCaixa = fundo - 17 * u
-  comAlfa(ctx, m.alfa, () => {
+  const texto1 = pecas.gancho || pecas.titulo, texto2 = pecas.meio || texto1
+  // sem frase do meio: a abertura fica na tela nas duas partes, sem apagar e voltar (não parece repetida)
+  const alfa = texto2 === texto1 && m.parte === 1 ? Math.min(1, (t - PARTE) / 0.3) : texto2 === texto1 && m.parte === 2 ? 1 : m.alfa
+  comAlfa(ctx, alfa, () => {
     if (m.parte === 0) abertura(f, pecas, tinta)
-    else if (m.parte === 1) caixaDeTexto(f, pecas.gancho || pecas.titulo, fundo, 5.8 * u, alturaCaixa, caixa)
-    else if (m.parte === 2) caixaDeTexto(f, pecas.meio || pecas.gancho || pecas.titulo, fundo, 5.8 * u, alturaCaixa, caixa)
+    else if (m.parte === 1) caixaDeTexto(f, texto1, fundo, 5.8 * u, alturaCaixa, caixa)
+    else if (m.parte === 2) caixaDeTexto(f, texto2, fundo, 5.8 * u, alturaCaixa, caixa)
     else telaFinal(f, pecas, logo)
   })
   // barra de progresso no alto
