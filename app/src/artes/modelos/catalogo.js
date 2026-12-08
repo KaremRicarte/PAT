@@ -22,7 +22,7 @@ export const MODELOS = Object.freeze([
   m('m14', 'todos', capa, ['titulo', 'palavraMao'], [Q]),
   m('m15', 'todos', capa, ['titulo'], [Q, Q]),
   m('m16', 'todos', capa, ['titulo', 'legenda'], [Q]),
-  m('m17', 'todos', capa, ['titulo'], [Q]),
+  m('m17', 'todos', capa, ['titulo'], [Q], { rosto: true }),
   m('m18', 'todos', capa, ['titulo'], [Q]),
   m('m19', 'todos', capa, ['titulo'], [Q]),
   m('m20', NICHO_AUTOESTIMA, capa, ['titulo'], [Q]),
@@ -39,10 +39,15 @@ export const MODELOS = Object.freeze([
   m('m31', 'todos', capa, ['titulo', 'legenda'], ['seria']),
   m('m32', NICHO_AUTOESTIMA, capa, ['titulo', 'antes', 'hoje'], ['seria', 'sorrindo']),
   m('m33', NICHO_AUTOESTIMA, ['interna-lista'], ['itens'], [Q], { itens: [3, 3] }),
-  m('m34', 'todos', capa, ['titulo'], [Q]),
+  m('m34', 'todos', capa, ['titulo'], [Q], { rosto: true }),
   m('m35', NICHO_AUTOESTIMA, ['interna-lista'], ['titulo', 'itens'], [Q], { itens: [4, 6] }),
   m('m36', 'todos', ['story-pergunta'], ['pergunta'], [Q]),
 ])
+
+// Modelos com `rosto: true` recortam o rosto da pessoa (17: close; 34: círculo em cores): a foto precisa mostrar um rosto.
+// Sem IA: a descrição da foto já diz quando a pessoa está de costas, em silhueta, só as mãos aparecem ou não há pessoa.
+const SEM_ROSTO = /de costas|silhueta|^\s*close (de uma|da|das|de) m[ãa]os?(?![a-z])|sem (nenhuma )?pessoas?(?![a-z])|não há pessoas?(?![a-z])/i
+export const fotoSemRosto = (descricao) => SEM_ROSTO.test(String(descricao ?? ''))
 
 export const modeloPorId = (id) => MODELOS.find((x) => x.id === id) ?? null
 

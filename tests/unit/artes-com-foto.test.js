@@ -98,6 +98,13 @@ describe('fotosParaModelos', () => {
     expect(fotos[0]).toEqual({ path: 'u1/banco/f2.jpg', expressao: 'neutra' })
     expect(fotos.map((f) => f.path).sort()).toEqual([...BANCO].sort())
   })
+  test('criadora: foto sem rosto (de costas) leva semRosto para a escolha dos modelos', () => {
+    const info = bancoInfo(BANCO)
+    info.set('u1/banco/f2.jpg', { ...info.get('u1/banco/f2.jpg'), semRosto: true })
+    const fotos = fotosParaModelos({ tipo: 'feed', foto_path: 'u1/banco/f2.jpg' }, [], CRIADORA, info, 'autoestima feminina')
+    expect(fotos[0]).toEqual({ path: 'u1/banco/f2.jpg', expressao: 'neutra', semRosto: true })
+    expect(fotos.slice(1).some((f) => 'semRosto' in f)).toBe(false)
+  })
   test('criadora com foto própria escolhida: só ela (sem misturar com fotos de modelos)', () => {
     const info = bancoInfo(BANCO)
     info.set('u1/minha.jpg', { serve: true, expressao: 'sorrindo', origem: 'cliente' })

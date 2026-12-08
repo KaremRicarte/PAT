@@ -444,3 +444,14 @@ describe('carregarFotosInfo: refaz a expressão das fotos antigas', () => {
     spy.mockRestore()
   })
 })
+
+test('carregarFotosInfo: marca semRosto pela descrição (de costas), sem mudar as outras fotos', async () => {
+  const linhas = [
+    { path: 'u5/banco/a.jpg', serve: true, motivo: null, expressao: 'neutra', origem: 'banco', nicho: 'autoestima feminina', descricao: 'Mulher de costas caminhando numa estrada.' },
+    { path: 'u5/banco/b.jpg', serve: true, motivo: null, expressao: 'sorrindo', origem: 'banco', nicho: 'autoestima feminina', descricao: 'Retrato de uma mulher sorrindo.' },
+  ]
+  const supabase = { from: () => ({ select: () => ({ eq: async () => ({ data: linhas, error: null }) }) }) }
+  const mapa = await carregarFotosInfo(supabase, 'u5')
+  expect(mapa.get('u5/banco/a.jpg').semRosto).toBe(true)
+  expect(mapa.get('u5/banco/b.jpg')).toEqual({ serve: true, motivo: null, expressao: 'sorrindo', origem: 'banco', nicho: 'autoestima feminina' })
+})

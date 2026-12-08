@@ -168,7 +168,7 @@ export function fotosParaModelos(post, produtos, ramo, fotosInfo, nicho) {
     } else outras = outras.filter((p) => !ehDoBanco(p, fotosInfo))
   }
   return [principal, ...outras.filter((p) => p !== principal)]
-    .map((path) => ({ path, expressao: fotosInfo?.get(path)?.expressao ?? null }))
+    .map((path) => ({ path, expressao: fotosInfo?.get(path)?.expressao ?? null, ...(fotosInfo?.get(path)?.semRosto ? { semRosto: true } : {}) }))
 }
 
 // Quantos itens estão sem foto (para o aviso do calendário). Nos ramos só de texto a foto é opcional.

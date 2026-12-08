@@ -31,8 +31,10 @@ const opostaAoTom = (k, tom) => (k === 'seria' && tom === 'leve') || (k === 'sor
 // As fotos de um modelo, uma por vaga (vagas de expressão fixa primeiro), ou null se não der.
 // contrario: a foto contradiz o tom do texto (só serve se não houver outro candidato).
 // principal: a foto do post, que o modelo tem de usar (numa vaga da expressão dela, senão numa vaga 'qualquer').
+// modelo.rosto: só fotos que mostram um rosto (semRosto = de costas, silhueta, só mãos ou sem pessoa).
 function fotosDoModelo(modelo, fotos, tom, rnd, principal = null) {
-  const disp = [...fotos]
+  if (modelo.rosto && principal?.semRosto) return null
+  const disp = modelo.rosto ? fotos.filter((f) => !f.semRosto) : [...fotos]
   const res = new Array(modelo.fotos.length)
   let contrario = false
   const tirar = (f) => disp.splice(disp.indexOf(f), 1)
