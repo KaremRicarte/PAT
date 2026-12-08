@@ -35,6 +35,9 @@ export type Ramo = {
   // libExata: o item só usa os textos da `lib` quando o nome é o nome inteiro dela (sugestões do quiz);
   //   qualquer outro nome vai para `gen`, que mantém o assunto digitado.
   libExata?: boolean,
+  // ideiasTodoDia: com ideias no mês, todo dia de feed sem preço usa a próxima ideia (não só os dias de tema);
+  //   os temas do ramo ficam só de reserva, quando as ideias acabam.
+  ideiasTodoDia?: boolean,
   // conviteStatus: o fecho do Status do WhatsApp no lugar do CONVITE_STATUS.
   conviteStatus?: string,
   // enqueteDemo: a enquete do story no dia do item, no lugar de "Você já conhece ...?".

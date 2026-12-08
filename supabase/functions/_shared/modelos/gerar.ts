@@ -232,7 +232,11 @@ export function gerarMes(p: Pacote): PostGerado[] {
   // Com ideias: as de feed primeiro (já vêm na ordem da estratégia) e os temas do ramo de reserva.
   // As ideias de Stories vão para os stories dos dias de demonstração (1 por semana).
   const ideias = p.ideias ?? []
-  const aproxFeed: (Aprox | AproxDeIdeia)[] = ideias.length
+  // ideiasTodoDia (criadora): as ideias de feed vão para todo dia, na ordem; os temas do ramo são a reserva
+  const ideiasDoDia = ramo.ideiasTodoDia ? girar(ideias.filter((i) => !ehDeStories(i)).map(ideiaParaAprox), desl) : []
+  const todoDia = ideiasDoDia.length > 0
+  let proximaIdeia = 0
+  const aproxFeed: (Aprox | AproxDeIdeia)[] = ideias.length && !todoDia
     ? girar([...ideias.filter((i) => !ehDeStories(i)).map(ideiaParaAprox), ...ramo.aprox], desl)
     : girar(p.estrategia === 'credibilidade'
       ? [...ramo.aprox.filter((a) => TEMAS_CONFIANCA.test(a.tema)), ...ramo.aprox.filter((a) => !TEMAS_CONFIANCA.test(a.tema))]
@@ -265,6 +269,7 @@ export function gerarMes(p: Pacote): PostGerado[] {
     return a.poll && a.poll.length >= 2 ? { pergunta, opcoes: [a.poll[0], a.poll[1]] } : { pergunta, opcoes: ['Faz sentido', 'Quero saber mais'] }
   }
   const montar = (pilar: Pilar): Partes => {
+    if (todoDia && proximaIdeia < ideiasDoDia.length) return deTema(pilar, ideiasDoDia[proximaIdeia], itens[idx.aprox % L].it)
     if (pilar === 'demo') return demo(itens[idx.demo % L], ramo.titulo(itens[idx.demo % L].it), SEM_PRECO)
     if (pilar === 'need') {
       const { pr, it } = itens[(idx.need + 1) % L]
@@ -276,7 +281,10 @@ export function gerarMes(p: Pacote): PostGerado[] {
         enquete: { pergunta: unq(it.dorG), opcoes: ['Já aconteceu', 'Nunca'] },
       }
     }
-    const a = aproxFeed[idx.aprox % aproxFeed.length], { it } = itens[idx.aprox % L]
+    return deTema(pilar, aproxFeed[idx.aprox % aproxFeed.length], itens[idx.aprox % L].it)
+  }
+  // Post de um tema de aproximação (do ramo ou ideia do banco). Com ideiasTodoDia, a ideia leva o pilar do dia.
+  const deTema = (pilar: Pilar, a: Aprox | AproxDeIdeia, it: Item): Partes => {
     const partes: Partes = {
       pilar, titulo: limitar(trocar(a.t, it)), formato: 'carrossel',
       gancho: campo(a, 0, it), meio: campo(a, 2, it), roteiro: `Como montar: ${campo(a, 1, it)}`,
@@ -407,6 +415,7 @@ export function gerarMes(p: Pacote): PostGerado[] {
     // o dia de preço conta como demo, mas não anda a fila dos demos sem preço
     usados[partes.pilar]++
     if (!doDia && !vaga) idx[partes.pilar]++
+    if (todoDia && !doDia && !vaga && partes.ideia_id) proximaIdeia++
     anterior = partes.pilar; tituloAnterior = partes.titulo
 
     const conv = crescer || !partes.conviteProprio ? convite() : partes.conviteProprio

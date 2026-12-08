@@ -19,7 +19,8 @@ export type Ideia = {
 }
 
 export const CATEGORIAS = ['Inspiração e desejo', 'Dicas e informação', 'Vendas e ofertas', 'Engajamento', 'Autoridade e confiança'] as const
-export const LIMITE_IDEIAS_DO_MES = 30
+// 40: a criadora usa uma ideia em todo dia de feed (até 31) e mais as de Stories
+export const LIMITE_IDEIAS_DO_MES = 40
 export const MESES_SEM_REPETIR = 6
 
 export const ehDeStories = (i: Pick<Ideia, 'formato'>) => i.formato.startsWith('stories')

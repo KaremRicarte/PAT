@@ -16,6 +16,8 @@ const ramo: Ramo = {
   quem: "quem te segue",
   textOnly: true,
   noPromo: true,
+  // o texto das ideias (roteiros da administradora) sai sem a IA: quanto mais dias com ideia, menos gasto
+  ideiasTodoDia: true,
   // "Rotina de treinos" não vira o tema geral "Rotina e hábitos": só a sugestão do quiz, pelo nome inteiro
   libExata: true,
   conviteStatus: "Responde aqui o que você achou.",

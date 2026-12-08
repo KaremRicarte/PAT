@@ -125,7 +125,7 @@ test('vagasDoMes usa a mesma regra do servidor (dez/2026, criadora, segunda a se
     negocio: { nome: 'Perfil Teste', insta: '@perfil.teste', tom: 'proximo', horario: '19:00', nicho: 'Autoestima feminina' },
     produtos: [{ id: 't1', nome: 'Autoconfiança', descricao: null, preco: null, preco_promo: null }],
   })
-  expect(v).toEqual({ feed: 10, stories: 4 })
+  expect(v).toEqual({ feed: 23, stories: 4 })
 })
 
 describe('(g) bloco dos temas da criadora', () => {
@@ -134,7 +134,7 @@ describe('(g) bloco dos temas da criadora', () => {
   const corpoDe = (b) => { const r = document.createElement('div'); r.append(...b.corpo.filter(Boolean)); return r }
 
   it('sem ideias: as sugestões do ramo aparecem como hoje', () => {
-    for (const ideias of [undefined, { linhas: [], vagas: { feed: 10, stories: 4 }, escolhidas: () => [], aoMudar() {} }]) {
+    for (const ideias of [undefined, { linhas: [], vagas: { feed: 23, stories: 4 }, escolhidas: () => [], aoMudar() {} }]) {
       const b = pergunta('itens', { ...ctxBase(), ideias })
       expect(b.titulo).toBe(ramo.itensQ)
       const corpo = corpoDe(b)
@@ -145,7 +145,7 @@ describe('(g) bloco dos temas da criadora', () => {
 
   it('com ideias: mostra a escolha em cima dos temas e some com as sugestões', () => {
     const escolhidas = []
-    const b = pergunta('itens', { ...ctxBase(), ideias: { linhas: LINHAS, vagas: { feed: 10, stories: 4 }, escolhidas: () => escolhidas, aoMudar() {} } })
+    const b = pergunta('itens', { ...ctxBase(), ideias: { linhas: LINHAS, vagas: { feed: 23, stories: 4 }, escolhidas: () => escolhidas, aoMudar() {} } })
     expect(b.titulo).toBe('Sobre o que você quer falar este mês?')
     const corpo = corpoDe(b)
     expect(comClasse(corpo, 'chips').filhos).toHaveLength(0)
@@ -172,7 +172,7 @@ describe('ideiasDoQuiz (mes.js)', () => {
     expect(rpc).not.toHaveBeenCalled()
     const r = await ideiasDoQuiz(ctx, RAMOS.criadora, alvo)
     expect(rpc).toHaveBeenCalledWith('ideias_do_meu_nicho')
-    expect(r.vagas).toEqual({ feed: 10, stories: 4 })
+    expect(r.vagas).toEqual({ feed: 23, stories: 4 })
     r.aoMudar(['a1'])
     const r2 = await ideiasDoQuiz(ctx, RAMOS.criadora, alvo) // Voltar: não relê e mantém as marcadas
     expect(rpc).toHaveBeenCalledTimes(1)

@@ -252,6 +252,43 @@ describe('gerarMes com ideias', () => {
   })
 })
 
+describe('criadora: ideia em todo dia de feed (ideiasTodoDia)', () => {
+  const criadora = (extra: Partial<Pacote> = {}): Pacote => ({
+    ramo: 'criadora', estrategia: 'crescer', anoMes: '2026-12', inicio: '2026-12-01', frequencia: 'seg_sex',
+    negocio: { nome: 'Perfil Teste', insta: '@perfil.teste', tom: 'proximo', horario: '19:00', nicho: 'Autoestima feminina' },
+    produtos: [{ id: 't1', nome: 'Autoconfiança', descricao: null, preco: null, preco_promo: null }],
+    ...extra,
+  })
+  const banco = (n: number) => Array.from({ length: n }, () => ideia({ ramo: 'criadora', categoria: 'Engajamento' }))
+
+  it('com ideias de sobra: todo dia de feed sai de uma ideia diferente, na ordem, e o status do dia leva a mesma ideia', () => {
+    const ideias = banco(30)
+    const posts = gerarMes(criadora({ ideias }))
+    const feed = feedIG(posts)
+    expect(feed).toHaveLength(23)
+    expect(feed.map((p) => p.ideia_id)).toEqual(ideias.slice(0, 23).map((i) => i.id))
+    expect(new Set(feed.map((p) => p.pilar)).size).toBeGreaterThan(1)
+    for (const p of feed) {
+      const status = posts.find((x) => x.rede === 'whatsapp' && x.tipo === 'status' && x.data === p.data)
+      expect(status?.ideia_id).toBe(p.ideia_id)
+    }
+  })
+
+  it('ideias acabam: os dias seguintes voltam aos temas do ramo, sem repetir ideia', () => {
+    const ideias = banco(5)
+    const feed = feedIG(gerarMes(criadora({ ideias })))
+    const comIdeia = feed.filter((p) => p.ideia_id)
+    expect(comIdeia.map((p) => p.ideia_id)).toEqual(ideias.map((i) => i.id))
+    expect(feed.slice(5).every((p) => !p.ideia_id)).toBe(true)
+  })
+
+  it('turismo continua com ideias só nos dias de tema (os de pacote seguem com o pacote)', () => {
+    const posts = feedIG(gerarMes(pacote({ ideias: Array.from({ length: 30 }, () => ideia()) })))
+    expect(posts.filter((p) => p.ideia_id).every((p) => p.pilar === 'aprox')).toBe(true)
+    expect(posts.some((p) => !p.ideia_id)).toBe(true)
+  })
+})
+
 describe('vagasDeIdeias', () => {
   // dezembro/2026, segunda a sexta, crescer, criadora com 1 tema
   const criadora = (extra: Partial<Pacote> = {}): Pacote => ({
@@ -263,14 +300,12 @@ describe('vagasDeIdeias', () => {
 
   it('conta as vagas de feed e de stories do mês', () => {
     const v = vagasDeIdeias(criadora())
-    // à mão (dez/2026, seg a sex): dias de tema 1, 4, 8, 11, 15, 17, 21, 23, 28 e 30 = 10;
+    // à mão (dez/2026, seg a sex): a criadora usa ideia em todo dia de feed = 23 dias úteis;
     // demonstração sem data especial nos dias 3, 10, 16 e 24 (uma por semana); a do dia 31 é Réveillon = 4
-    expect(v).toEqual({ feed: 10, stories: 4 })
-    expect(v.feed).toBeGreaterThanOrEqual(8)
-    expect(v.feed).toBeLessThanOrEqual(12)
-    // conferência à mão no mês sem ideias: feed = dias de tema; stories = semanas com dia de demonstração sem data especial
+    expect(v).toEqual({ feed: 23, stories: 4 })
+    // conferência à mão no mês sem ideias: feed = todos os dias; stories = semanas com dia de demonstração sem data especial
     const sem = feedIG(gerarMes(criadora()))
-    expect(sem.filter((p) => p.pilar === 'aprox').length).toBe(v.feed)
+    expect(sem.length).toBe(v.feed)
     const semanasDemo = new Set(sem.filter((p) => p.pilar === 'demo' && !p.ocasiao && p.preco_por === null).map((p) => semana(p.data)))
     expect(semanasDemo.size).toBe(v.stories)
   })
@@ -280,13 +315,13 @@ describe('vagasDeIdeias', () => {
   })
 
   it('5 escolhidas de feed passadas a gerarMes aparecem todas nos posts', () => {
-    const banco = Array.from({ length: 25 }, () => ideia({ ramo: 'criadora', categoria: 'Engajamento' }))
+    const banco = Array.from({ length: 30 }, () => ideia({ ramo: 'criadora', categoria: 'Engajamento' }))
     const escolhidas = banco.slice(-5).map((i) => i.id)
     const usadas = (marcadas?: string[]) => {
       const ordem = escolherIdeias({ ideias: banco, estrategia: 'crescer', anoMes: '2026-12', produtos: [], recentes: [], escolhidas: marcadas })
       return new Set(gerarMes(criadora({ ideias: ordem.map((id) => banco.find((i) => i.id === id)!) })).map((p) => p.ideia_id))
     }
-    // sem marcar, as 5 últimas ficam de fora (só 10 dias de tema)
+    // sem marcar, as 5 últimas ficam de fora (23 dias de feed para 30 ideias)
     for (const id of escolhidas) expect(usadas().has(id)).toBe(false)
     for (const id of escolhidas) expect(usadas(escolhidas).has(id)).toBe(true)
   })
