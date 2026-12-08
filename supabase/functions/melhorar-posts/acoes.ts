@@ -88,6 +88,8 @@ export type DepsMelhorar = Omit<DepsImagens, 'escolher' | 'palavras' | 'gerar'> 
   gravar: (post: PostDaFila, campos: CamposGravados) => Promise<boolean>,
   // só a foto (post de ideia sem IA): grava foto_path e ia_estado 'pulado', com as mesmas condições de gravar; o texto não muda
   gravarSoFoto: (post: PostDaFila, fotoPath: string | null) => Promise<boolean>,
+  // criadora: a foto do banco que outro post do mesmo mês e dia já usa (todos os posts do dia com a mesma foto); null = nenhuma
+  fotoDoDia: (post: PostDaFila, clienteId: string) => Promise<string | null>,
   // muda só ia_estado, e só se o post ainda estiver 'trabalhando' com o mesmo ia_em ('fila' = adiado)
   marcar: (post: PostDaFila, estado: 'desistiu' | 'pulado' | 'fila') => Promise<void>,
   hoje: () => string,
@@ -260,12 +262,26 @@ async function melhorarComPrazo(
   let fotoSoDaArte = false
   // criadora (só texto por padrão): se o banco do nicho dela tem foto livre, o post leva uma foto de modelo, escolhida por
   // expressão × tom, sem a IA e sem Pexels/Pixabay/imagem gerada; sem foto livre, fica só o texto como sempre.
+  // Todos os posts do mesmo dia levam a mesma foto (o assunto é o mesmo): a do dia, se outro post já tem; senão uma
+  // nova (o tom do 1º post do dia decide). Sem foto livre, repete a usada há mais tempo (o app varia corte e filtro).
   const doBancoDoNicho = async () => {
-    const escolhida = await escolherDoBancoDoNicho(deps, {
-      clienteId, ramo, temaDoPost: temaDaImagem(post), hoje: deps.hoje(), nicho: normalizarNicho(negocio.nicho), tom: post.tom,
-      postId: post.id, reservar: (path) => deps.reservar(clienteId, path),
-    })
-    if (escolhida) { foto = await trazerParaOCliente(deps, clienteId, ramo, escolhida); fotoSoDaArte = foto !== null }
+    const dias = fotosDosDias(deps)
+    const chave = `${post.mes_id}|${post.data}`
+    let doDia = dias.get(chave)
+    if (!doDia) {
+      doDia = (async () => {
+        const ja = await deps.fotoDoDia(post, clienteId).catch((e) => { console.error('melhorar-posts: foto do dia', e); return null })
+        if (ja) return ja
+        const escolhida = await escolherDoBancoDoNicho(deps, {
+          clienteId, ramo, temaDoPost: temaDaImagem(post), hoje: deps.hoje(), nicho: normalizarNicho(negocio.nicho), tom: post.tom,
+          postId: post.id, reservar: (path) => deps.reservar(clienteId, path),
+        })
+        return escolhida ? (await trazerParaOCliente(deps, clienteId, ramo, escolhida))?.path ?? null : null
+      })()
+      dias.set(chave, doDia)
+    }
+    const path = await doDia
+    if (path) { foto = { path, descricao: SEM_DESCRICAO }; fotoSoDaArte = true }
   }
   if (semFoto) {
     // sem foto: só texto
@@ -393,6 +409,14 @@ async function trazerParaOCliente(
     console.error('melhorar-posts: não consegui trazer a imagem', e.origem, erro)
     return null
   }
+}
+
+// A foto de cada dia (mes_id|data) nesta execução: os posts de um lote rodam em paralelo e pegam a mesma.
+const diasPorExecucao = new WeakMap<DepsMelhorar, Map<string, Promise<string | null>>>()
+function fotosDosDias(deps: DepsMelhorar) {
+  let m = diasPorExecucao.get(deps)
+  if (!m) diasPorExecucao.set(deps, (m = new Map()))
+  return m
 }
 
 // ---------- A fila ----------

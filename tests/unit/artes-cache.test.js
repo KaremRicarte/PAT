@@ -86,7 +86,7 @@ describe('fotos extras dos modelos com foto', () => {
   beforeEach(() => {
     desenhadas.length = 0
     vi.stubGlobal('document', {
-      createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {} }), toBlob: (cb) => cb({}) }),
+      createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {}, translate() {}, scale() {}, setTransform() {}, getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }), toBlob: (cb) => cb({}) }),
       fonts: { load: async () => {} },
     })
   })
@@ -115,7 +115,10 @@ describe('fotos extras dos modelos com foto', () => {
     expect(multi).not.toBeNull()
     // soltas: enchendo o cache com outras imagens, as do modelo saem e são fechadas
     await carregarVarias(13, 100)
-    for (const b of multi.fotos) expect(b.close).toHaveBeenCalled()
+    // a foto que voltou no mês sai numa tela variada (variacao.js), que não é do cache: só as baixadas são fechadas
+    const baixadas = multi.fotos.filter((b) => typeof b.close === 'function')
+    expect(baixadas.length).toBeGreaterThan(0)
+    for (const b of baixadas) expect(b.close).toHaveBeenCalled()
   })
 
   test('miniatura de carrossel: só as fotos do modelo da página 1 são baixadas', async () => {

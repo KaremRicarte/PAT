@@ -58,6 +58,8 @@ type Opcoes = {
   // imagem gerada devolvida por deps.gerarImagem (null = a geração falhou; omitido = sem chave, gerarImagem null)
   gerada?: typeof GERADA | null,
   palavras?: (p: PedidoIA) => RespostaIA,
+  // criadora: foto do banco que outro post do mesmo dia já usa (por data)
+  fotoDoDia?: Record<string, string>,
 }
 
 function montar(o: Opcoes = {}) {
@@ -106,6 +108,7 @@ function montar(o: Opcoes = {}) {
     ultimoUso: async (_c, paths) => Object.fromEntries(paths.filter((p) => o.ultimoUso?.[p]).map((p) => [p, o.ultimoUso![p]])),
     reservar: (() => { const r = o.reservadas ?? new Set<string>(); return (c: string, p: string) => { const k = `${c}|${p}`; if (r.has(k)) return false; r.add(k); return true } })(),
     gravar: async (p, campos) => { gravados.push({ post: p, campos }); return o.gravarPega ?? true },
+    fotoDoDia: async (p) => o.fotoDoDia?.[p.data] ?? null,
     gravarSoFoto: async (p, foto_path) => { soFotos.push({ id: p.id, foto_path }); return o.gravarPega ?? true },
     marcar: async (p, estado) => { marcados.push({ id: p.id, estado }) },
     hoje: () => '2026-11-17',
@@ -770,19 +773,33 @@ describe('criadora: foto do banco do nicho, por regra (sem a IA)', () => {
     expect(m.copias.some((c) => c.startsWith('criadora/'))).toBe(false)
   })
 
-  test('sem foto livre no nicho (usadas em 90 dias): fica so o texto, como a criadora sempre foi (sem Pexels, sem imagem gerada)', async () => {
+  test('sem foto livre no nicho (usadas em 90 dias): repete a do nicho com a expressão certa (sem Pexels, sem imagem gerada)', async () => {
     const m = montar({ ctx: cri(), banco, usadasBanco: ['criadora/a1.jpg', 'criadora/a2.jpg'],
       pexels: [{ id: '9', url: 'https://images.pexels.com/9.jpg', autor: 'Ana' }], gerada: GERADA })
     expect(await melhorarUmPost(m.deps, pg({ tom: 'intimo' }))).toBe('pronto')
-    expect(m.copias).toEqual([])
+    expect(m.copias).toEqual(['criadora/a2.jpg'])
     expect(m.buscas).not.toContain('pexels')
-    expect(m.gravados[0].campos.foto_path).toBeNull()
+    expect(m.gravados[0].campos.foto_path).toBe(`${UID}/banco/banco-a2.jpg`)
   })
 
-  test('dois posts do mesmo lote nao pegam a mesma foto enquanto ha outras livres', async () => {
+  test('outro post do mesmo dia já tem foto do banco: usa a mesma, sem copiar outra', async () => {
+    const m = montar({ ctx: cri(), banco, fotoDoDia: { '2026-12-03': `${UID}/banco/banco-a1.jpg` } })
+    expect(await melhorarUmPost(m.deps, pg({ tom: 'intimo', data: '2026-12-03' }))).toBe('pronto')
+    expect(m.copias).toEqual([])
+    expect(m.gravados[0].campos.foto_path).toBe(`${UID}/banco/banco-a1.jpg`)
+  })
+
+  test('dois posts do mesmo dia no mesmo lote: a mesma foto', async () => {
+    const m = montar({ ctx: cri(), banco, reservadas: new Set() })
+    await Promise.all([melhorarUmPost(m.deps, pg({ id: 'p1', tom: 'leve', data: '2026-12-04' })), melhorarUmPost(m.deps, pg({ id: 'p2', tom: 'intimo', data: '2026-12-04' }))])
+    expect(m.copias).toHaveLength(1)
+    expect(new Set(m.gravados.map((g) => g.campos.foto_path)).size).toBe(1)
+  })
+
+  test('dois posts de dias diferentes no mesmo lote nao pegam a mesma foto enquanto ha outras livres', async () => {
     const reservadas = new Set<string>()
     const m = montar({ ctx: cri(), banco, reservadas })
-    await Promise.all([melhorarUmPost(m.deps, pg({ id: 'p1', tom: 'leve' })), melhorarUmPost(m.deps, pg({ id: 'p2', tom: 'leve' }))])
+    await Promise.all([melhorarUmPost(m.deps, pg({ id: 'p1', tom: 'leve', data: '2026-12-05' })), melhorarUmPost(m.deps, pg({ id: 'p2', tom: 'leve', data: '2026-12-06' }))])
     expect(new Set(m.copias).size).toBe(2)
   })
 

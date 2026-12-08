@@ -89,7 +89,10 @@ export function escolherPorExpressao(livres: FotoDoBanco[], a: {
 
 // Banco do nicho da criadora, por regra (sem IA): foto livre do nicho (reprovadas e as usadas pelo cliente nos últimos
 // 90 dias ficam de fora) escolhida por expressão × tom. null = sem nicho ou sem foto livre.
-export async function escolherDoBancoDoNicho(deps: Pick<DepsImagens, 'bancoDoRamo' | 'usadasPeloCliente'>, a: {
+// Com `ultimoUso` (repetir): sem foto livre, repete a do nicho usada há mais tempo (o app a desenha com outro corte e filtro).
+export async function escolherDoBancoDoNicho(deps: Pick<DepsImagens, 'bancoDoRamo' | 'usadasPeloCliente'> & {
+  ultimoUso?: (clienteId: string, paths: string[]) => Promise<Record<string, string>>,
+}, a: {
   clienteId: string, ramo: string, temaDoPost: string, hoje: Date | string,
   nicho?: string | null, tom?: 'leve' | 'intimo' | null, postId?: string, reservar?: (path: string) => boolean,
 }): Promise<ImagemEscolhida | null> {
@@ -97,8 +100,24 @@ export async function escolherDoBancoDoNicho(deps: Pick<DepsImagens, 'bancoDoRam
   const doNicho = (await deps.bancoDoRamo(a.ramo, a.nicho)).filter((f) => f.serve !== false && f.nicho === a.nicho)
   if (!doNicho.length) return null
   const usadas = new Set(await deps.usadasPeloCliente(a.clienteId, desde(a.hoje, DIAS_SEM_REPETIR)))
-  const f = escolherPorExpressao(doNicho.filter((x) => !usadas.has(x.path)), { tom: a.tom, postId: a.postId ?? a.temaDoPost, reservar: a.reservar })
+  let f = escolherPorExpressao(doNicho.filter((x) => !usadas.has(x.path)), { tom: a.tom, postId: a.postId ?? a.temaDoPost, reservar: a.reservar })
+  if (!f && deps.ultimoUso) f = await repetirDoNicho(deps.ultimoUso, doNicho, a)
   return f ? { path: f.path, origem: 'banco', descricao: f.descricao, ...(f.expressao ? { expressao: f.expressao } : {}), nicho: a.nicho } : null
+}
+
+// Todas usadas: a de expressão certa usada há mais tempo (nunca usada primeiro); empate pela semente do post.
+async function repetirDoNicho(
+  ultimoUso: (clienteId: string, paths: string[]) => Promise<Record<string, string>>, doNicho: FotoDoBanco[],
+  a: { clienteId: string, tom?: 'leve' | 'intimo' | null, postId?: string, temaDoPost: string, reservar?: (path: string) => boolean },
+): Promise<FotoDoBanco | null> {
+  const uso = await ultimoUso(a.clienteId, doNicho.map((f) => f.path)).catch(() => ({} as Record<string, string>))
+  const ordemDeGrupos: ExpressaoFoto[] = a.tom === 'intimo' ? ['seria', 'neutra', 'sorrindo'] : ['sorrindo', 'neutra', 'seria']
+  const rank = (f: FotoDoBanco) => ordemDeGrupos.indexOf(f.expressao ?? 'neutra')
+  const semente = a.postId ?? a.temaDoPost
+  const ordenadas = [...doNicho].sort((x, y) => rank(x) - rank(y) || (uso[x.path] ?? '').localeCompare(uso[y.path] ?? '')
+    || hash(`${semente}|${x.path}`) - hash(`${semente}|${y.path}`) || x.path.localeCompare(y.path))
+  if (!ordenadas.length) return null
+  return (a.reservar ? ordenadas.find((f) => a.reservar!(f.path)) : null) ?? ordenadas[0]
 }
 
 // Ordem (spec §7 item 18): fotos do cliente -> banco próprio do ramo -> Pexels -> Pixabay (por palavras-chave, pt e

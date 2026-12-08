@@ -8,6 +8,8 @@ import { coresDaData } from './temas.js'
 import { modelosDoPost } from './comFoto.js'
 import { nichoDoCliente } from './modelos/catalogo.js'
 import { montarVideoDeFotos, editarVideo, desenharQuadroDeFotos, W_VIDEO, H_VIDEO } from './video.js'
+import { variarFoto, vezDaFoto } from './variacao.js'
+import { soltarTela } from './modelos/comum.js'
 
 // Cache das imagens por path, com no máximo LIMITE bitmaps (o usado há mais tempo sai primeiro).
 // Quem sai do cache tem o bitmap fechado (close), a não ser que esteja preso por prenderImagens.
@@ -112,13 +114,16 @@ async function prepararArte(supabase, post, { negocio, produtos, ramo, fotosInfo
   const escolhidos = (fotoPath ? modelosDoPost(post, { negocio, produtos, ramo, fotosInfo, posts }, medida.paginas) : [])
     .map((m, i) => (desenhar && !desenhar.includes(i + 1) ? null : m))
   const extras = [...new Set(escolhidos.flatMap((m) => m?.fotos ?? []))].filter((p) => p !== fotoPath)
-  const soltar = prenderImagens([fotoPath, logoPath, ...extras]) // quem chama solta depois de desenhar (todas as fotos)
-  const [foto, logo, , ...imgExtras] = await Promise.all([
+  const prendidas = prenderImagens([fotoPath, logoPath, ...extras]) // quem chama solta depois de desenhar (todas as fotos)
+  const [original, logo, , ...imgExtras] = await Promise.all([
     carregarImagem(supabase, fotoPath),
     carregarImagem(supabase, logoPath),
     esperarFontes(look),
     ...extras.map((p) => carregarImagem(supabase, p)),
   ])
+  // foto que voltou em outro dia do mês: espelhada, com outro corte e tom (variacao.js)
+  const foto = variarFoto(original, vezDaFoto(post, posts))
+  const soltar = () => { prendidas(); if (foto !== original) soltarTela(foto) }
   const imagem = new Map([[fotoPath, foto], ...extras.map((p, i) => [p, imgExtras[i]])])
   // a página cujo modelo perdeu alguma foto (falha ao baixar) fica na família de hoje
   const modelos = escolhidos.map((m) => {
