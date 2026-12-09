@@ -2,6 +2,8 @@
 // protótipos, nada pintado por cima do texto e enfeite só no nicho que tem kit.
 import { vi } from 'vitest'
 import { contextoFalso, TelaFalsa, fotoFalsa } from './canvasFalso.js'
+import * as comumDosModelos from '../../app/src/artes/modelos/comum.js'
+import { contraste as contrasteDe } from '../../app/src/artes/familia.js'
 
 const enfeitesDesenhados = []
 vi.mock('../../app/src/artes/modelos/enfeites.js', async (importOriginal) => {
@@ -107,7 +109,20 @@ test('m6 no nicho autoestima desenha a flor e o ramo', () => {
 test('m14: a palavra à mão e o resto do título, sem repetir a palavra', () => {
   const { textos } = desenhar('m14', { post: POSTS[0] })
   expect(textos.some((t) => t.s === 'hoje' && /Parisienne/.test(t.font))).toBe(true)
-  expect(textos.filter((t) => /hoje/i.test(t.s))).toHaveLength(1)
+  // a palavra só à mão (o halo a pinta mais de uma vez no mesmo lugar); o título não a repete
+  expect(textos.filter((t) => /hoje/i.test(t.s)).every((t) => t.s === 'hoje' && /Parisienne/.test(t.font))).toBe(true)
+})
+
+test('m14: a palavra à mão sobre foto clara sai escura e com halo claro (sempre em destaque)', () => {
+  const { destaqueSobreFoto } = comumDosModelos
+  const clara = { getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4).fill(240) }) }
+  const d = destaqueSobreFoto(clara, 0, 0, 20, 10, '#d9b8e6')
+  expect(contrasteDe(d.cor, '#f0f0f0')).toBeGreaterThanOrEqual(4.5)
+  expect(d.halo).toMatch(/255,255,255/)
+  const escura = { getImageData: (x, y, w, h) => { const a = new Uint8ClampedArray(w * h * 4); for (let i = 3; i < a.length; i += 4) a[i] = 255; return { data: a } } }
+  const e = destaqueSobreFoto(escura, 0, 0, 20, 10, '#d9b8e6')
+  expect(contrasteDe(e.cor, '#000000')).toBeGreaterThanOrEqual(4.5)
+  expect(e.halo).toMatch(/0,0,0/)
 })
 
 test('m16: a legenda à mão vem do gancho e o título em letra de máquina', () => {

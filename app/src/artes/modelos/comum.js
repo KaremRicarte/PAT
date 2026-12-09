@@ -22,6 +22,26 @@ export function legivel(cor, fundo, min = 4.5) {
   return c
 }
 
+// Texto sobre foto (a palavra à mão do m14): a cor média da foto atrás do texto (x, y, w, h) decide a cor — a `cor`
+// puxada até ter contraste 4,5 com esse fundo — e um halo do tom oposto em volta das letras, que separa o texto
+// das partes mais claras ou mais escuras da foto. Sem ler os pixels (tela de teste): a cor e um halo escuro.
+export function destaqueSobreFoto(ctx, x, y, w, h, cor) {
+  let fundo = null
+  try {
+    const x0 = Math.max(0, Math.floor(x)), y0 = Math.max(0, Math.floor(y))
+    const d = ctx.getImageData?.(x0, y0, Math.max(1, Math.floor(w)), Math.max(1, Math.floor(h)))?.data
+    if (d?.length) {
+      let r = 0, g = 0, b = 0, n = 0
+      for (let i = 0; i < d.length; i += 16) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++ }
+      const hx = (v) => Math.round(v / n).toString(16).padStart(2, '0')
+      fundo = `#${hx(r)}${hx(g)}${hx(b)}`
+    }
+  } catch { fundo = null }
+  const final = fundo ? legivel(cor, fundo, 4.5) : cor
+  const claro = luminancia(final) > 0.45
+  return { cor: final, halo: claro ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.9)' }
+}
+
 // As cores dos modelos a partir da paleta da cliente (protótipo: Flor de pêssego, vinho / pêssego / rosa).
 export function coresDoModelo(f) {
   const creme = misturar(f.c1, '#ffffff', 0.93), pessego = misturar(f.c1, '#ffffff', 0.88), rosa = misturar(f.c1, '#ffffff', 0.55)

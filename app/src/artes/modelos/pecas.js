@@ -65,11 +65,17 @@ export function papelPautado(ctx, x, y, w, h, { papel = '#fffdf5', linha = '#b9c
 }
 
 // Texto "escrito à mão" (fonte cursiva) com a base em (x, y), levemente girado. `f` = { ctx, u }.
-export function letraMao(f, texto, x, y, tam, cor, ang = 0, fonte = '"Parisienne",cursive') {
+// `halo` (texto sobre foto): a cor de um brilho em volta das letras, pintado duas vezes para firmar o contorno.
+export function letraMao(f, texto, x, y, tam, cor, ang = 0, fonte = '"Parisienne",cursive', halo = null) {
   const { ctx } = f
   ctx.save()
   ctx.translate(x, y); ctx.rotate(ang)
   ctx.font = `400 ${tam}px ${fonte}`; ctx.fillStyle = cor; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
+  if (halo) {
+    ctx.shadowColor = halo; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0
+    ctx.shadowBlur = tam * 0.18; ctx.fillText(texto, 0, 0)
+    ctx.shadowBlur = tam * 0.06
+  }
   ctx.fillText(texto, 0, 0)
   ctx.restore()
 }

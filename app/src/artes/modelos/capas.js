@@ -8,7 +8,7 @@ import { pretoBranco, sepia, duotone, quente } from './filtros.js'
 import { bordaRasgada, picote, fita, polaroid, letraMao } from './pecas.js'
 import { enfeitesDoNicho, desenharEnfeite } from './enfeites.js'
 import {
-  FONTE_MAO, FONTE_MAQUINA, PE, grau, ehVertical, maiusculas, corpo, legivel, coresDoModelo, cobrir, desenharFiltrada, comFotoFiltrada, veu,
+  FONTE_MAO, FONTE_MAQUINA, PE, grau, ehVertical, maiusculas, corpo, legivel, coresDoModelo, cobrir, desenharFiltrada, destaqueSobreFoto, comFotoFiltrada, veu,
   granulado, assinatura,
 } from './comum.js'
 
@@ -147,8 +147,12 @@ function m14(f, v, [foto]) {
   ctx.save()
   ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 2 * u; ctx.shadowOffsetY = 0.4 * u
   pintar(ctx, b, 7 * u, 8 * u, '#ffffff')
-  if (palavra) letraMao(f, palavra, W - 5 * u - w, base, tam, misturar(f.c1, '#ffffff', 0.5), grau(-8), FONTE_MAO)
   ctx.restore()
+  // a palavra à mão sempre em destaque: a cor vem do fundo de verdade atrás dela (foto clara -> cor escura) e um halo
+  if (palavra) {
+    const xp = W - 5 * u - w, d = destaqueSobreFoto(ctx, xp, base - tam * 0.85, w, tam * 1.05, misturar(f.c1, '#ffffff', 0.5))
+    letraMao(f, palavra, xp, base, tam, d.cor, grau(-8), FONTE_MAO, d.halo)
+  }
   assinatura(f, '#ffffff', { sombra: true })
 }
 
