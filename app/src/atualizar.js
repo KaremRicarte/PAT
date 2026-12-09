@@ -5,8 +5,8 @@
 import { t } from './textos.js'
 import { el } from './comum.js'
 
-/* global __VERSAO_DO_APP__ */
-const minhaVersao = typeof __VERSAO_DO_APP__ === 'string' ? __VERSAO_DO_APP__ : null
+import { minhaVersao } from './versao.js'
+
 const CHAVE = 'pat.recarregouPara'
 const FORA_MUITO_TEMPO = 5 * 60_000 // fora do app por mais que isso: ao voltar, pode recarregar direto
 const DE_TEMPO_EM_TEMPO = 15 * 60_000

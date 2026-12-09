@@ -1,6 +1,7 @@
 // Peças de tela usadas pelo app do cliente e pelo painel.
 // Dados do usuário entram sempre como texto (textContent), nunca como HTML.
 import { t } from './textos.js'
+import { rotuloDaVersao } from './versao.js'
 import { erroTrocaSenha, erroEsqueci } from './senha.js'
 import { linkExpirado } from './linkDoEmail.js'
 
@@ -79,10 +80,11 @@ export function formSenha(supabase, { titulo, texto, aoSalvar, extras = [] }) {
   return form
 }
 
-// Mostra uma tela: troca todo o conteúdo do <main id="app">.
+// Mostra uma tela: troca todo o conteúdo do <main id="app">. No pé, a versão do app (para a manutenção).
 export function mostrar(...filhos) {
   const main = document.getElementById('app')
-  main.replaceChildren(...filhosValidos(filhos))
+  const versao = rotuloDaVersao()
+  main.replaceChildren(...filhosValidos([...filhos, versao ? el('p', { class: 'versao-app', texto: versao }) : null]))
   main.querySelector('input, button')?.focus({ preventScroll: true })
 }
 
