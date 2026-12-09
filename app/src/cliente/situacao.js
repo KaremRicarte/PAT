@@ -141,32 +141,13 @@ export function fotosDoPost(post, produtos, ramo, max = 4, fotosInfo) {
   return [...f.slice(i), ...f.slice(0, i)].slice(0, max)
 }
 
-// Fotos que os modelos de arte com foto podem usar no post ({ path, expressao }): a foto do post primeiro (entra
-// sempre na arte), depois as outras para os modelos de 2–4 fotos, sem repetir. [] = post sem foto.
-// - criadora: só a foto do post (a mesma modelo em todas as páginas e no vídeo);
-// - post de um item: as outras fotos do item; turismo, post geral: só a foto escolhida; outros: as fotos da cliente;
-//   sempre da mesma origem da foto do post: foto do banco só com fotos do banco; foto da cliente só com as dela.
-const ehDoBanco = (p, fotosInfo) => fotosInfo?.get(p)?.origem === 'banco' || /(^|\/)banco\//.test(p)
-
+// Fotos que os modelos de arte com foto usam no post ({ path, expressao }): só a foto do post. [] = post sem foto.
 export function fotosParaModelos(post, produtos, ramo, fotosInfo, nicho) {
   const principal = fotoDoPost(post, produtos, ramo, fotosInfo)
   if (!principal) return []
-  const produto = post.produto_id ? produtos.find((p) => p.id === post.produto_id) : null
-  let outras = []
-  if (ramo?.id === 'criadora') {
-    // criadora: só a foto do post, em todas as páginas (duas modelos diferentes no mesmo post ficava artificial);
-    // os modelos de 2 ou mais fotos não entram
-  } else {
-    if (produto) outras = fotosDoProduto(produto, fotosInfo)
-    else if (ramo?.id !== 'turismo') outras = todasAsFotos(produtos, fotosInfo)
-    if (ehDoBanco(principal, fotosInfo)) {
-      // foto do banco (cópia ilustrativa): as outras cópias do banco da cliente que servem, nunca as fotos dela
-      const serve = (p) => fotosInfo?.get(p)?.serve !== false
-      outras = produto || ramo?.id === 'turismo' ? outras.filter((p) => ehDoBanco(p, fotosInfo) && serve(p))
-        : [...(fotosInfo?.keys() ?? [])].filter((p) => fotosInfo.get(p)?.origem === 'banco' && serve(p)).sort()
-    } else outras = outras.filter((p) => !ehDoBanco(p, fotosInfo))
-  }
-  return [principal, ...outras.filter((p) => p !== principal)]
+  // só a foto do post, em todas as páginas e em todos os ramos (duas fotos ou duas modelos diferentes no mesmo post
+  // fica artificial, pedido da Karem em 2026-12-09); os modelos de 2 ou mais fotos não entram
+  return [principal]
     .map((path) => ({ path, expressao: fotosInfo?.get(path)?.expressao ?? null, ...(fotosInfo?.get(path)?.semRosto ? { semRosto: true } : {}) }))
 }
 

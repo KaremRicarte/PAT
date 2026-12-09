@@ -110,29 +110,17 @@ describe('fotosParaModelos', () => {
     expect(fotosParaModelos({ tipo: 'feed', foto_path: 'u1/minha.jpg' }, [], CRIADORA, info, 'autoestima feminina'))
       .toEqual([{ path: 'u1/minha.jpg', expressao: 'sorrindo' }])
   })
-  test('outros ramos: post de um item só com as fotos dele; post geral com as fotos da cliente; turismo geral só a escolhida', () => {
+  test('todos os ramos: só a foto do post (nunca duas fotos no mesmo post)', () => {
     const produtos = [{ id: 'a', fotos: ['u2/a1.jpg', 'u2/a2.jpg'] }, { id: 'b', fotos: ['u2/b1.jpg'] }]
+    const info = new Map([['u2/banco/s1.jpg', { serve: true, expressao: 'neutra', origem: 'banco' }], ['u2/banco/s2.jpg', { serve: true, expressao: 'seria', origem: 'banco' }]])
     const doItem = fotosParaModelos({ tipo: 'feed', produto_id: 'a', ordem: 0, data: '2026-12-01' }, produtos, BELEZA, new Map(), 'beleza')
-    expect(doItem.map((f) => f.path).sort()).toEqual(['u2/a1.jpg', 'u2/a2.jpg'])
-    const geral = fotosParaModelos({ tipo: 'feed', foto_path: 'u2/b1.jpg' }, produtos, BELEZA, new Map(), 'beleza')
-    expect(geral.map((f) => f.path)).toEqual(['u2/b1.jpg', 'u2/a1.jpg', 'u2/a2.jpg'])
+    expect(doItem).toHaveLength(1)
+    expect(['u2/a1.jpg', 'u2/a2.jpg']).toContain(doItem[0].path)
+    expect(fotosParaModelos({ tipo: 'feed', foto_path: 'u2/b1.jpg' }, produtos, BELEZA, new Map(), 'beleza').map((f) => f.path)).toEqual(['u2/b1.jpg'])
+    expect(fotosParaModelos({ tipo: 'feed', foto_path: 'u2/banco/s1.jpg' }, produtos, BELEZA, info, 'beleza').map((f) => f.path)).toEqual(['u2/banco/s1.jpg'])
     expect(fotosParaModelos({ tipo: 'feed', foto_path: 'u3/banco/x.jpg' }, produtos, TURISMO, new Map(), 'turismo').map((f) => f.path)).toEqual(['u3/banco/x.jpg'])
+    expect(fotosParaModelos({ tipo: 'feed', foto_path: 'u2/banco/s2.jpg' }, [], ADVOCACIA, info, 'advocacia').map((f) => f.path)).toEqual(['u2/banco/s2.jpg'])
     expect(fotosParaModelos({ tipo: 'feed' }, [], ADVOCACIA, new Map(), 'advocacia')).toEqual([])
-  })
-  test('outros ramos: foto do banco só com fotos do banco; foto da cliente só com as dela', () => {
-    const produtos = [{ id: 'a', fotos: ['u2/a1.jpg', 'u2/a2.jpg'] }]
-    const info = new Map([
-      ['u2/banco/s1.jpg', { serve: true, expressao: 'neutra', origem: 'banco' }],
-      ['u2/banco/s2.jpg', { serve: true, expressao: 'seria', origem: 'banco' }],
-      ['u2/banco/s3.jpg', { serve: false, expressao: 'seria', origem: 'banco' }],
-      ['u2/a1.jpg', { serve: true, expressao: 'sorrindo', origem: 'cliente' }],
-    ])
-    const doBanco = fotosParaModelos({ tipo: 'feed', foto_path: 'u2/banco/s1.jpg' }, produtos, BELEZA, info, 'beleza').map((f) => f.path)
-    expect(doBanco).toEqual(['u2/banco/s1.jpg', 'u2/banco/s2.jpg'])
-    const dela = fotosParaModelos({ tipo: 'feed', foto_path: 'u2/a2.jpg' }, produtos, BELEZA, info, 'beleza').map((f) => f.path)
-    expect(dela).toEqual(['u2/a2.jpg', 'u2/a1.jpg'])
-    const adv = fotosParaModelos({ tipo: 'feed', foto_path: 'u2/banco/s2.jpg' }, [], ADVOCACIA, info, 'advocacia').map((f) => f.path)
-    expect(adv).toEqual(['u2/banco/s2.jpg', 'u2/banco/s1.jpg'])
   })
 })
 

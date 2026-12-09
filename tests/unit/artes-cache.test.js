@@ -95,9 +95,7 @@ describe('fotos extras dos modelos com foto', () => {
     const banco = Array.from({ length: 6 }, (_, i) => `u1/banco/f${i}.jpg`)
     const fotosInfo = new Map(banco.map((p, i) => [p, { serve: true, expressao: ['sorrindo', 'seria', 'neutra'][i % 3], origem: 'banco', nicho: 'autoestima feminina' }]))
     const negocio = { nome: 'Ateliê', insta: 'atelie', assinatura: 'insta', cor1: '#9E3B55', cor2: '#FBEDE6', nicho: 'Autoestima feminina' }
-    // várias fotos no mesmo post: só fora da criadora (nela, uma foto só)
     const ramo = { id: 'beleza', textOnly: false }
-    // um mês com muitos posts: pelo menos um deles sai num modelo de 2+ fotos
     const posts = Array.from({ length: 24 }, (_, i) => ({
       id: `p${i}`, data: `2026-12-${String(i + 1).padStart(2, '0')}`, ordem: 0, rede: 'instagram', tipo: 'feed', formato: 'arte',
       titulo: 'Você não precisa estar pronta para começar', legenda: 'Antes eu me escondia.\n\nHoje eu apareço.\n\nMe conta.',
@@ -111,7 +109,9 @@ describe('fotos extras dos modelos com foto', () => {
       const m = desenhadas[0].modelos?.[0]
       expect(m).toBeTruthy()
       expect(m.fotos.every(Boolean)).toBe(true)
-      if (m.fotos.length > 1) { multi = m; break }
+      // uma foto só por post, em todos os ramos
+      expect(m.fotos).toHaveLength(1)
+      if (!multi && typeof m.fotos[0].close === 'function') multi = m
     }
     expect(multi).not.toBeNull()
     // soltas: enchendo o cache com outras imagens, as do modelo saem e são fechadas
