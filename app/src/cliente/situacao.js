@@ -143,8 +143,7 @@ export function fotosDoPost(post, produtos, ramo, max = 4, fotosInfo) {
 
 // Fotos que os modelos de arte com foto podem usar no post ({ path, expressao }): a foto do post primeiro (entra
 // sempre na arte), depois as outras para os modelos de 2–4 fotos, sem repetir. [] = post sem foto.
-// - criadora: as cópias do banco do nicho dela (fotos_ia origem 'banco', do mesmo nicho, que servem); só quando a
-//   foto do post também é do banco do nicho (foto própria escolhida fica sozinha; nunca foto de outro nicho);
+// - criadora: só a foto do post (a mesma modelo em todas as páginas e no vídeo);
 // - post de um item: as outras fotos do item; turismo, post geral: só a foto escolhida; outros: as fotos da cliente;
 //   sempre da mesma origem da foto do post: foto do banco só com fotos do banco; foto da cliente só com as dela.
 const ehDoBanco = (p, fotosInfo) => fotosInfo?.get(p)?.origem === 'banco' || /(^|\/)banco\//.test(p)
@@ -155,8 +154,8 @@ export function fotosParaModelos(post, produtos, ramo, fotosInfo, nicho) {
   const produto = post.produto_id ? produtos.find((p) => p.id === post.produto_id) : null
   let outras = []
   if (ramo?.id === 'criadora') {
-    const doBanco = (p) => { const i = fotosInfo?.get(p); return i?.origem === 'banco' && i.serve !== false && Boolean(nicho) && i.nicho === nicho }
-    if (doBanco(principal)) outras = [...(fotosInfo?.keys() ?? [])].filter(doBanco).sort()
+    // criadora: só a foto do post, em todas as páginas (duas modelos diferentes no mesmo post ficava artificial);
+    // os modelos de 2 ou mais fotos não entram
   } else {
     if (produto) outras = fotosDoProduto(produto, fotosInfo)
     else if (ramo?.id !== 'turismo') outras = todasAsFotos(produtos, fotosInfo)

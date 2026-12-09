@@ -90,6 +90,9 @@ export type DepsMelhorar = Omit<DepsImagens, 'escolher' | 'palavras' | 'gerar'> 
   gravarSoFoto: (post: PostDaFila, fotoPath: string | null) => Promise<boolean>,
   // criadora: a foto do banco que outro post do mesmo mês e dia já usa (todos os posts do dia com a mesma foto); null = nenhuma
   fotoDoDia: (post: PostDaFila, clienteId: string) => Promise<string | null>,
+  // criadora: depois de gravar, os posts já prontos do mesmo dia ficam com a foto do banco do primeiro post do dia
+  // (duas execuções em paralelo podiam escolher fotos diferentes para o mesmo dia)
+  alinharDia: (post: PostDaFila, clienteId: string) => Promise<void>,
   // muda só ia_estado, e só se o post ainda estiver 'trabalhando' com o mesmo ia_em ('fila' = adiado)
   marcar: (post: PostDaFila, estado: 'desistiu' | 'pulado' | 'fila') => Promise<void>,
   hoje: () => string,
@@ -349,9 +352,13 @@ async function melhorarComPrazo(
     if (escolhida) foto = await trazerParaOCliente(deps, clienteId, ramo, escolhida)
   }
 
+  const alinhar = async () => {
+    if (ramo !== 'criadora') return
+    try { await deps.alinharDia(post, clienteId) } catch (e) { console.error('melhorar-posts: não consegui alinhar a foto do dia', e) }
+  }
   if (soFoto) {
     const fotoPost = semFoto ? null : post.foto_path ?? (foto as { path: string } | null)?.path ?? null
-    if (await deps.gravarSoFoto(post, fotoPost)) return 'pronto'
+    if (await deps.gravarSoFoto(post, fotoPost)) { await alinhar(); return 'pronto' }
     await deps.marcar(post, 'pulado')
     return 'cliente-mexeu'
   }
@@ -372,6 +379,7 @@ async function melhorarComPrazo(
   const legenda = post.ideia_id ? manterQuadroNaLegenda(post.legenda, escrito.post.legenda) : escrito.post.legenda
   const pegou = await deps.gravar(post, { ...escrito.post, titulo, legenda, foto_path: fotoPath, origem: 'ia', ia_estado: 'pronto' })
   if (pegou) {
+    await alinhar()
     // a foto do item entrou no post: fica marcada como usada agora, para o revezamento dos próximos posts
     if (fotoDoItem && fotoPath === fotoDoItem) {
       try { await deps.registrarUsada(clienteId, fotoDoItem) } catch (e) { console.error('melhorar-posts: não consegui registrar a foto usada', e) }

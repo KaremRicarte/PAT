@@ -155,6 +155,18 @@ function criarDeps(): { deps: DepsMelhorar, pegar: (n: number) => Promise<PostDa
         .eq('data', post.data).neq('id', post.id).like('foto_path', `${clienteId}/banco/%`).limit(1))
       return linhas?.[0]?.foto_path ?? null
     },
+    // a foto do banco do primeiro post do dia (ordem) vai para os outros posts prontos do dia que estão com outra foto do
+    // banco; posts ainda na fila ou sendo feitos, postados ou com foto da própria cliente ficam como estão
+    async alinharDia(post, clienteId) {
+      const banco = `${clienteId}/banco/%`
+      const primeiro = await ler<{ foto_path: string }[]>(db.from('posts').select('foto_path').eq('mes_id', post.mes_id)
+        .eq('data', post.data).like('foto_path', banco).order('ordem').limit(1))
+      const foto = primeiro?.[0]?.foto_path
+      if (!foto) return
+      const { error } = await db.from('posts').update({ foto_path: foto }).eq('mes_id', post.mes_id).eq('data', post.data)
+        .like('foto_path', banco).neq('foto_path', foto).in('ia_estado', ['pronto', 'pulado']).is('postado_em', null)
+      if (error) throw error
+    },
     async marcar(post, estado) {
       let q = db.from('posts').update({ ia_estado: estado }).eq('id', post.id).eq('ia_estado', 'trabalhando')
       q = post.ia_em ? q.eq('ia_em', post.ia_em) : q.is('ia_em', null)

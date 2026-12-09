@@ -67,6 +67,7 @@ function montar(o: Opcoes = {}) {
   const usos: RegistroUso[] = []
   const gravados: { post: PostDaFila, campos: Record<string, unknown> }[] = []
   const soFotos: { id: string, foto_path: string | null }[] = []
+  const alinhados: string[] = []
   const marcados: { id: string, estado: string }[] = []
   const fotosGravadas: LinhaFotoIA[] = []
   const urls: string[] = []
@@ -108,12 +109,13 @@ function montar(o: Opcoes = {}) {
     ultimoUso: async (_c, paths) => Object.fromEntries(paths.filter((p) => o.ultimoUso?.[p]).map((p) => [p, o.ultimoUso![p]])),
     reservar: (() => { const r = o.reservadas ?? new Set<string>(); return (c: string, p: string) => { const k = `${c}|${p}`; if (r.has(k)) return false; r.add(k); return true } })(),
     gravar: async (p, campos) => { gravados.push({ post: p, campos }); return o.gravarPega ?? true },
+    alinharDia: async (p) => { alinhados.push(p.id) },
     fotoDoDia: async (p) => o.fotoDoDia?.[p.data] ?? null,
     gravarSoFoto: async (p, foto_path) => { soFotos.push({ id: p.id, foto_path }); return o.gravarPega ?? true },
     marcar: async (p, estado) => { marcados.push({ id: p.id, estado }) },
     hoje: () => '2026-11-17',
   }
-  return { deps, soFotos, pedidos, usos, gravados, marcados, fotosGravadas, urls, copias, usadas, tempos, buscas, geracoes, bancoArgs }
+  return { deps, alinhados, soFotos, pedidos, usos, gravados, marcados, fotosGravadas, urls, copias, usadas, tempos, buscas, geracoes, bancoArgs }
 }
 
 const imagensDo = (p: PedidoIA) => p.conteudo.filter((c) => c.tipo === 'imagem').map((c) => (c as { url: string }).url)
@@ -780,6 +782,15 @@ describe('criadora: foto do banco do nicho, por regra (sem a IA)', () => {
     expect(m.copias).toEqual(['criadora/a2.jpg'])
     expect(m.buscas).not.toContain('pexels')
     expect(m.gravados[0].campos.foto_path).toBe(`${UID}/banco/banco-a2.jpg`)
+  })
+
+  test('criadora: depois de gravar, alinha a foto do dia (só na criadora)', async () => {
+    const m = montar({ ctx: cri(), banco })
+    await melhorarUmPost(m.deps, pg({ tom: 'leve' }))
+    expect(m.alinhados).toEqual(['p1'])
+    const b = montar({ info: { [`${UID}/produtos/a.jpg`]: { descricao: 'x', serve: true } } })
+    await melhorarUmPost(b.deps, post())
+    expect(b.alinhados).toEqual([])
   })
 
   test('outro post do mesmo dia já tem foto do banco: usa a mesma, sem copiar outra', async () => {

@@ -95,7 +95,8 @@ describe('fotos extras dos modelos com foto', () => {
     const banco = Array.from({ length: 6 }, (_, i) => `u1/banco/f${i}.jpg`)
     const fotosInfo = new Map(banco.map((p, i) => [p, { serve: true, expressao: ['sorrindo', 'seria', 'neutra'][i % 3], origem: 'banco', nicho: 'autoestima feminina' }]))
     const negocio = { nome: 'Ateliê', insta: 'atelie', assinatura: 'insta', cor1: '#9E3B55', cor2: '#FBEDE6', nicho: 'Autoestima feminina' }
-    const ramo = { id: 'criadora', textOnly: true }
+    // várias fotos no mesmo post: só fora da criadora (nela, uma foto só)
+    const ramo = { id: 'beleza', textOnly: false }
     // um mês com muitos posts: pelo menos um deles sai num modelo de 2+ fotos
     const posts = Array.from({ length: 24 }, (_, i) => ({
       id: `p${i}`, data: `2026-12-${String(i + 1).padStart(2, '0')}`, ordem: 0, rede: 'instagram', tipo: 'feed', formato: 'arte',
@@ -125,7 +126,8 @@ describe('fotos extras dos modelos com foto', () => {
     const banco = Array.from({ length: 6 }, (_, i) => `u1/banco/f${i}.jpg`)
     const fotosInfo = new Map(banco.map((p, i) => [p, { serve: true, expressao: ['sorrindo', 'seria', 'neutra'][i % 3], origem: 'banco', nicho: 'autoestima feminina' }]))
     const negocio = { nome: 'Ateliê', insta: 'atelie', assinatura: 'insta', cor1: '#9E3B55', cor2: '#FBEDE6', nicho: 'Autoestima feminina' }
-    const ramo = { id: 'criadora', textOnly: true }
+    // várias fotos no mesmo post: só fora da criadora (nela, uma foto só)
+    const ramo = { id: 'beleza', textOnly: false }
     const legenda = 'Gancho.\n\nUm.\n\nDois.\n\nTrês.\n\nConvite.'
     const posts = Array.from({ length: 8 }, (_, i) => ({ id: `c${i}`, data: `2026-12-0${i + 1}`, ordem: 0, rede: 'instagram', tipo: 'feed', formato: 'carrossel',
       titulo: 'Você não precisa estar pronta para começar', legenda, tom: 'leve', foto_path: banco[i % 6] }))

@@ -88,15 +88,14 @@ describe('lugarDoPost', () => {
 })
 
 describe('fotosParaModelos', () => {
-  test('criadora: a foto do post primeiro, depois as do banco do mesmo nicho (nunca de outro nicho, nunca repetida)', () => {
+  test('criadora: só a foto do post (uma modelo só no post inteiro)', () => {
     const info = bancoInfo(BANCO)
     info.set('u1/banco/outro.jpg', { serve: true, expressao: 'sorrindo', origem: 'banco', nicho: 'maternidade' })
     info.set('u1/banco/ruim.jpg', { serve: false, expressao: 'sorrindo', origem: 'banco', nicho: 'autoestima feminina' })
     info.set('u1/minha.jpg', { serve: true, expressao: 'sorrindo', origem: 'cliente' })
     const post = { tipo: 'feed', foto_path: 'u1/banco/f2.jpg' }
     const fotos = fotosParaModelos(post, [], CRIADORA, info, 'autoestima feminina')
-    expect(fotos[0]).toEqual({ path: 'u1/banco/f2.jpg', expressao: 'neutra' })
-    expect(fotos.map((f) => f.path).sort()).toEqual([...BANCO].sort())
+    expect(fotos).toEqual([{ path: 'u1/banco/f2.jpg', expressao: 'neutra' }])
   })
   test('criadora: foto sem rosto (de costas) leva semRosto para a escolha dos modelos', () => {
     const info = bancoInfo(BANCO)
@@ -219,13 +218,12 @@ describe('escolha no mês (Review Focus)', () => {
     expect(ids.some((id) => id === 'm25' || id === 'm31')).toBe(true)
   })
 
-  test('carrossel: páginas de dentro e fecho não repetem a foto da capa do mês quando há outra', () => {
+  test('carrossel da criadora: todas as páginas com a foto do post (a mesma modelo)', () => {
     const ctx = { negocio: { ...negocio, nicho: 'Autoestima feminina' }, produtos: [], ramo: CRIADORA, fotosInfo: bancoInfo(BANCO) }
     const carrosseis = escolhasDoMes(mes(), ctx).filter((e) => e.post.formato === 'carrossel' && e.post.tipo === 'feed')
     expect(carrosseis.length).toBeGreaterThan(3)
-    for (const { modelos } of carrosseis) {
-      const daCapa = modelos[0].fotos
-      for (const m of modelos.slice(1).filter(Boolean)) for (const p of m.fotos) expect(daCapa).not.toContain(p)
+    for (const { post, modelos } of carrosseis) {
+      for (const m of modelos.filter(Boolean)) expect(m.fotos).toEqual([post.foto_path])
     }
   })
 
@@ -353,13 +351,9 @@ describe('fotosDaMontagem (vídeo da criadora)', () => {
     ['u1/banco/r1.jpg', { serve: true, expressao: 'seria', origem: 'banco', nicho: NICHO }],
   ])
   const ctxDados = { negocio: { nicho: 'Autoestima feminina' }, produtos: [], ramo: CRIADORA, fotosInfo: info }
-  test('a foto do dia primeiro e mais 2 que combinam com o tom; sempre as mesmas para o mesmo post', () => {
+  test('só a foto do dia (a mesma modelo do post)', () => {
     const post = { id: 'v1', tipo: 'video', tom: 'leve', foto_path: 'u1/banco/dia.jpg' }
-    const f = fotosDaMontagem(post, ctxDados)
-    expect(f).toHaveLength(3)
-    expect(f[0]).toBe('u1/banco/dia.jpg')
-    expect(f.slice(1).every((p) => /\/s\d\.jpg$/.test(p))).toBe(true)
-    expect(fotosDaMontagem(post, ctxDados)).toEqual(f)
+    expect(fotosDaMontagem(post, ctxDados)).toEqual(['u1/banco/dia.jpg'])
   })
   test('sem foto no post: nenhuma', () => {
     expect(fotosDaMontagem({ id: 'v2', tipo: 'video', tom: 'leve', foto_path: null, sem_foto: true }, ctxDados)).toEqual([])
