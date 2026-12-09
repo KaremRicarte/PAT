@@ -31,7 +31,11 @@ describe('comIcones', () => {
     expect(comIcones('← Voltar para o calendário')).toEqual(['← Voltar para o calendário'])
     expect(comIcones('')).toEqual([''])
   })
-  test('só o traço, sem a bolinha verde por trás', () => {
-    for (const n of ['sino', 'engrenagem', 'fechar']) expect(icone(n).filhos.some((f) => f.attrs.class === 'acento')).toBe(false)
+  test('ícone sólido: um caminho cheio só, sem bolinha verde', () => {
+    for (const n of ['sino', 'engrenagem', 'fechar']) {
+      const f = icone(n).filhos
+      expect(f.map((x) => x.tag)).toEqual(['path'])
+      expect(f[0].attrs.d.length).toBeGreaterThan(10)
+    }
   })
 })

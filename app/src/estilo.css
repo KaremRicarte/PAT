@@ -471,18 +471,18 @@ dialog.janela-cota .link-cota { display: block; margin-top: 14px; text-align: ce
 /* versão do app no pé das telas (versao.js) */
 .versao-app { margin: 32px 0 8px; text-align: center; font-size: 11px; color: var(--muted); opacity: .8; }
 
-/* ===== Ícones do PAT (icones.js): só o traço, na cor do texto (preto no fundo claro, verde-limão no escuro) ===== */
+/* ===== Ícones do PAT (icones.js): sólidos, na cor do texto (preto no fundo claro, verde-limão no escuro) ===== */
 .ic {
   display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.24em; flex: none; overflow: visible;
-  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  fill: currentColor; stroke: none;
 }
 /* preto em todo fundo claro (mesmo ao lado de texto cinza ou vermelho); verde-limão em todo fundo preto */
 .ic { color: var(--ink); }
 .resumo .item.aprovado .caixa .ic, button.dia-btn.aprovado .ic, .situacao.aprovado .ic, .acoes-post button.aprovado-btn .ic,
 .estado-post.aprovado .ic, .selo.bom .ic, .ocasiao .ic, dialog.janela-cota button .ic, .faixa-ia button .ic,
 .aviso-rodape .ic, .faixa-versao .ic, .escolha-video .opcao-video[aria-pressed="true"] .ic { color: var(--pri); }
-.resumo .item .caixa .ic { width: 15px; height: 15px; vertical-align: 0; stroke-width: 2.6; }
-.simbolo .ic { width: 15px; height: 15px; vertical-align: 0; stroke-width: 2.6; }
+.resumo .item .caixa .ic { width: 15px; height: 15px; vertical-align: 0; }
+.simbolo .ic { width: 15px; height: 15px; vertical-align: 0; }
 .ampulheta .ic { width: 12px; height: 12px; vertical-align: 0; }
 .passos-iphone .icone .ic, .cartao-post .mini .icone .ic { width: 28px; height: 28px; }
 button.botao-sino .ic { width: 20px; height: 20px; }
