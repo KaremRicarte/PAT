@@ -14,7 +14,7 @@ export type MesParaTrocar = { id: string, cliente_id: string, ano_mes: string, e
 export type DepsTrocaEstrategia = {
   cliente: () => Promise<{ id: string, situacao: string, senha_provisoria: boolean, ramo: string | null, frequencia?: string | null } | null>,
   mes: (id: string) => Promise<MesParaTrocar | null>,
-  negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string, nicho?: string | null } | null>,
+  negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string, nicho?: string | null, siga_frase?: string | null } | null>,
   produtos: () => Promise<Pacote['produtos']>,
   hoje: () => string,
   gravar: (mesId: string, estrategia: Estrategia, desde: string, posts: PostGerado[]) => Promise<number>,
@@ -54,7 +54,7 @@ export async function trocarEstrategiaDoMes(entrada: unknown, deps: DepsTrocaEst
   const ramo = RAMOS[cliente.ramo]
   // Criadora: o nicho digitado também é texto do cliente (o "Siga ... sobre <nicho>" não pode ser barrado)
   const nicho = ramo.id === 'criadora' ? negocio.nicho?.trim() ?? '' : ''
-  const doCliente = [negocio.nome, ...(nicho ? [nicho] : []), ...produtos.flatMap(textosDoItem)]
+  const doCliente = [negocio.nome, ...(nicho ? [nicho] : []), ...(negocio.siga_frase?.trim() ? [negocio.siga_frase.trim()] : []), ...produtos.flatMap(textosDoItem)]
   const frequencia = lerFrequencia(cliente.frequencia)
   const posts = gerarMes({ ramo: cliente.ramo, estrategia: est, anoMes: mes.ano_mes, inicio: desde, negocio, produtos, redes, frequencia })
   const problemas = [

@@ -25,6 +25,15 @@ export function listaRamos(): { id: string, nome: string, desc: string }[] {
 
 // O assunto do perfil: na criadora, o nicho que ela digitou ("Sobre o que é o seu perfil?"); nos outros ramos
 // (e na criadora ainda sem nicho), o assunto do ramo.
+// Frase do fechamento da criadora: "Siga @perfil. <frase>" quando ela escreveu a frase própria (negocios.siga_frase);
+// senão "Siga @perfil para mais conteúdo sobre <assunto do perfil>." A frase termina sempre com pontuação.
+export function linhaDoSiga(ramo: Ramo, negocio: { nicho?: string | null, siga_frase?: string | null }, insta: string): string {
+  const frase = negocio.siga_frase?.trim()
+  if (ramo.id === 'criadora' && frase) return `Siga ${insta}. ${/[.!?…]$/.test(frase) ? frase : `${frase}.`}`
+  const a = assuntoDoPerfil(ramo, negocio)
+  return `Siga ${insta} para mais conteúdo sobre ${/^\p{Lu}\p{Ll}/u.test(a) ? a[0].toLowerCase() + a.slice(1) : a}.`
+}
+
 export function assuntoDoPerfil(ramo: Ramo, negocio: { nicho?: string | null }): string {
   const nicho = negocio.nicho?.trim()
   return ramo.id === 'criadora' && nicho ? nicho : ramo.assunto

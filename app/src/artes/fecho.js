@@ -64,9 +64,10 @@ function sigaDoNicho(nicho) {
 }
 
 // post: { titulo, legenda, pilar }; ramoId: 'turismo', 'beleza'...; insta: o @ do cliente (com ou sem arroba);
-// nicho: sobre o que é o perfil (só a criadora de conteúdo usa).
+// nicho: sobre o que é o perfil (só a criadora de conteúdo usa); fraseSiga: a frase própria do fechamento da criadora
+// (negocios.siga_frase), que fica no lugar de "para mais conteúdo sobre <nicho>".
 // Devolve { siga, salve, envie }; siga = null quando o cliente não tem Instagram.
-export function fraseDoFecho(post, ramoId, insta, nicho) {
+export function fraseDoFecho(post, ramoId, insta, nicho, fraseSiga) {
   const titulo = sem(post?.titulo)
   const comeco = sem(String(post?.legenda ?? '').split(/\n\s*\n/).slice(0, 2).join(' '))
   const lista = ASSUNTOS[ramoId] ?? []
@@ -76,7 +77,8 @@ export function fraseDoFecho(post, ramoId, insta, nicho) {
   const h = hash(post?.titulo ?? '')
   const arroba = String(insta ?? '').trim().replace(/^@+/, '')
   return {
-    siga: arroba ? `Siga @${arroba} para mais ${(ramoId === 'criadora' && sigaDoNicho(nicho)) || SIGA[ramoId] || SIGA_GERAL}.` : null,
+    siga: arroba && fraseSiga?.trim() ? `Siga @${arroba}. ${/[.!?…]$/.test(fraseSiga.trim()) ? fraseSiga.trim() : `${fraseSiga.trim()}.`}`
+      : arroba ? `Siga @${arroba} para mais ${(ramoId === 'criadora' && sigaDoNicho(nicho)) || SIGA[ramoId] || SIGA_GERAL}.` : null,
     salve: SALVE[h % SALVE.length](para),
     envie: ENVIE[(h >>> 3) % ENVIE.length](quem),
   }

@@ -334,6 +334,14 @@ describe('criadora de conteúdo', () => {
     expect(feed.some((p) => p.legenda.includes('Siga @perfil.teste para mais conteúdo sobre autoestima feminina.'))).toBe(true)
     expect(posts.some((p) => p.legenda.includes('para mais conteúdo sobre ' + RAMOS.criadora.assunto))).toBe(false)
   })
+  test('crescer com frase própria do fechamento: "Siga @perfil. <frase>" no lugar do nicho', () => {
+    const base = criadora()
+    const posts = gerarMes({ ...base, negocio: { ...base.negocio, siga_frase: 'Que você se escolha, se descubra e floresça' } })
+    expect(posts.flatMap((p) => validarPost(p, RAMOS.criadora))).toEqual([])
+    const feed = posts.filter((p) => p.rede === 'instagram' && p.tipo === 'feed')
+    expect(feed.some((p) => p.legenda.includes('Siga @perfil.teste. Que você se escolha, se descubra e floresça.'))).toBe(true)
+    expect(posts.some((p) => p.legenda.includes('conteúdo sobre autoestima'))).toBe(false)
+  })
   test('sigla no nicho fica em maiúsculas no "Siga"', () => {
     const posts = gerarMes(criadora({ negocio: { ...criadora().negocio, nicho: ' TDAH adulto ' } }))
     expect(posts.some((p) => p.legenda.includes('Siga @perfil.teste para mais conteúdo sobre TDAH adulto.'))).toBe(true)

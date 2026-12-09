@@ -36,7 +36,7 @@ export const motivoDoErroHttp = (status: number | undefined): 'ocupado' | 'erro'
 export type EntradaPost = {
   ramo: string,
   // nicho: o assunto do perfil digitado pela criadora ("Sobre o que é o seu perfil?"); nos outros ramos não conta
-  negocio: { nome: string, insta: string | null, tom: Tom, nicho?: string | null },
+  negocio: { nome: string, insta: string | null, tom: Tom, nicho?: string | null, siga_frase?: string | null },
   estrategia: Estrategia,
   lugar: {
     data: string, rede: Rede, tipo: PostGerado['tipo'], formato: PostGerado['formato'], pilar: Pilar,
@@ -290,7 +290,7 @@ function montar(e: EntradaPost, p: Partes, noPromo: boolean): { post: CamposDaIA
   // Criadora: além do preço e da promoção (barrados no validarPost, como nos ramos noPromo), nada de convite de venda.
   // O que ela escreveu (nome, nicho, temas) não conta, como na checagem de promoção acima.
   if (e.ramo === 'criadora') {
-    const doCliente = [...new Set([...e.textosDoCliente, e.negocio.nicho ?? ''].map((c) => c.trim()).filter(Boolean))].sort((a, b) => b.length - a.length)
+    const doCliente = [...new Set([...e.textosDoCliente, e.negocio.nicho ?? '', e.negocio.siga_frase ?? ''].map((c) => c.trim()).filter(Boolean))].sort((a, b) => b.length - a.length)
     const daIA = [p.titulo, p.gancho, p.meio, p.convite, p.roteiro ?? '', ...p.hashtags]
     if (daIA.some((t) => VENDA_CRIADORA.test(semTextoDoCliente(t, doCliente)))) problemas.push('convite de venda (agendar, orçamento) num perfil de criadora de conteúdo')
   }

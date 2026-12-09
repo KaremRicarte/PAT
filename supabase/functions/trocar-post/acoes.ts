@@ -33,7 +33,7 @@ export type DepsTroca = DepsNaHora & {
   cliente: () => Promise<{ id: string, situacao: string, senha_provisoria: boolean, ramo: string | null, frequencia?: string | null, teste?: boolean | null } | null>,
   post: (id: string) => Promise<PostDoMes | null>,
   trocasDoMes: (mesId: string) => Promise<number>,
-  negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string, nicho?: string | null } | null>,
+  negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string, nicho?: string | null, siga_frase?: string | null } | null>,
   produtos: () => Promise<ProdutoTroca[]>,
   gravar: (id: string, campos: CamposTroca) => Promise<void>,
   // linhas de `ideias` cujos ids estão em meses.ideias, na ordem de meses.ideias (ativas ou não)
@@ -94,7 +94,7 @@ export async function trocarPostDoCliente(entrada: unknown, deps: DepsTroca): Pr
   if (!novo) return r(422, 'Não encontrei outro texto diferente para este post. Você pode usar "Só descartar".')
   // Criadora: o nicho digitado também é texto do cliente (o "Siga ... sobre <nicho>" não pode ser barrado)
   const nicho = RAMOS[cliente.ramo].id === 'criadora' ? negocio.nicho?.trim() ?? '' : ''
-  const doCliente = [negocio.nome, ...(nicho ? [nicho] : []), ...produtos.flatMap(textosDoItem)]
+  const doCliente = [negocio.nome, ...(nicho ? [nicho] : []), ...(negocio.siga_frase?.trim() ? [negocio.siga_frase.trim()] : []), ...produtos.flatMap(textosDoItem)]
   const problemas = validarPost(novo, RAMOS[cliente.ramo], doCliente)
   if (problemas.length) {
     console.error('trocar-post: validação recusou o post', cliente.id, post.id, problemas)

@@ -12,7 +12,7 @@ import { escolherIdeias, lerIdeia, normalizarNicho, MESES_SEM_REPETIR, type Idei
 
 export type DepsMes = {
   cliente: () => Promise<{ id: string, situacao: string, senha_provisoria: boolean, ramo: string | null, redes?: string[] | null, frequencia?: string | null, ideias_sem_ia?: boolean | null } | null>,
-  negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string, nicho?: string | null } | null>,
+  negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string, nicho?: string | null, siga_frase?: string | null } | null>,
   produtos: () => Promise<Pacote['produtos']>,
   mesesGerados: () => Promise<string[]>,
   hoje: () => string,
@@ -76,7 +76,7 @@ export async function gerarMesDoCliente(entrada: unknown, deps: DepsMes): Promis
   if (!alvo) return r(409, 'O próximo mês fica disponível a partir do dia 21.')
 
   const est = estrategia as Estrategia
-  const doCliente = [negocio.nome, ...(nicho ? [nicho] : []), ...produtos.flatMap(textosDoItem)]
+  const doCliente = [negocio.nome, ...(nicho ? [nicho] : []), ...(negocio.siga_frase?.trim() ? [negocio.siga_frase.trim()] : []), ...produtos.flatMap(textosDoItem)]
   const frequencia = lerFrequencia(cliente.frequencia)
 
   // Ideias do mês: ativas do ramo, sem repetir as dos últimos MESES_SEM_REPETIR meses (o mês alvo fica de fora).

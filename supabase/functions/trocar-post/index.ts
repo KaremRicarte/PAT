@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     },
     trocasDoMes: async (mesId) => ((await ler(db.from('posts').select('trocas').eq('mes_id', mesId))) ?? [])
       .reduce((soma: number, p: { trocas: number }) => soma + p.trocas, 0),
-    negocio: () => ler(db.from('negocios').select('nome, insta, tom, horario, nicho').eq('cliente_id', quem.id).maybeSingle()),
+    negocio: () => ler(db.from('negocios').select('nome, insta, tom, horario, nicho, siga_frase').eq('cliente_id', quem.id).maybeSingle()),
     produtos: async () => precosVisiveis((await ler(db.from('produtos').select('id, nome, descricao, preco, preco_promo, promo_data, ocultar_preco, pacote, fotos, foto_path')
       .eq('cliente_id', quem.id).order('ordem'))) ?? []),
     async gravar(id, campos) {

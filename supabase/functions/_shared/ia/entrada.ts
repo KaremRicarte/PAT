@@ -38,7 +38,7 @@ export type DadosDoCliente = {
   ramo: string,
   estrategia: Estrategia,
   // nicho: o assunto digitado pela criadora (vai para a IA como "Nicho do perfil")
-  negocio: { nome: string, insta: string | null, tom: Tom, nicho?: string | null },
+  negocio: { nome: string, insta: string | null, tom: Tom, nicho?: string | null, siga_frase?: string | null },
   // todos os serviços do cliente (os textos dele não contam nas checagens)
   // pacote: detalhes do pacote de viagem (Turismo), como vêm do banco
   produtos: { id: string, nome: string, descricao: string | null, pacote?: unknown, ocultar_preco?: boolean | null }[],

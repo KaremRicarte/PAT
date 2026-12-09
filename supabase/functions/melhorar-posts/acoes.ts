@@ -40,7 +40,7 @@ export type PostDaFila = {
 export type ProdutoDoCliente = { id: string, nome: string, descricao: string | null, fotos: string[] | null, foto_path: string | null, pacote?: unknown, ocultar_preco?: boolean | null }
 export type Contexto = {
   clienteId: string, situacao: string, ramo: string | null, estrategia: string,
-  negocio: { nome: string, insta: string | null, tom: Tom, fotos: string[] | null, nicho?: string | null } | null,
+  negocio: { nome: string, insta: string | null, tom: Tom, fotos: string[] | null, nicho?: string | null, siga_frase?: string | null } | null,
   produtos: ProdutoDoCliente[],
   // clientes.ideias_sem_ia: na criadora, o post de ideia só ganha a foto (por regra); o texto da ideia fica como está
   ideiasSemIa?: boolean,

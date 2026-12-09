@@ -1,7 +1,7 @@
 // Monta o mês inteiro com os modelos prontos (sem IA). Determinística: o mesmo pacote dá o mesmo mês.
 // Baseada na geração do PAT atual (bancada/index.html, generate/buildDemo/buildNeed/buildAprox/caption).
 import type { Aprox, Estrategia, Frequencia, Item, Pilar, Ramo, Rede, Tom } from './tipos.ts'
-import { ENGAJA_CTA, RAMOS, assuntoDoPerfil, itemDoProduto } from './ramos/index.ts'
+import { ENGAJA_CTA, RAMOS, linhaDoSiga, itemDoProduto } from './ramos/index.ts'
 import { agendaDoMes } from './calendario.ts'
 import { datasDoMes, diaMes } from './datas.ts'
 import { fraseDoPacote, pacoteAtivo, resumoDoItem } from './pacote.ts'
@@ -10,7 +10,7 @@ import { ehDeStories, ideiaParaAprox, type AproxDeIdeia, type Ideia } from './id
 export type Pacote = {
   ramo: string, estrategia: Estrategia, anoMes: string, inicio: string,
   // nicho: o que a criadora digitou em "Sobre o que é o seu perfil?" (só vale no ramo criadora)
-  negocio: { nome: string, insta: string | null, tom: Tom, horario: string, nicho?: string | null },
+  negocio: { nome: string, insta: string | null, tom: Tom, horario: string, nicho?: string | null, siga_frase?: string | null },
   // preco_promo: preço promocional (menor que o preço = promoção; igual ou vazio = vitrine de preço).
   // promo_data: a promoção vale só perto desta data (aquecimento nos 7 dias antes e o dia); null = o mês todo.
   // pacote: detalhes do pacote de viagem (Turismo), como vêm do banco (modelos/pacote.ts)
@@ -65,7 +65,6 @@ export const brl = (v: number) => {
 const diaDaSemana = (data: string) => new Date(`${data}T00:00:00Z`).getUTCDay()
 
 // "Autoestima feminina" vira "autoestima feminina" no meio da frase; sigla ("TDAH") fica como está.
-const inicialMinuscula = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) ? s[0].toLowerCase() + s.slice(1) : s)
 
 const girar = <T>(lista: readonly T[], n: number): T[] => {
   const k = lista.length ? n % lista.length : 0
@@ -227,7 +226,7 @@ export function gerarMes(p: Pacote): PostGerado[] {
   const campo = (a: Aprox, i: number, it: Item) => unq(trocar(a.f[i]?.[1] ?? '', it))
   const tagsIG = (pilar: Pilar) => [...ramo.tags, ramo.ptags[pilar], tagLoja(nome)]
   const tagsFB = [tagLoja(nome), ramo.tags[0]]
-  const siga = crescer && insta ? `Siga ${insta} para mais conteúdo sobre ${inicialMinuscula(assuntoDoPerfil(ramo, p.negocio))}.` : ''
+  const siga = crescer && insta ? linhaDoSiga(ramo, p.negocio, insta) : ''
 
   // Com ideias: as de feed primeiro (já vêm na ordem da estratégia) e os temas do ramo de reserva.
   // As ideias de Stories vão para os stories dos dias de demonstração (1 por semana).

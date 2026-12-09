@@ -231,7 +231,7 @@ export function pecasDaArte(post, negocio, ramo, produtos = []) {
     blocos: blocosDoCarrossel(post.legenda, { fechoProprio: Boolean(proprio) }),
     // última página do carrossel: Siga (o @ do cliente), Salve e Envie, falando do assunto do post (artes/fecho.js)
     // criadora de conteúdo: o Siga fala do nicho do perfil
-    fecho: proprio ? { proprio } : fraseDoFecho(post, ramo?.id, insta, ramo?.id === 'criadora' ? negocio.nicho : undefined),
+    fecho: proprio ? { proprio } : fraseDoFecho(post, ramo?.id, insta, ramo?.id === 'criadora' ? negocio.nicho : undefined, ramo?.id === 'criadora' ? negocio.siga_frase : undefined),
     // data especial do post: as cores e a faixa da data na arte (artes/temas.js)
     ocasiao: post.ocasiao ?? null,
     preco: precoDaArte(post, ramo),

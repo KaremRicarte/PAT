@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
       const { meses, ...post } = linha
       return { ...post, ...meses }
     },
-    negocio: () => ler(db.from('negocios').select('nome, insta, tom, nicho').eq('cliente_id', quem.id).maybeSingle()),
+    negocio: () => ler(db.from('negocios').select('nome, insta, tom, nicho, siga_frase').eq('cliente_id', quem.id).maybeSingle()),
     produtos: async () => (await ler(db.from('produtos').select('id, nome, descricao, pacote, ocultar_preco, fotos, foto_path')
       .eq('cliente_id', quem.id).order('ordem'))) ?? [],
     async gravar(lido, campos) {

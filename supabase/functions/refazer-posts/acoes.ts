@@ -30,7 +30,7 @@ export type CamposRefeitos = Pick<PostGerado, 'titulo' | 'legenda' | 'hashtags' 
 
 export type DepsRefazer = {
   cliente: () => Promise<{ id: string, situacao: string, senha_provisoria: boolean, ramo: string | null, frequencia?: string | null } | null>,
-  negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string, nicho?: string | null } | null>,
+  negocio: () => Promise<{ nome: string, insta: string | null, tom: Tom, horario: string, nicho?: string | null, siga_frase?: string | null } | null>,
   produtos: () => Promise<Pacote['produtos']>,
   hoje: () => string,
   // posts do cliente com data >= hoje e ainda não postados
@@ -71,7 +71,7 @@ export async function refazerPostsDoCliente(entrada: unknown, deps: DepsRefazer)
   const ramo = RAMOS[cliente.ramo]
   // Criadora: o nicho digitado também é texto do cliente (o "Siga ... sobre <nicho>" não pode ser barrado)
   const nicho = ramo.id === 'criadora' ? negocio.nicho?.trim() ?? '' : ''
-  const doCliente = [negocio.nome, ...(nicho ? [nicho] : []), ...produtos.flatMap(textosDoItem)]
+  const doCliente = [negocio.nome, ...(nicho ? [nicho] : []), ...(negocio.siga_frase?.trim() ? [negocio.siga_frase.trim()] : []), ...produtos.flatMap(textosDoItem)]
   // as ideias do banco de cada mês (lidas uma vez por mês): o mês regerado usa as mesmas, na mesma ordem
   const lidas = new Map<string, Promise<Ideia[]>>()
   const ideiasDe = (mesId: string | undefined): Promise<Ideia[]> => {

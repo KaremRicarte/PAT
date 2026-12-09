@@ -103,3 +103,14 @@ test('criadora: o Siga fala do nicho do perfil', () => {
 test('o nicho não muda o Siga dos outros ramos', () => {
   expect(fraseDoFecho({ titulo: 'Oi' }, 'beleza', '@x', 'Qualquer coisa').siga).toBe('Siga @x para mais dicas de beleza.')
 })
+
+test('criadora com frase própria do fechamento: "Siga @perfil. <frase>"', () => {
+  const frase = 'Que você se escolha, se descubra e floresça'
+  expect(fraseDoFecho({ titulo: 'Oi' }, 'criadora', '@perfil', 'autoestima feminina', frase).siga)
+    .toBe('Siga @perfil. Que você se escolha, se descubra e floresça.')
+  expect(fraseDoFecho({ titulo: 'Oi' }, 'criadora', '@perfil', 'autoestima feminina', `${frase}!`).siga)
+    .toBe('Siga @perfil. Que você se escolha, se descubra e floresça!')
+  // frase vazia: volta ao nicho
+  expect(fraseDoFecho({ titulo: 'Oi' }, 'criadora', '@perfil', 'autoestima feminina', '  ').siga)
+    .toBe('Siga @perfil para mais conteúdo sobre autoestima feminina.')
+})

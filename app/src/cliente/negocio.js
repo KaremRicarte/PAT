@@ -110,7 +110,7 @@ export async function reduzirFoto(arquivo, maximo, tipo) {
 
 export async function carregarNegocio(supabase, uid) {
   const [n, p] = await Promise.all([
-    supabase.from('negocios').select('nome, insta, whatsapp, nicho, assinatura, tom, horario, cor1, cor2, logo_path, fotos, pronto')
+    supabase.from('negocios').select('nome, insta, whatsapp, nicho, siga_frase, assinatura, tom, horario, cor1, cor2, logo_path, fotos, pronto')
       .eq('cliente_id', uid).maybeSingle(),
     supabase.from('produtos').select('id, nome, descricao, preco, preco_promo, promo_data, ocultar_preco, pacote, fotos, foto_path').eq('cliente_id', uid).order('ordem'),
   ])
