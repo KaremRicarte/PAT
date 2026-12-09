@@ -122,7 +122,7 @@ describe('fotos extras dos modelos com foto', () => {
     for (const b of baixadas) expect(b.close).toHaveBeenCalled()
   })
 
-  test('miniatura de carrossel: só as fotos do modelo da página 1 são baixadas', async () => {
+  test('carrossel: foto só na capa; a miniatura baixa só as fotos da capa', async () => {
     const banco = Array.from({ length: 6 }, (_, i) => `u1/banco/f${i}.jpg`)
     const fotosInfo = new Map(banco.map((p, i) => [p, { serve: true, expressao: ['sorrindo', 'seria', 'neutra'][i % 3], origem: 'banco', nicho: 'autoestima feminina' }]))
     const negocio = { nome: 'Ateliê', insta: 'atelie', assinatura: 'insta', cor1: '#9E3B55', cor2: '#FBEDE6', nicho: 'Autoestima feminina' }
@@ -132,12 +132,9 @@ describe('fotos extras dos modelos com foto', () => {
     const posts = Array.from({ length: 8 }, (_, i) => ({ id: `c${i}`, data: `2026-12-0${i + 1}`, ordem: 0, rede: 'instagram', tipo: 'feed', formato: 'carrossel',
       titulo: 'Você não precisa estar pronta para começar', legenda, tom: 'leve', foto_path: banco[i % 6] }))
     const ctxDados = { negocio, produtos: [], ramo, fotosInfo, posts }
-    // um carrossel cujas páginas de dentro/fecho pedem fotos fora da capa
-    const post = posts.find((p) => {
-      const ms = modelosDoPost(p, ctxDados, 7)
-      return ms.slice(1).some((m) => m?.fotos.some((f) => !ms[0].fotos.includes(f)))
-    })
-    expect(post).toBeTruthy()
+    // carrossel: foto só na capa (páginas de dentro e fecho sem foto, pedido da Karem em 2026-12-09)
+    for (const p of posts) expect(modelosDoPost(p, ctxDados, 7).slice(1).every((m) => m === null)).toBe(true)
+    const post = posts[0]
     const capa = modelosDoPost(post, ctxDados, 7)[0].fotos
     const baixadas = []
     const sb = { storage: { from: () => ({ createSignedUrl: async (path) => { baixadas.push(path); return { data: { signedUrl: `https://x/${path}` }, error: null } } }) } }

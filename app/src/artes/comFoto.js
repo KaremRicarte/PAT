@@ -2,7 +2,7 @@
 // Puro (sem canvas): imagens.js carrega as fotos dos caminhos devolvidos e desenho.js desenha.
 import { pecasDaArte, fotosParaModelos } from '../cliente/situacao.js'
 import { sequenciaDoMes, sorte, hashTexto } from './familia.js'
-import { escolherModelos, modelosDoCarrossel } from './modelos/escolha.js'
+import { escolherModelos } from './modelos/escolha.js'
 import { nichoDoCliente } from './modelos/catalogo.js'
 
 // Fotos da montagem do vídeo da criadora (paths): a foto do dia primeiro e mais 2 do banco do nicho, de expressão
@@ -30,7 +30,7 @@ export function lugarDoPost(post, pecas) {
 }
 
 // Um modelo por página ({ id, fotos: paths } ou null = a família de hoje), `paginas` = total de páginas da arte.
-// A capa sai da sequência do mês (sem repetir o modelo no mês); as páginas de dentro e o fecho, de modelosDoCarrossel.
+// A capa sai da sequência do mês (sem repetir o modelo no mês); as outras páginas ficam sem foto (null).
 export function modelosDoPost(post, { negocio, produtos, ramo, fotosInfo, posts }, paginas = 1) {
   const lista = Array(paginas).fill(null)
   const nicho = nichoDoCliente(ramo, negocio)
@@ -46,11 +46,7 @@ export function modelosDoPost(post, { negocio, produtos, ramo, fotosInfo, posts 
   const seq = sequenciaDoMes(post, posts ?? []).map((p) => (p.id === post.id ? meu : item(p)))
   const i = seq.findIndex((x) => x.id === post.id)
   lista[0] = escolherModelos(seq, { nicho })[i]
-  if (paginas > 1 && meu.lugar === 'capa') {
-    // as páginas de dentro e o fecho evitam as fotos da capa de verdade (a da sequência do mês)
-    const c = modelosDoCarrossel(meu, { nicho, fotos: meu.fotos, paginas, evitar: lista[0]?.fotos ?? [] })
-    c.internas.forEach((m, k) => { lista[k + 1] = m })
-    lista[paginas - 1] = c.fecho
-  }
+  // carrossel: foto só na capa; as páginas de dentro e o fecho ficam sem foto (pedido da Karem em 2026-12-09:
+  // foto em todas as páginas deixa a arte poluída)
   return lista
 }
