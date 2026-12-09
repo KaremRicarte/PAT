@@ -1,10 +1,10 @@
-// Ícones do PAT (marca 2026-12): traço preto arredondado (cor do texto) com uma bolinha verde-limão por trás,
-// todos no mesmo desenho. Desenhados com DOM (nada de innerHTML). Os textos continuam com os símbolos de sempre
+// Ícones do PAT (marca 2026-12): só o traço arredondado, na cor do texto: preto no fundo claro e verde-limão no
+// fundo escuro (pedido da Karem em 2026-12-09: sem a bolinha verde por trás). Todos no mesmo desenho. Desenhados com DOM (nada de innerHTML). Os textos continuam com os símbolos de sempre
 // (⚙, 🔔, ✓...): comIcones troca cada símbolo pelo ícone na hora de mostrar (el, em comum.js, já faz isso).
 // Traços: viewBox 24, linhas de 2px (com base nos ícones Lucide, licença ISC).
 const SVG = 'http://www.w3.org/2000/svg'
 
-// nome: { a: [cx, cy, r] da bolinha verde (ou null), d: caminhos, c: círculos [cx, cy, r] }
+// nome: { d: caminhos, c: círculos [cx, cy, r] } (o `a` antigo, da bolinha verde, não é desenhado)
 const DESENHOS = {
   engrenagem: {
     a: [12, 12, 4.5],
@@ -65,12 +65,6 @@ export function icone(nome, simbolo) {
   s.setAttribute('focusable', 'false')
   if (simbolo) {
     const desc = document.createElementNS(SVG, 'desc'); desc.textContent = simbolo; s.append(desc)
-  }
-  if (d.a) {
-    const b = document.createElementNS(SVG, 'circle')
-    b.setAttribute('class', 'acento')
-    b.setAttribute('cx', d.a[0]); b.setAttribute('cy', d.a[1]); b.setAttribute('r', d.a[2])
-    s.append(b)
   }
   for (const p of d.d ?? []) {
     const n = document.createElementNS(SVG, 'path'); n.setAttribute('d', p); s.append(n)

@@ -31,8 +31,7 @@ describe('comIcones', () => {
     expect(comIcones('← Voltar para o calendário')).toEqual(['← Voltar para o calendário'])
     expect(comIcones('')).toEqual([''])
   })
-  test('cada ícone tem a bolinha verde por trás (menos o X)', () => {
-    expect(icone('sino').filhos[0].attrs.class).toBe('acento')
-    expect(icone('fechar').filhos.some((f) => f.attrs.class === 'acento')).toBe(false)
+  test('só o traço, sem a bolinha verde por trás', () => {
+    for (const n of ['sino', 'engrenagem', 'fechar']) expect(icone(n).filhos.some((f) => f.attrs.class === 'acento')).toBe(false)
   })
 })
