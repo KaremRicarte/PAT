@@ -1,13 +1,13 @@
-/* Identidade PAT: tema claro, moderno e leve (fundo branco, preto e verde vibrante, menta nas seções,
-   botões em pílula e letra arredondada). */
+/* Identidade PAT (guia da marca 2026-12): branco, preto e verde-limão #87F106, letra Plus Jakarta Sans,
+   botões em pílula. Verde só de fundo (com letra preta) ou de enfeite, nunca como cor de letra sobre branco. */
 :root {
   color-scheme: light;
   --bg: #FFFFFF; --surface: #F5F7F4; --sunk: #ECEFEA; --ink: #0B0B0B; --muted: #5F665F; --line: #E2E6E0;
-  --pri: #0AF700; --pri-ink: #000000; --pri-soft: #E8FDE3; --menta: #C4FDBA; --escuro: #0B0B0B; --escuro-ink: #0AF700;
-  --st-postado: #0AF700; --st-aprovado: #0AF700; --st-pendente: #0B0B0B; --st-reprovado: #E5484D;
-  --ok: #0AF700; --ok-soft: #E8FDE3; --bad: #D93036; --bad-soft: #FDE8E9;
-  --display: "Quicksand", "Nunito Sans", system-ui, sans-serif;
-  --body: "Quicksand", "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --pri: #87F106; --pri-ink: #000000; --pri-soft: #F3FDE6; --menta: #DDFBB5; --escuro: #0B0B0B; --escuro-ink: #87F106;
+  --st-postado: #87F106; --st-aprovado: #87F106; --st-pendente: #0B0B0B; --st-reprovado: #E5484D;
+  --ok: #87F106; --ok-soft: #F3FDE6; --bad: #D93036; --bad-soft: #FDE8E9;
+  --display: "Plus Jakarta Sans", "Nunito Sans", system-ui, sans-serif;
+  --body: "Plus Jakarta Sans", "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
@@ -18,7 +18,7 @@ body {
 }
 h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.1; margin: 0 0 .5em; }
 main { max-width: 440px; margin: 0 auto; padding: 32px 0 48px; }
-.logo { display: block; height: 40px; width: auto; margin-bottom: 32px; }
+.logo { display: block; height: 48px; width: auto; margin-bottom: 32px; }
 label { display: block; font-size: 14px; color: var(--muted); margin: 16px 0 6px; }
 input, select {
   width: 100%; font: inherit; color: var(--ink); background: var(--surface);
@@ -193,6 +193,7 @@ button.voltar { min-height: 48px; margin-bottom: 20px; }
 .acoes-post button.aprovado-btn { background: var(--escuro); color: var(--escuro-ink); border-color: var(--escuro); }
 .acoes-post progress { width: 100%; height: 12px; accent-color: var(--pri); }
 .estado-post { font-family: var(--display); font-size: 22px; font-weight: 800; margin: 0; color: var(--cor); }
+.estado-post.postado { display: inline-block; align-self: flex-start; background: var(--pri); color: var(--pri-ink); border-radius: 999px; padding: 4px 16px; }
 .estado-post.aprovado { display: inline-block; align-self: flex-start; background: var(--escuro); color: var(--escuro-ink); border-radius: 999px; padding: 4px 16px; }
 details.mais { border: 1px solid var(--line); border-radius: 16px; }
 details.mais summary {
