@@ -87,17 +87,13 @@ ol.passos li.feito::before { background: var(--pri); border-color: var(--pri); }
 .sino:empty { display: none; }
 .resumo { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 20px 0 16px; font-weight: 700; }
 .resumo .item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-/* Cada dia é uma caixinha com a cor e o símbolo da situação que pede atenção primeiro:
+/* Cada dia é uma caixinha com a cor e o ícone da situação que pede atenção primeiro:
    para aprovar = branca com contorno verde e relógio; aprovado = preta com setinha verde;
    postado = verde com P; descartado = vermelho-clara com X. A legenda usa as mesmas caixinhas. */
-.resumo .item::before {
+.resumo .item .caixa {
   flex: none; width: 22px; height: 22px; border-radius: 6px; box-sizing: border-box;
   display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; line-height: 1;
 }
-.resumo .item.pendente::before { content: "🕒"; }
-.resumo .item.aprovado::before { content: "➜"; }
-.resumo .item.postado::before { content: "P"; }
-.resumo .item.reprovado::before { content: "X"; }
 .postado { --cor: var(--st-postado); } .aprovado { --cor: var(--st-aprovado); }
 .pendente { --cor: var(--st-pendente); } .reprovado { --cor: var(--st-reprovado); }
 .grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 24px; }
@@ -108,11 +104,11 @@ button.dia-btn {
 }
 button.dia-btn.sem-post { background: transparent; color: var(--muted); font-weight: 600; }
 .simbolo { font-size: 15px; font-weight: 800; line-height: 1; }
-.resumo .item.pendente::before, button.dia-btn.pendente { background: var(--bg); color: var(--ink); border-color: var(--pri); }
-.resumo .item.pendente::before { border: 2px solid var(--pri); }
-.resumo .item.aprovado::before, button.dia-btn.aprovado { background: var(--escuro); color: var(--escuro-ink); border-color: var(--escuro); }
-.resumo .item.postado::before, button.dia-btn.postado { background: var(--pri); color: var(--pri-ink); border-color: var(--pri); }
-.resumo .item.reprovado::before, button.dia-btn.reprovado { background: var(--bad-soft); color: var(--bad); border-color: var(--bad-soft); }
+.resumo .item.pendente .caixa, button.dia-btn.pendente { background: var(--bg); color: var(--ink); border-color: var(--pri); }
+.resumo .item.pendente .caixa { border: 2px solid var(--pri); }
+.resumo .item.aprovado .caixa, button.dia-btn.aprovado { background: var(--escuro); color: var(--escuro-ink); border-color: var(--escuro); }
+.resumo .item.postado .caixa, button.dia-btn.postado { background: var(--pri); color: var(--pri-ink); border-color: var(--pri); }
+.resumo .item.reprovado .caixa, button.dia-btn.reprovado { background: var(--bad-soft); color: var(--bad); border-color: var(--bad-soft); }
 button.dia-btn.hoje .num { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 /* o dia escolhido: borda preta grossa por fora (não confunde com a cor das situações) */
 button.dia-btn[aria-pressed=true] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink); }
@@ -474,3 +470,19 @@ dialog.janela-cota .link-cota { display: block; margin-top: 14px; text-align: ce
 
 /* versão do app no pé das telas (versao.js) */
 .versao-app { margin: 32px 0 8px; text-align: center; font-size: 11px; color: var(--muted); opacity: .8; }
+
+/* ===== Ícones do PAT (icones.js): traço na cor do texto e bolinha verde-limão por trás =====
+   Sobre fundo verde ou preto a bolinha some (ficaria verde sobre verde ou brigaria com a letra verde). */
+.ic {
+  display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.24em; flex: none; overflow: visible;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.ic .acento { fill: var(--ic-acento, var(--pri)); stroke: none; }
+button:not(.secundario):not(.dia-btn):not(.foto-opcao), button.dia-btn.postado, button.dia-btn.aprovado,
+.situacao.postado, .situacao.aprovado, .estado-post.postado, .estado-post.aprovado, .selo, .faixa-ia, .ocasiao,
+.selo-ia.pronto, .pilula-cota, .resumo .caixa { --ic-acento: transparent; }
+.resumo .item .caixa .ic { width: 15px; height: 15px; vertical-align: 0; stroke-width: 2.6; }
+.simbolo .ic { width: 15px; height: 15px; vertical-align: 0; stroke-width: 2.6; }
+.ampulheta .ic { width: 12px; height: 12px; vertical-align: 0; }
+.passos-iphone .icone .ic, .cartao-post .mini .icone .ic { width: 28px; height: 28px; }
+button.botao-sino .ic { width: 20px; height: 20px; }

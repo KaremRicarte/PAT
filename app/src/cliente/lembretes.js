@@ -1,6 +1,7 @@
 // Lembretes por notificação (web push): estado, ativar, desligar, o aviso e o sino do calendário.
 import { t } from '../textos.js'
 import { el, aviso, invocar } from '../comum.js'
+import { porTexto } from '../icones.js'
 import { ehIphone } from '../aparelho.js'
 
 export { ehIphone }
@@ -168,7 +169,7 @@ export async function montarLembretes({ supabase, sino, area }) {
   // focoNoCartao: o foco estava no cartão antes de um botão dele ser desativado (e o foco escapar).
   function desenhar(focoNoCartao = false) {
     const ligado = estado === 'ativo'
-    iconeSino.textContent = ligado ? '🔔' : '🔕'
+    porTexto(iconeSino, ligado ? '🔔' : '🔕')
     textoSino.textContent = t(ligado ? 'lembrete.sino.ligado' : 'lembrete.sino.desligado')
     const comAviso = (estado === 'inativo' || estado === 'instalar') && !avisoAdiado()
     if (!comAviso && (focoNoCartao || cartao.contains(document.activeElement))) botaoSino.focus() // o foco não se perde com o cartão

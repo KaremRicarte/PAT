@@ -1,5 +1,6 @@
 // Peças de tela usadas pelo app do cliente e pelo painel.
 // Dados do usuário entram sempre como texto (textContent), nunca como HTML.
+import { comIcones } from './icones.js'
 import { t } from './textos.js'
 import { rotuloDaVersao } from './versao.js'
 import { erroTrocaSenha, erroEsqueci } from './senha.js'
@@ -13,7 +14,7 @@ export function el(tag, atributos = {}, ...filhos) {
   for (const [k, v] of Object.entries(atributos)) {
     if (v === undefined || v === null || v === false) continue
     if (k === 'class') n.className = v
-    else if (k === 'texto') n.textContent = v
+    else if (k === 'texto') n.replaceChildren(...comIcones(v)) // os símbolos (⚙, ✓...) viram os ícones do PAT
     else if (k.startsWith('on')) n.addEventListener(k.slice(2), v)
     else n.setAttribute(k, v === true ? '' : v)
   }

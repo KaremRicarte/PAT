@@ -2,6 +2,7 @@
 import { t } from '../textos.js'
 import { telaMeuNegocio } from './meuNegocio.js'
 import { el, logo, mostrar, botaoSair, carregando, aviso, filhosValidos } from '../comum.js'
+import { porTexto } from '../icones.js'
 import { RAMOS } from '../../../supabase/functions/_shared/modelos/ramos/index.ts'
 import { mesAlvo, hojeEmSaoPaulo, nomeDoMes } from '../../../supabase/functions/_shared/modelos/calendario.ts'
 import { carregarFotosInfo } from './negocio.js'
@@ -19,7 +20,7 @@ const ORDEM_REDE = { instagram: 0, facebook: 1, tiktok: 2, whatsapp: 3 }
 const SITUACOES = ['pendente', 'aprovado', 'reprovado', 'postado'] // ordem no rótulo do dia
 const RESUMO = ['postado', 'aprovado', 'pendente', 'reprovado'] // ordem do resumo (spec §3.1)
 // símbolo de cada situação na caixinha do dia (a cor nunca vem sozinha)
-const ICONE = { postado: 'P', aprovado: '➜', pendente: '🕒', reprovado: 'X' }
+const ICONE = { postado: 'P', aprovado: '➜', pendente: '🕒', reprovado: '✕' }
 const CHAVE_DICAS = 'pat.dicas.vistas'
 const CHAVE_FOTOS_ADIADO = 'pat.fotos.adiado' // quando o cliente tocou "Agora não" no aviso das fotos
 const DIAS_FOTOS_ADIADO = 7
@@ -132,7 +133,8 @@ export async function telaCalendario(ctx, diaEscolhido) {
   const resumo = el('p', { class: 'resumo' })
   const desenharResumo = () => {
     const r = resumoDoMes(posts)
-    resumo.replaceChildren(...RESUMO.map((s) => el('span', { class: `item ${s}`, texto: t(`cal.resumo.${s}`, { n: r[s] }) })))
+    resumo.replaceChildren(...RESUMO.map((s) => el('span', { class: `item ${s}` },
+      el('span', { class: 'caixa', 'aria-hidden': 'true', texto: ICONE[s] }), t(`cal.resumo.${s}`, { n: r[s] }))))
   }
 
   // ---------- grade ----------
@@ -276,7 +278,7 @@ export async function telaCalendario(ctx, diaEscolhido) {
     const prog = progressoIA(posts, hoje)
     faixaIA.hidden = !prog.ativo
     if (prog.ativo) {
-      faixaIA.textContent = t('cal.ia.faixa', { feitos: prog.feitos, total: prog.total })
+      porTexto(faixaIA, t('cal.ia.faixa', { feitos: prog.feitos, total: prog.total }))
       reguaIA.max = prog.total
       reguaIA.value = prog.feitos
       contaIA.textContent = t('cal.ia.janela.progresso', { feitos: prog.feitos, total: prog.total })
