@@ -53,11 +53,14 @@ export const trocasRestantes = (posts, { teste } = {}) => teste ? LIMITE_TROCAS 
 // A IA escreve o texto na hora (até ~30 s; sem ela, vem um modelo): quem chama mostra "Escrevendo…" enquanto espera.
 // O post devolvido traz origem e ia_estado (o selo "Melhorado pelo PAT" segue a origem).
 // { erro } traz a mensagem da função (limite de trocas, nenhum texto novo…) ou a de sem conexão.
-export async function gerarOutro({ supabase, post }) {
+// motivo (e detalhe) da reprovação seguem no corpo só quando vierem.
+export async function gerarOutro({ supabase, post, motivo, detalhe }) {
   if (emAndamento.has(post.id)) return { erro: t('post.aguarde') }
   emAndamento.add(post.id)
   try {
-    const { data, error } = await invocar(supabase, 'trocar-post', { body: { post_id: post.id } })
+    const { data, error } = await invocar(supabase, 'trocar-post', {
+      body: { post_id: post.id, ...(motivo && { motivo }), ...(detalhe && { detalhe }) },
+    })
     if (!error && data?.post) return { post: data.post }
     console.error(error)
     if (error?.name === 'FunctionsFetchError' || !error?.context?.json) return { erro: t('erro.conexao') }
