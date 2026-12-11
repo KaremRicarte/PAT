@@ -18,7 +18,9 @@ function legendaDe(gancho, explica) {
   if (!frases.length) return null
   let s = '', coube = true
   for (const fr of frases) { if ((s ? `${s} ${fr}` : fr).length > LEGENDA_MAX) { coube = false; break } s = s ? `${s} ${fr}` : fr }
-  if (coube && explica && `${s} ${explica}`.length <= LEGENDA_MAX) s = `${s} ${explica}`
+  // gancho sem pontuação final: o ponto entra antes da frase de apoio
+  const ligado = /[.!?…]$/.test(s) ? s : `${s}.`
+  if (coube && explica && `${ligado} ${explica}`.length <= LEGENDA_MAX) s = `${ligado} ${explica}`
   if (s) return s
   const corte = frases[0].slice(0, LEGENDA_MAX).replace(/\s+\S*$/, '')
   return `${semPonto(corte)}…`
@@ -65,7 +67,7 @@ function vagasCruas(pecas) {
     if (p.gancho) {
       // título afirmativo (sem "?"): o gancho sozinho deixaria a ideia pela metade, então a frase de apoio leva também
       // a 1ª frase do meio (se couber nos 120 caracteres); título-pergunta: só o gancho, como sempre
-      const meio = quebrarFrases(p.meio ?? p.blocos?.meios?.[0])[0]
+      const meio = quebrarFrases(p.meio ?? p.blocos?.meios?.[0]).find((f) => !/^(Caixinha|Enquete):/i.test(f))
       const l = legendaDe(p.gancho, /\?\s*$/.test(titulo) ? null : meio)
       if (l) v.legenda = l
     }

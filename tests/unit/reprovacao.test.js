@@ -58,3 +58,9 @@ test('gerarOutro com motivo envia motivo (e detalhe só se vier)', async () => {
   expect(chamadas.map((c) => c.o.body)).toEqual([
     { post_id: 'q1', motivo: 'nicho' }, { post_id: 'q1', motivo: 'outro', detalhe: 'd' }, { post_id: 'q1' }])
 })
+
+test('COLUNAS carrega todo campo do post que linhaDaReprovacao copia', async () => {
+  const { COLUNAS } = await import('../../app/src/cliente/calendario.js')
+  const lista = COLUNAS.split(',').map((c) => c.trim())
+  for (const c of ['titulo', 'legenda', 'rede', 'tipo', 'formato', 'pilar', 'origem', 'ideia_id', 'foto_path', 'produto_id']) expect(lista).toContain(c)
+})

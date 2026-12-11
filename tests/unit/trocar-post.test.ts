@@ -523,3 +523,10 @@ test('os campos gravados não levam titulo_anterior', async () => {
   await trocarPostDoCliente({ post_id: ID, motivo: 'incompleta' }, deps)
   expect(gravado(deps)).not.toHaveProperty('titulo_anterior')
 })
+
+test('motivo "imagem": com foto pede texto que combine com a foto; sem foto, texto neutro', () => {
+  expect(textoDoMotivo({ motivo: 'imagem', detalhe: null })).toContain('combine com a foto deste post')
+  const sem = textoDoMotivo({ motivo: 'imagem', detalhe: null }, false)
+  expect(sem).toContain('funcione bem mesmo sem depender da imagem')
+  expect(sem).not.toContain('foto deste post')
+})

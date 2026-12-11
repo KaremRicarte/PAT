@@ -440,7 +440,7 @@ export function telaPost(ctx, post, aoVoltar) {
     const { fotos, semFoto } = opcoesDeFoto(ctx.produtos, ctx.ramo, post, ctx.fotosInfo)
     const dialogo = montarReprovar({
       supabase, post, restam,
-      podeTrocarImagem: fotos.length > 0 || semFoto,
+      podeTrocarImagem: Boolean(medida),
       ramoId: ctx.ramo?.id, nicho: ctx.negocio?.nicho ?? null,
       aoGerar: (novo) => {
         esquecerMiniaturas() // o texto mudou: redesenha a miniatura

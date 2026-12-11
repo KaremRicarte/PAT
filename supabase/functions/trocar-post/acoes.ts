@@ -68,12 +68,14 @@ export function lerMotivo(entrada: unknown): { motivo: Motivo, detalhe: string |
 const limparDetalhe = (t: string) => t.replace(/\s+/g, ' ').replace(/"/g, "'").trim()
 
 // A frase que a IA recebe sobre o motivo.
-export function textoDoMotivo(m: { motivo: Motivo, detalhe: string | null }): string {
+export function textoDoMotivo(m: { motivo: Motivo, detalhe: string | null }, comFoto = true): string {
   switch (m.motivo) {
     case 'incompleta':
       return 'O cliente reprovou o texto anterior porque a mensagem ficou incompleta ou confusa: o título e o gancho precisam ter sentido completo sozinhos (a afirmação e o porquê).'
     case 'imagem':
-      return 'O cliente reprovou o post anterior porque a imagem não combinava com a mensagem: escreva um texto que combine com a foto deste post.'
+      return comFoto
+        ? 'O cliente reprovou o post anterior porque a imagem não combinava com a mensagem: escreva um texto que combine com a foto deste post.'
+        : 'O cliente reprovou o post anterior porque a imagem não combinava com a mensagem: escreva um texto que funcione bem mesmo sem depender da imagem.'
     case 'nicho':
       return 'O cliente reprovou o post anterior porque o assunto estava fora do nicho do perfil: escolha um ângulo claramente dentro do nicho.'
     default:
@@ -186,7 +188,7 @@ async function textoDaIA(
       dados: { ramo, estrategia: post.estrategia as Estrategia, negocio, produtos },
       // com motivo, o título reprovado vai como "título a evitar" (o mesmo caminho do Refazer)
       post: motivo && post.titulo ? { ...novo, titulo_anterior: post.titulo } : novo,
-      motivo: motivo ? textoDoMotivo(motivo) : null,
+      motivo: motivo ? textoDoMotivo(motivo, Boolean(path)) : null,
       // foto enviada para o post: a descrição guardada pode ser da foto anterior, então vai só a imagem
       foto: path ? { path, descricao: fotoEnviadaParaOPost(clienteId, path) ? null : info[path]?.descricao ?? null } : null,
     })

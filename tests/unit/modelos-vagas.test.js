@@ -87,8 +87,13 @@ describe('frase de apoio (legenda) com sentido completo', () => {
   })
   test('gancho sem pontuação final e meio curto que cabe: gancho inteiro + 1ª frase do meio, sem "…"', () => {
     const v = vagasDoPost({ titulo: 'Afirmativo', gancho: 'Um gancho sem ponto final', meio: 'Explicação curta. Outra frase.' })
-    expect(v.legenda).toBe('Um gancho sem ponto final Explicação curta.')
+    expect(v.legenda).toBe('Um gancho sem ponto final. Explicação curta.')
     expect(v.legenda).not.toContain('…')
+  })
+  test('o meio pula linhas de Caixinha: e Enquete: ao escolher a frase de apoio', () => {
+    const v = vagasDoPost({ titulo: 'Afirmativo', gancho: 'Um gancho.', meio: 'Caixinha: o que você quer saber?\nEnquete: A / B\nFrase de apoio boa.' })
+    expect(v.legenda).toBe('Um gancho. Frase de apoio boa.')
+    expect(v.legenda).not.toMatch(/Caixinha|Enquete/)
   })
   test('sem meio: só o gancho', () => {
     expect(vagasDoPost({ titulo: 'Afirmativo', gancho: 'Só o gancho.' }).legenda).toBe('Só o gancho.')
