@@ -32,7 +32,7 @@ export async function escreverNaHora(deps: DepsNaHora, a: {
   clienteId: string, dados: DadosDoCliente, post: LugarDoPost, foto: { path: string, descricao: string | null } | null,
   // por que o cliente reprovou o post anterior (só "Gerar outro")
   motivo?: string | null,
-}):Promise<{ campos: CamposDaIA, fotoPath: string | null } | null> {
+}): Promise<{ campos: CamposDaIA, fotoPath: string | null } | null> {
   const criar = deps.chamar
   if (!criar) return null
   const prazo = deps.agora() + TEMPO_NA_HORA_MS

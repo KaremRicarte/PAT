@@ -64,6 +64,9 @@ export function lerMotivo(entrada: unknown): { motivo: Motivo, detalhe: string |
   return { motivo: motivo as Motivo, detalhe: texto || null }
 }
 
+// O comentário do cliente vai numa linha só e sem aspas duplas: não fecha as aspas da frase nem abre outro bloco no prompt.
+const limparDetalhe = (t: string) => t.replace(/\s+/g, ' ').replace(/"/g, "'").trim()
+
 // A frase que a IA recebe sobre o motivo.
 export function textoDoMotivo(m: { motivo: Motivo, detalhe: string | null }): string {
   switch (m.motivo) {
@@ -74,7 +77,7 @@ export function textoDoMotivo(m: { motivo: Motivo, detalhe: string | null }): st
     case 'nicho':
       return 'O cliente reprovou o post anterior porque o assunto estava fora do nicho do perfil: escolha um ângulo claramente dentro do nicho.'
     default:
-      return m.detalhe ? `O cliente reprovou o post anterior. Comentário dele: "${m.detalhe}"` : 'O cliente reprovou o post anterior sem dizer o motivo.'
+      return m.detalhe ? `O cliente reprovou o post anterior. Comentário dele: "${limparDetalhe(m.detalhe)}"` : 'O cliente reprovou o post anterior sem dizer o motivo.'
   }
 }
 
