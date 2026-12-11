@@ -316,6 +316,38 @@ test('com motivo da reprovação, o pedido traz o bloco depois do título a evit
   expect(textoDo(b.pedidos[0])).not.toContain('Por que o cliente reprovou')
 })
 
+test('mensagem completa: o prompt de qualquer post pede sentido sozinho; só o de stories pede a pergunta com assunto', async () => {
+  const a = falsa(ok(resposta()))
+  await escreverPost(a.chamar, entrada())
+  expect(a.pedidos[0].sistema).toContain('precisa fazer sentido sozinho')
+  expect(textoDo(a.pedidos[0])).not.toContain('A pergunta nomeia o assunto')
+  const c = falsa(ok(resposta()))
+  await escreverPost(c.chamar, entrada({ ramo: 'criadora' }))
+  expect(c.pedidos[0].sistema).toContain('precisa fazer sentido sozinho')
+  const b = falsa(ok(resposta()))
+  await escreverPost(b.chamar, entrada({}, { tipo: 'stories', formato: 'arte' }))
+  expect(textoDo(b.pedidos[0])).toContain('A pergunta nomeia o assunto')
+})
+
+test('story com pergunta que não diz o assunto ("Esse assunto...", "Isso...") tenta de novo', async () => {
+  for (const titulo of ['Esse assunto faz sentido para você?', 'Este tema faz sentido para você?', 'Isso faz sentido para você?']) {
+    const vaga = { titulo, gancho: titulo, meio: 'Enquete: Sim / Não', convite: '', hashtags: [], roteiro: null }
+    const boa = { ...vaga, titulo: 'Escova progressiva é para você?', gancho: 'Escova progressiva é para você?' }
+    const { chamar, pedidos } = falsa(ok(resposta(vaga)), ok(resposta(boa)))
+    const r = await escreverPost(chamar, entrada({}, { tipo: 'stories', formato: 'arte' }))
+    expect(pedidos).toHaveLength(2)
+    expect(textoDo(pedidos[1])).toContain('a pergunta do story não diz qual é o assunto')
+    expect(r!.post.titulo).toBe('Escova progressiva é para você?')
+  }
+})
+
+test('story cuja pergunta cita "isso" no meio do título não é barrada', async () => {
+  const q = { titulo: 'Você já fez isso na escova progressiva?', gancho: 'Você já fez isso na escova progressiva?', meio: 'Enquete: Já / Nunca', convite: '', hashtags: [], roteiro: null }
+  const { chamar, pedidos } = falsa(ok(resposta(q)))
+  await escreverPost(chamar, entrada({}, { tipo: 'stories', formato: 'arte' }))
+  expect(pedidos).toHaveLength(1)
+})
+
 test('falhaDaConta: só erro de conta/crédito conta; o resto é null', () => {
   expect(falhaDaConta(400, 'Your credit balance is too low to access the Anthropic API')).toBe('credito')
   expect(falhaDaConta(401, 'invalid x-api-key')).toBe('conta')

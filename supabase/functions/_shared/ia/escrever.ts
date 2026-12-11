@@ -215,7 +215,7 @@ function dadosDoPost(e: EntradaPost, noPromo: boolean): string {
   }
   if (l.rede === 'facebook') linhas.push(`O app acrescenta a assinatura do ${criadora ? 'perfil' : 'negócio'} no fim da legenda.`)
   if (l.tipo === 'stories') {
-    linhas.push('Este story é uma ENQUETE sobre o assunto do dia (o mesmo dos outros posts do dia): o título e o gancho são a mesma pergunta, curta (até 80 caracteres) e terminando com "?"; o meio é exatamente "Enquete: opção 1 / opção 2", com duas opções curtas (até 20 caracteres cada) que respondem à pergunta; o convite fica vazio.')
+    linhas.push('Este story é uma ENQUETE sobre o assunto do dia (o mesmo dos outros posts do dia): o título e o gancho são a mesma pergunta, curta (até 80 caracteres) e terminando com "?"; o meio é exatamente "Enquete: opção 1 / opção 2", com duas opções curtas (até 20 caracteres cada) que respondem à pergunta; o convite fica vazio. A pergunta nomeia o assunto (nada de "esse assunto", "isso" ou "este tema" sem dizer qual).')
   }
   linhas.push('', '# Texto de modelo que estava neste lugar (só referência de tema; não copie)', e.textoModelo)
   if (e.evitar) linhas.push('', '# Título que este post já teve (escreva outro: não repita este título nem a mesma abertura)', e.evitar)
@@ -279,6 +279,8 @@ function montar(e: EntradaPost, p: Partes, noPromo: boolean): { post: CamposDaIA
   // story: enquete (pergunta + duas opções curtas para o adesivo do Instagram)
   if (e.lugar.tipo === 'stories') {
     if (!p.titulo.trim().endsWith('?') || p.titulo.length > 90) problemas.push('o título do story não é uma pergunta curta')
+    // pergunta vaga: abre com "esse assunto", "este tema" ou "isso" sem dizer qual é o assunto
+    if (/^(esse|este) (assunto|tema)\b/i.test(p.titulo.trim()) || /^isso\b/i.test(p.titulo.trim())) problemas.push('a pergunta do story não diz qual é o assunto')
     if (!/^Enquete: [^/\n]{1,24} \/ [^/\n]{1,24}$/.test(p.meio.trim())) problemas.push('o meio do story não é "Enquete: opção 1 / opção 2" com opções curtas')
   }
   // Fora dos posts de preço, nada de promoção/desconto/oferta (o validarPost só barra o R$ nesses ramos).
