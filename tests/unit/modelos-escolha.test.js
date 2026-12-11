@@ -178,3 +178,22 @@ describe('fotos do próprio post (Task 7)', () => {
     }
   })
 })
+
+describe('arte única do feed com título afirmativo exige modelo com frase de apoio', () => {
+  const afirm = (i, extra = {}) => post(i, { formato: 'arte', pecas: { titulo: `Você não precisa merecer o descanso ${i}`, gancho: 'Você não precisa terminar tudo.', meio: 'Descanso não é prêmio.', blocos: { meios: [] } }, ...extra })
+  test('só modelos com apoio: true (ou null)', () => {
+    const r = escolherModelos(Array.from({ length: 60 }, (_, i) => afirm(i)), { nicho: 'advocacia', fotos: SEIS })
+    const escolhidos = r.filter(Boolean)
+    expect(escolhidos.length).toBeGreaterThan(20)
+    escolhidos.forEach((x) => expect(MODELOS.find((m) => m.id === x.id).apoio).toBe(true))
+  })
+  test('apoio só nos modelos que desenham a legenda', () => {
+    expect(MODELOS.filter((m) => m.apoio).map((m) => m.id).sort()).toEqual(['m16', 'm17', 'm31', 'm4'])
+  })
+  test('título com "?" e carrossel não têm esse filtro', () => {
+    const pergunta = Array.from({ length: 60 }, (_, i) => afirm(i, { pecas: { titulo: `Você se cobra tanto ${i}?`, gancho: 'Você não precisa terminar tudo.', blocos: { meios: [] } } }))
+    expect(escolherModelos(pergunta, { nicho: 'advocacia', fotos: SEIS }).filter(Boolean).some((x) => !MODELOS.find((m) => m.id === x.id).apoio)).toBe(true)
+    const car = Array.from({ length: 60 }, (_, i) => afirm(i, { formato: 'carrossel' }))
+    expect(escolherModelos(car, { nicho: 'advocacia', fotos: SEIS }).filter(Boolean).some((x) => !MODELOS.find((m) => m.id === x.id).apoio)).toBe(true)
+  })
+})

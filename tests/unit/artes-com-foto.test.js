@@ -168,7 +168,8 @@ describe('escolha no mês (Review Focus)', () => {
     const ids = escolhasDoMes(mes(), ctx).flatMap((e) => e.modelos).filter(Boolean).map((m) => m.id)
     expect(ids.some((id) => NICHO_SO.has(id))).toBe(true)
     // sem repetir a capa no mês enquanto houver outra que caiba
-    const capas = escolhasDoMes(mes(), ctx).filter((e) => e.post.tipo === 'feed').map((e) => e.modelos[0].id)
+    // (arte única com título afirmativo só usa os modelos com frase de apoio, que são poucos: conta só os carrosséis)
+    const capas = escolhasDoMes(mes(), ctx).filter((e) => e.post.tipo === 'feed' && e.post.formato === 'carrossel').map((e) => e.modelos[0].id)
     expect(new Set(capas).size).toBeGreaterThanOrEqual(Math.min(capas.length, 15))
   })
 

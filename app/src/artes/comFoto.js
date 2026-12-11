@@ -38,7 +38,7 @@ export function modelosDoPost(post, { negocio, produtos, ramo, fotosInfo, posts 
   const item = (p) => {
     const pecas = pecasDaArte(p, negocio, ramo, itens)
     const lugar = lugarDoPost(p, pecas)
-    return { id: p.id, titulo: p.titulo, tom: p.tom, lugar, pecas, fotos: lugar ? fotosParaModelos(p, itens, ramo, fotosInfo, nicho) : [] }
+    return { id: p.id, titulo: p.titulo, tom: p.tom, formato: p.formato, lugar, pecas, fotos: lugar ? fotosParaModelos(p, itens, ramo, fotosInfo, nicho) : [] }
   }
   // vídeo, preço, data especial no feed ou sem foto: nem passa pelo mês
   const meu = item(post)

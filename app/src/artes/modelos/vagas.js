@@ -60,7 +60,13 @@ function vagasCruas(pecas) {
     const opcoes = enquete.split('/').map((x) => x.trim()).filter(Boolean)
     if (opcoes.length >= 2) v.enquete = { pergunta: titulo, opcoes }
   } else {
-    if (p.gancho) { const l = legendaDe(p.gancho); if (l) v.legenda = l }
+    if (p.gancho) {
+      // título afirmativo (sem "?"): o gancho sozinho deixaria a ideia pela metade, então a frase de apoio leva também
+      // a 1ª frase do meio (se couber nos 120 caracteres); título-pergunta: só o gancho, como sempre
+      const meio = quebrarFrases(p.meio ?? p.blocos?.meios?.[0])[0]
+      const l = legendaDe(!/\?\s*$/.test(titulo) && meio ? `${p.gancho} ${meio}` : p.gancho)
+      if (l) v.legenda = l
+    }
     const caixinha = linhas.map((l) => /^Caixinha:\s*(.+)$/i.exec(l)?.[1]).find(Boolean)
     if (caixinha) v.pergunta = caixinha
     else if (/\?\s*$/.test(titulo)) v.pergunta = titulo

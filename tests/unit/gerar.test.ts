@@ -1,4 +1,4 @@
-import { gerarMes, type Pacote, type PostGerado } from '../../supabase/functions/_shared/modelos/gerar.ts'
+import { gerarMes, perguntaDoTema, type Pacote, type PostGerado } from '../../supabase/functions/_shared/modelos/gerar.ts'
 import { validarPost, validarMes } from '../../supabase/functions/_shared/modelos/validar.ts'
 import { agendaDoMes } from '../../supabase/functions/_shared/modelos/calendario.ts'
 import { RAMOS } from '../../supabase/functions/_shared/modelos/ramos/index.ts'
@@ -72,7 +72,8 @@ test('pergunta do story nunca cola "faz sentido" no título (nem "título?: ..."
       const posts = gerarMes(ramo === 'turismo' ? turismo({ estrategia }) : base({ ramo, estrategia }))
       for (const st of posts.filter((p) => p.tipo === 'stories')) {
         expect(st.titulo).not.toMatch(/\?:/)
-        expect(st.titulo).not.toMatch(/.: faz sentido para você\?$/)
+        // o assunto vem entre aspas ("Assunto": faz sentido para você?); o que não pode é colar sem aspas
+        expect(st.titulo).not.toMatch(/[^"…]: faz sentido para você\?$/)
         expect(st.titulo.trim().endsWith('?')).toBe(true)
       }
     }
@@ -363,5 +364,31 @@ describe('criadora de conteúdo', () => {
   test('o nicho não muda nada nos outros ramos', () => {
     const p = base({ estrategia: 'crescer', negocio: { ...base().negocio, insta: 'loja' } })
     expect(gerarMes({ ...p, negocio: { ...p.negocio, nicho: 'Outra coisa' } })).toEqual(gerarMes(p))
+  })
+})
+
+describe('perguntaDoTema (story sem pergunta própria nomeia o assunto)', () => {
+  test('título curto entra entre aspas, sem pontuação final', () => {
+    expect(perguntaDoTema('Você não precisa merecer o descanso')).toBe('"Você não precisa merecer o descanso": faz sentido para você?')
+    expect(perguntaDoTema('Descanso não é prêmio.')).toBe('"Descanso não é prêmio": faz sentido para você?')
+  })
+  test('título longo: até 90 caracteres, corta em palavra inteira e põe "…"', () => {
+    const longo = 'Você não precisa merecer o descanso depois de terminar todas as tarefas da casa, do trabalho e da vida inteira hoje'
+    expect(longo.length).toBeGreaterThanOrEqual(110)
+    const p = perguntaDoTema(longo)
+    expect(p.length).toBeLessThanOrEqual(90)
+    expect(p.endsWith('…": faz sentido para você?')).toBe(true)
+    const t = p.slice(1, p.indexOf('…'))
+    expect(longo.startsWith(t)).toBe(true)
+    expect(longo[t.length]).toBe(' ')
+  })
+  test('o mês nunca traz a pergunta genérica "Esse assunto faz sentido para você?"', () => {
+    for (const ramo of Object.keys(RAMOS)) {
+      const posts = gerarMes(base({ ramo }))
+      for (const st of posts.filter((p) => p.tipo === 'stories')) {
+        expect(st.legenda).not.toContain('Esse assunto faz sentido para você?')
+        expect(st.titulo).not.toBe('Esse assunto faz sentido para você?')
+      }
+    }
   })
 })

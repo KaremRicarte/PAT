@@ -56,6 +56,18 @@ const ORDEM_TIPO = { feed: 0, stories: 1, video: 2, status: 3, lista: 4 }
 
 const unq = (s: string) => s.replace(/^"|"$/g, '')
 const limitar = (s: string, n = 90) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s)
+
+// A pergunta do story quando o tema não tem uma própria: nomeia o assunto (nunca "Esse assunto faz sentido?").
+// O título entra entre aspas, sem pontuação final; se passar de 90 caracteres, corta na última palavra inteira que caiba.
+export function perguntaDoTema(titulo: string): string {
+  const FIM = '": faz sentido para você?'
+  const t = titulo.trim().replace(/[\s.,;:!?…]+$/, '')
+  if (1 + t.length + FIM.length <= 90) return `"${t}${FIM}`
+  const sobra = 90 - 1 - 1 - FIM.length // aspas de abertura + "…"
+  const corte = t.slice(0, sobra + 1)
+  const inteiro = /\s/.test(t[sobra] ?? '') ? corte.slice(0, sobra) : corte.replace(/\s+\S*$/, '')
+  return `"${(inteiro || t.slice(0, sobra)).replace(/[\s.,;:!?…]+$/, '')}…${FIM}`
+}
 export const paragrafos = (...p: (string | null | undefined | false)[]) => p.filter(Boolean).join('\n\n')
 // Igual ao selo da arte (situacao.js `dinheiro`): sem ",00" quando inteiro, duas casas quando fracionado.
 export const brl = (v: number) => {
@@ -264,7 +276,7 @@ export function gerarMes(p: Pacote): PostGerado[] {
     const abre = campo(a, 0, it), titulo = limitar(trocar(a.t, it), 70)
     const pergunta = abre.trim().endsWith('?') ? abre
       : titulo.trim().endsWith('?') ? titulo
-      : 'Esse assunto faz sentido para você?'
+      : perguntaDoTema(titulo)
     return a.poll && a.poll.length >= 2 ? { pergunta, opcoes: [a.poll[0], a.poll[1]] } : { pergunta, opcoes: ['Faz sentido', 'Quero saber mais'] }
   }
   const montar = (pilar: Pilar): Partes => {

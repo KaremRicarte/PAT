@@ -62,3 +62,24 @@ test('vagasDoPost devolve todo texto composto (NFC), mesmo com as peças decompo
   const e = vagasDoPost({ titulo: d('Você prefere?'), gancho: d('Enquete: manhã / à noite'), enquete: true })
   expect(e.enquete.opcoes).toEqual(['manhã', 'à noite'])
 })
+
+describe('frase de apoio (legenda) com sentido completo', () => {
+  const pecas = (titulo) => ({
+    titulo, gancho: 'Você não precisa terminar tudo para ter direito de parar.',
+    meio: 'Descanso não é prêmio por produtividade. É necessidade de quem é gente.',
+  })
+  test('título afirmativo: gancho + 1ª frase do meio', () => {
+    expect(vagasDoPost(pecas('Você não precisa merecer o descanso')).legenda)
+      .toBe('Você não precisa terminar tudo para ter direito de parar. Descanso não é prêmio por produtividade.')
+  })
+  test('título com "?": só o gancho', () => {
+    expect(vagasDoPost(pecas('Você se cobra até para descansar?')).legenda).toBe('Você não precisa terminar tudo para ter direito de parar.')
+  })
+  test('se o meio não cabe nos 120 caracteres, fica só o gancho (sem cortar frase)', () => {
+    const v = vagasDoPost({ titulo: 'Título afirmativo aqui', gancho: 'Um gancho bem comprido que ocupa quase todo o espaço da frase de apoio da arte inteira.', meio: 'E uma explicação que não cabe junto.' })
+    expect(v.legenda).toBe('Um gancho bem comprido que ocupa quase todo o espaço da frase de apoio da arte inteira.')
+  })
+  test('sem meio: só o gancho', () => {
+    expect(vagasDoPost({ titulo: 'Afirmativo', gancho: 'Só o gancho.' }).legenda).toBe('Só o gancho.')
+  })
+})

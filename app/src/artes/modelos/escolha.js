@@ -104,8 +104,12 @@ export function escolherModelos(sequencia, { nicho, fotos } = {}) {
     const lugares = lugaresDoPost(post, v)
     const tom = tomDe(post)
     const rnd = sorte(hashTexto(`m:${post.id ?? post.titulo ?? v.titulo}`))
+    // arte única do feed com título afirmativo: a arte precisa mostrar a frase de apoio, senão fica só o título
+    // sem a explicação; sem modelo que a mostre -> null (a família já mostra o gancho como apoio)
+    const exigeApoio = post.lugar === 'capa' && post.formato === 'arte' && Boolean(v.legenda) && !/\?\s*$/.test(v.titulo)
     const cand = []
     for (const m of MODELOS) {
+      if (exigeApoio && !m.apoio) continue
       if (!(m.etiqueta === 'todos' || m.etiqueta === nicho)) continue
       if (!m.lugares.some((l) => lugares.includes(l))) continue
       if (!vagaPreenchida(m, v)) continue
