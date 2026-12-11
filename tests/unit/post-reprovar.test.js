@@ -147,4 +147,28 @@ describe('janela de reprovar', () => {
     expect(inserts).toHaveLength(0)
     expect(invocacoes).toHaveLength(0)
   })
+
+  it('enquanto gera, motivos e texto ficam travados; erro de limite mantém o Gerar travado ao trocar de motivo', async () => {
+    let responder
+    const espera = new Promise((r) => { responder = r })
+    const { dialogo } = montar({ respostas: [espera] })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    escolher(dialogo, 'nicho')
+    const gerar = botao(dialogo, t('reprovar.gerar'))
+    gerar.click()
+    expect(nos(dialogo, 'input').every((i) => i.disabled)).toBe(true)
+    expect(nos(dialogo, 'textarea')[0].disabled).toBe(true)
+    responder({ error: { context: { json: async () => ({ erro: 'Limite de trocas' }) } } })
+    await vi.waitFor(() => expect(dialogo.textContent).toContain('Limite de trocas'))
+    expect(nos(dialogo, 'input').some((i) => i.disabled)).toBe(false)
+    expect(gerar.disabled).toBe(true)
+    escolher(dialogo, 'incompleta')
+    expect(gerar.disabled).toBe(true)
+  })
+
+  it('o campo de texto tem id e o rótulo aponta para ele', () => {
+    const { dialogo } = montar()
+    const area = nos(dialogo, 'textarea')[0]
+    expect(nos(dialogo, 'label').some((l) => l.getAttribute('for') === area.getAttribute('id'))).toBe(true)
+  })
 })

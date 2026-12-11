@@ -14,14 +14,15 @@ export function montarReprovar({ supabase, post, restam, podeTrocarImagem, ramoI
   let motivo = null
   let gravada = false // grava a reprovação uma vez por abertura, mesmo que o cliente tente de novo
   let ocupado = false
+  let semGerar = false // "Gerar outro" travado por erro que não adianta repetir (limite, nenhum texto novo)
 
   const radios = MOTIVOS.map((m) => ({
     m,
     input: el('input', { type: 'radio', name: 'reprovar-motivo', value: m }),
   }))
-  const detalhe = el('textarea', { maxlength: '300', 'aria-label': t('reprovar.detalhe'), placeholder: t('reprovar.detalhe') })
+  const detalhe = el('textarea', { id: 'reprovar-detalhe', maxlength: '300', placeholder: t('reprovar.detalhe') })
   detalhe.value = ''
-  const caixaDetalhe = el('div', { class: 'opcao' }, el('label', { texto: t('reprovar.detalhe') }), detalhe)
+  const caixaDetalhe = el('div', { class: 'opcao' }, el('label', { for: 'reprovar-detalhe', texto: t('reprovar.detalhe') }), detalhe)
   caixaDetalhe.hidden = true
   const escolha = el('p', { class: 'pequeno muted', texto: t('reprovar.escolha') })
 
@@ -54,8 +55,12 @@ export function montarReprovar({ supabase, post, restam, podeTrocarImagem, ramoI
     caixaDescartar.hidden = !acoes.includes('descartar')
     escolha.hidden = Boolean(motivo)
     caixaDetalhe.hidden = motivo !== 'outro'
-    gerar.disabled = !motivo || restam === 0
+    gerar.disabled = !motivo || restam === 0 || semGerar
     imagem.disabled = descartar.disabled = !motivo
+  }
+  function travarMotivos(sim) {
+    for (const { input } of radios) input.disabled = sim
+    detalhe.disabled = sim
   }
   for (const { m, input } of radios) {
     input.addEventListener('change', () => {
@@ -78,14 +83,14 @@ export function montarReprovar({ supabase, post, restam, podeTrocarImagem, ramoI
     if (gravada) return
     gravada = true
     const linha = linhaDaReprovacao(post, { motivo, detalhe: detalhe.value, acao, ramo: ramoId, nicho })
-    const r = await gravarReprovacao({ supabase, linha })
-    if (r.erro) console.error(r.erro)
+    await gravarReprovacao({ supabase, linha }) // se falhar, ela mesma registra o erro e a ação segue
   }
 
   gerar.addEventListener('click', async () => {
     if (!motivo || ocupado) return
     ocupado = true
     gerar.disabled = descartar.disabled = imagem.disabled = cancelar.disabled = true
+    travarMotivos(true)
     gerar.textContent = t('reprovar.gerando')
     erro.hidden = true
     esperando.textContent = t('reprovar.gerando.dica')
@@ -94,6 +99,7 @@ export function montarReprovar({ supabase, post, restam, podeTrocarImagem, ramoI
     esperando.textContent = ''
     ocupado = false
     cancelar.disabled = descartar.disabled = imagem.disabled = false
+    travarMotivos(false)
     gerar.textContent = t('reprovar.gerar')
     if (r.post) {
       dialogo.close()
@@ -103,7 +109,8 @@ export function montarReprovar({ supabase, post, restam, podeTrocarImagem, ramoI
     erro.textContent = r.erro
     erro.hidden = false
     // Sem conexão: pode tentar de novo. Limite ou nenhum texto novo: só descartar.
-    gerar.disabled = !ERROS_QUE_PERMITEM_TENTAR().includes(r.erro)
+    semGerar = !ERROS_QUE_PERMITEM_TENTAR().includes(r.erro)
+    gerar.disabled = semGerar
     ;(gerar.disabled ? descartar : gerar).focus()
   })
 
