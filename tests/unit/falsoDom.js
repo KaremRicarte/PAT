@@ -10,6 +10,8 @@ class No {
   replaceChildren(...fs) { this.filhos = [...fs] }
   addEventListener(nome, f) { this.ouvintes[nome] = f }
   remove() {}
+  close() { this.fechado = true; this.ouvintes.close?.() }
+  focus() { this.focado = true }
   click() { this.ouvintes.click?.() }
   set textContent(v) { this._texto = v }
   get textContent() { return this._texto + this.filhos.map((f) => (typeof f === 'string' ? f : f.textContent)).join('') }

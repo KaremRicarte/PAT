@@ -2,13 +2,14 @@
 import { t } from '../textos.js'
 import { el, mostrar, aviso, filhosValidos } from '../comum.js'
 import { situacaoDoPost, diaPorExtenso, chaveFormato, rotuloOcasiao } from './situacao.js'
-import { aplicarAcao, gravarMudanca, gerarOutro, arquivosParaSalvar, trocasRestantes, LIMITE_TROCAS, rotuloDoBaixar } from './acoesPost.js'
+import { aplicarAcao, gravarMudanca, arquivosParaSalvar, trocasRestantes, LIMITE_TROCAS, rotuloDoBaixar } from './acoesPost.js'
 import { entregar, baixarArquivos, modoDoAparelho, aparelhoEnvia, enviarParaRede } from './salvarArquivo.js'
 import { textoParaCopiar, linhaDoWhatsApp } from './mes.js'
 import { medidaDaArte } from '../artes/texto.js'
 import { desenharPaginas, gerarImagens, gerarVideoDeFotos, previaDaMontagem, paraPng } from '../artes/imagens.js'
 import { codigoDoErro } from '../artes/video.js'
-import { abrirTrocaDeFoto, gravarEscolhaDeFoto } from './trocarFoto.js'
+import { abrirTrocaDeFoto, gravarEscolhaDeFoto, opcoesDeFoto } from './trocarFoto.js'
+import { montarReprovar } from './reprovarDialogo.js'
 import { criarEnvioDeVideo } from './enviarVideo.js'
 import { telaRefazerPost } from './refazerPost.js'
 import { telaEditarPacote, temEditarPacote } from './editarPacote.js'
@@ -433,67 +434,30 @@ export function telaPost(ctx, post, aoVoltar) {
     }
   }
 
-  // ---------- Reprovar: Gerar outro ou Só descartar ----------
+  // ---------- Reprovar: pergunta o motivo; depois Gerar outro, Trocar imagem ou Só descartar ----------
   function abrirReprovar() {
     const restam = trocasRestantes(ctx.posts ?? [post], { teste: ctx.cliente?.teste })
-    const ids = { titulo: 'reprovar-titulo', gerar: 'reprovar-gerar', descartar: 'reprovar-descartar' }
-    const gerar = el('button', { type: 'button', 'aria-describedby': ids.gerar, disabled: restam === 0, texto: t('reprovar.gerar') })
-    const descartar = el('button', { type: 'button', class: 'secundario', 'aria-describedby': ids.descartar, texto: t('reprovar.descartar') })
-    const cancelar = el('button', { type: 'button', class: 'secundario', texto: t('reprovar.cancelar') })
-    const erro = el('p', { class: 'erro', role: 'alert', hidden: true })
-    // a IA escreve o texto novo na hora: alguns segundos de espera (região viva, para o leitor de tela)
-    const esperando = el('p', { class: 'pequeno muted', role: 'status' })
-    const dialogo = el('dialog', { class: 'dialogo', 'aria-labelledby': ids.titulo },
-      el('h2', { id: ids.titulo, texto: t('reprovar.titulo') }),
-      el('div', { class: 'opcao' }, gerar, el('p', {
-        id: ids.gerar, class: 'pequeno muted',
-        texto: restam ? t('reprovar.gerar.dica', { n: restam, total: LIMITE_TROCAS }) : t('reprovar.limite', { total: LIMITE_TROCAS }),
-      })),
-      el('div', { class: 'opcao' }, descartar, el('p', { id: ids.descartar, class: 'pequeno muted', texto: t('reprovar.descartar.dica') })),
-      esperando,
-      erro,
-      cancelar)
-    let ocupado = false
-    dialogo.addEventListener('cancel', (ev) => { if (ocupado) ev.preventDefault() }) // Esc não fecha enquanto gera
-    dialogo.addEventListener('close', () => dialogo.remove())
-    cancelar.addEventListener('click', () => dialogo.close())
-
-    gerar.addEventListener('click', async () => {
-      ocupado = true
-      gerar.disabled = descartar.disabled = cancelar.disabled = true
-      gerar.textContent = t('reprovar.gerando')
-      erro.hidden = true
-      esperando.textContent = t('reprovar.gerando.dica')
-      const r = await gerarOutro({ supabase, post })
-      esperando.textContent = ''
-      ocupado = false
-      cancelar.disabled = descartar.disabled = false
-      gerar.textContent = t('reprovar.gerar')
-      if (r.post) {
+    const { fotos, semFoto } = opcoesDeFoto(ctx.produtos, ctx.ramo, post, ctx.fotosInfo)
+    const dialogo = montarReprovar({
+      supabase, post, restam,
+      podeTrocarImagem: fotos.length > 0 || semFoto,
+      ramoId: ctx.ramo?.id, nicho: ctx.negocio?.nicho ?? null,
+      aoGerar: (novo) => {
         esquecerMiniaturas() // o texto mudou: redesenha a miniatura
-        Object.assign(post, r.post)
-        dialogo.close()
+        Object.assign(post, novo)
         desenharTudo()
         cabecalho.querySelector('h1').focus() // o leitor de tela lê o título novo
         aviso(t('reprovar.ok'))
-        return
-      }
-      erro.textContent = r.erro
-      erro.hidden = false
-      // Sem conexão: pode tentar de novo. Limite ou nenhum texto novo: só descartar.
-      gerar.disabled = ![t('erro.conexao'), t('erro.geral'), t('post.aguarde')].includes(r.erro)
-      ;(gerar.disabled ? descartar : gerar).focus()
+      },
+      aoTrocarImagem: trocarImagem,
+      aoDescartar: () => {
+        agir('descartar', 'post.descartar.ok', 'desfazer')
+        acoes.querySelector('button')?.focus() // o Desfazer da tela
+      },
     })
-
-    descartar.addEventListener('click', () => {
-      dialogo.close()
-      agir('descartar', 'post.descartar.ok', 'desfazer')
-      acoes.querySelector('button')?.focus() // o Desfazer da tela
-    })
-
     document.body.append(dialogo)
     dialogo.showModal()
-    ;(restam ? gerar : descartar).focus()
+    dialogo.focoInicial()
   }
 
   function desenharTudo() {

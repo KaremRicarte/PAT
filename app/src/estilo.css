@@ -209,6 +209,10 @@ dialog.dialogo::backdrop { background: rgba(0, 0, 0, .45); }
 dialog.dialogo h2 { font-size: 20px; }
 dialog.dialogo button { width: 100%; min-height: 48px; }
 dialog.dialogo .opcao { margin-bottom: 14px; }
+dialog.dialogo fieldset.motivos { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+dialog.dialogo fieldset.motivos legend { font-size: 20px; font-weight: 700; padding: 0; margin-bottom: 10px; }
+dialog.dialogo label.motivo { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+dialog.dialogo textarea { width: 100%; min-height: 80px; }
 dialog.dialogo .opcao p { margin: 6px 4px 0; }
 dialog.dialogo .erro { margin: 0 0 14px; }
 
