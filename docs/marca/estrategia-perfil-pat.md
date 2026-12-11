@@ -45,10 +45,17 @@ Pendente: roteiro de ~6 perguntas, igual para todos os nichos.
 
 ## Oferta de lançamento: Clientes Fundadores
 
-- Vagas limitadas por nicho (ex.: 5 para salão, 5 para advocacia…).
+- **10 vagas por nicho** (decidido em 2026-12-11).
 - Valor especial **para sempre** para quem entra agora.
 - Em troca: retorno sobre o app e, se gostar, um depoimento.
 - Passa imagem de empresa organizada (exclusividade), não de desconto.
+
+## A fundadora aparece
+
+A Karem é o rosto do PAT neste perfil (decidido em 2026-12-11): reels e stories com ela dão confiança de que há uma
+pessoa real e especialista por trás do app. Ela vai mandar modelos de perfil como referência.
+
+Primeiro nicho da série "um nicho por semana": **loja de ferramentas**.
 
 ## Antes do primeiro post
 

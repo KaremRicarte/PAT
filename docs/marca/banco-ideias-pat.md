@@ -36,11 +36,11 @@ final · como montar.
 ### F3. Clientes Fundadores
 - **Pilar:** Convite · **Formato:** carrossel (5 páginas)
 - **Título:** Clientes Fundadores: as primeiras vagas do PAT, com condição especial para sempre.
-- **Abertura:** Estamos abrindo o PAT aos poucos, poucas vagas por nicho, para acompanhar de perto cada negócio que entra.
+- **Abertura:** Estamos abrindo o PAT aos poucos: só 10 vagas por nicho, para acompanhar de perto cada negócio que entra.
 - **Desenvolvimento:**
   - Quem entra agora garante um valor especial que não muda depois, enquanto mantiver a assinatura.
   - Em troca, pedimos o seu retorno sobre o app. É assim que o PAT fica cada vez mais parecido com o seu negócio.
-  - As vagas são separadas por ramo. Quando as do seu ramo acabarem, a próxima turma entra com o valor normal.
+  - São 10 vagas para cada ramo. Quando as 10 do seu ramo acabarem, a próxima turma entra com o valor normal.
 - **Convite:** Quer uma vaga de fundador? Mande "FUNDADOR" no direct.
 - **Como montar:** Capa preta com o título em verde-limão. Uma frase por página, fundo branco. Última página com a palavra FUNDADOR grande.
 
@@ -70,16 +70,16 @@ final · como montar.
 - **Convite:** Salve este post para lembrar: frequência primeiro, perfeição depois.
 - **Como montar:** Página de abertura com um calendário vazio; página final com um calendário cheio, nas cores do PAT.
 
-### D3. Semana do salão: 3 posts que todo salão deveria publicar
-- **Pilar:** Um nicho por semana (beleza) · **Formato:** carrossel (5 páginas)
-- **Título:** 3 posts que todo salão de beleza deveria publicar este mês.
-- **Abertura:** A cliente decide onde marcar horário olhando o Instagram. Estes três posts mostram por que ela deve escolher você.
+### D3. Semana da loja de ferramentas: 3 posts que toda loja deveria publicar
+- **Pilar:** Um nicho por semana (ferramentas) · **Formato:** carrossel (5 páginas)
+- **Título:** 3 posts que toda loja de ferramentas deveria publicar este mês.
+- **Abertura:** O pedreiro, o eletricista e quem está reformando a casa olham o Instagram antes de sair para comprar. Estes três posts fazem a sua loja ser a primeira lembrada.
 - **Desenvolvimento:**
-  - 1. O antes e depois com a história da cliente: o que ela queria, o que foi feito e como saiu. Mostra resultado e cuidado.
-  - 2. Os bastidores do atendimento: higiene, produtos, o café na recepção. Mostra o que ela vai viver quando chegar.
-  - 3. A agenda da semana: os horários livres e um convite direto. Facilita a decisão de marcar.
-- **Convite:** Tem um salão? Mande para quem cuida do seu Instagram, ou chame o PAT no direct.
-- **Como montar:** Uma página por post, com uma foto de salão e o número grande. Mostrar no fim que esses três já estão no banco de ideias do nicho de beleza do PAT.
+  - 1. A ferramenta certa para cada serviço: "Vai furar concreto? Esta é a broca certa." Mostra que a sua loja entende de obra, e o profissional confia em quem entende.
+  - 2. O que chegou na loja: reposição e novidades da semana. O cliente sabe que vai encontrar o que precisa e não perde a viagem.
+  - 3. O balcão que resolve: orçamento rápido pelo WhatsApp, ajuda para escolher e entrega na obra. Mostra o atendimento que faz o cliente voltar.
+- **Convite:** Tem uma loja de ferramentas? Mande para quem cuida do seu Instagram, ou chame o PAT no direct.
+- **Como montar:** Uma página por post, com foto de produto ou de balcão de loja e o número grande. Mostrar no fim que esses três já estão no banco de ideias do nicho de ferramentas do PAT.
 
 ### D4. Post genérico custa caro
 - **Pilar:** Educação · **Formato:** estático
@@ -91,17 +91,17 @@ final · como montar.
 - **Convite:** Olhe seus últimos três posts: eles serviriam para qualquer empresa? Conte nos comentários.
 - **Como montar:** Arte única, fundo verde-limão, título em preto; a explicação na legenda.
 
-### D5. Por dentro: um mês de posts de um salão
+### D5. Por dentro: um mês de posts de uma loja de ferramentas
 - **Pilar:** Vitrine · **Formato:** carrossel (6 páginas)
-- **Título:** Veja como o PAT monta um mês inteiro de posts para um salão de beleza.
-- **Abertura:** O dono do salão responde algumas perguntas sobre o negócio. O PAT faz o resto.
+- **Título:** Veja como o PAT monta um mês inteiro de posts para uma loja de ferramentas.
+- **Abertura:** O dono da loja cadastra os produtos e responde algumas perguntas sobre o negócio. O PAT faz o resto.
 - **Desenvolvimento:**
-  - Primeiro, ele conhece o salão: serviços, preços, estilo e o tom de conversa com as clientes.
-  - Depois, monta o calendário: um post por dia, alternando resultado, bastidores, dicas e promoções.
-  - Cada post chega com texto e arte, pronto para aprovar. O dono só confere e publica.
+  - Primeiro, ele conhece a loja: os produtos, os preços, as marcas e o jeito de falar com o cliente do balcão.
+  - Depois, monta o calendário: um post por dia, alternando produto em destaque, dica de uso, promoção e bastidores da loja.
+  - Cada post chega com texto e arte com a foto do produto e o preço, pronto para aprovar. O dono só confere e publica.
   - Se não gostar de um post, troca por outro com um toque.
-- **Convite:** Quer ver como ficaria o mês do seu negócio? Chame no direct.
-- **Como montar:** Prints reais do app, um passo por página (cadastro, calendário, post aberto, aprovar). Usar um perfil de teste, sem dados de clientes reais.
+- **Convite:** Quer ver como ficaria o mês da sua loja? Chame no direct.
+- **Como montar:** Prints reais do app, um passo por página (produtos, calendário, post aberto, aprovar). Usar uma loja de teste, sem dados de clientes reais.
 
 ### D6. Stories: a maior dificuldade com o Instagram
 - **Pilar:** Histórias reais · **Formato:** stories com enquete
@@ -113,13 +113,13 @@ final · como montar.
 - **Convite:** Responda na enquete. A próxima série de posts vai ser sobre a resposta que ganhar.
 - **Como montar:** Fundo verde-limão, pergunta em preto, adesivo de enquete no centro.
 
-### D7. Por que só algumas vagas por nicho
+### D7. Por que só 10 vagas por nicho
 - **Pilar:** Convite · **Formato:** carrossel (5 páginas)
-- **Título:** Por que o PAT abre só algumas vagas por nicho?
+- **Título:** Por que o PAT abre só 10 vagas por nicho?
 - **Abertura:** Poderíamos abrir para todo mundo de uma vez. Escolhemos ir devagar, e por um motivo.
 - **Desenvolvimento:**
   - Cada ramo tem a sua linguagem. Os primeiros clientes de cada nicho ajudam o PAT a falar exatamente como o negócio deles fala.
-  - Com poucas vagas, acompanhamos cada fundador de perto e ajustamos o app com o retorno de quem usa de verdade.
+  - Com 10 vagas por ramo, acompanhamos cada fundador de perto e ajustamos o app com o retorno de quem usa de verdade.
   - Quem entra agora ajuda a construir o PAT e, por isso, fica com o valor especial para sempre.
 - **Convite:** Mande "FUNDADOR" no direct e veja se ainda há vaga no seu ramo.
 - **Como montar:** Capa preta com o título em verde-limão; páginas brancas, uma frase por página.
@@ -128,6 +128,10 @@ final · como montar.
 
 ## Perguntas em aberto para a Karem
 
-1. **Clientes Fundadores:** quantas vagas por nicho e qual o benefício (valor, desconto ou tempo)? Os textos não citam número nem preço até você decidir.
-2. **Primeiro nicho da série "um nicho por semana":** escolhi **beleza** na semana 1. Prefere outro?
-3. **Posts com prints do app (F1, D1, D5):** usar um perfil de teste com dados inventados de negócio (sem clientes reais). Concorda?
+Respondidas em 2026-12-11: **10 vagas por nicho** para fundadores; primeiro nicho da série = **loja de ferramentas**;
+a **Karem quer aparecer** neste perfil (ela é o rosto do PAT). Ela vai mandar modelos de como quer o perfil — rever o
+lote 1 com base neles (inclusive posts em que ela aparece).
+
+Ainda em aberto:
+1. **Benefício do fundador:** valor fixo especial, desconto ou meses grátis? Os textos dizem "valor especial" sem número.
+2. **Prints do app (F1, D1, D5):** usar uma loja de teste com dados inventados (sem clientes reais). Concorda?
