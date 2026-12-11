@@ -12,11 +12,13 @@ function linhasDoPost(p) {
     .flatMap((t) => String(t ?? '').split(/\n+/)).map((x) => x.trim()).filter(Boolean)
 }
 
-function legendaDe(gancho) {
+// `explica` (opcional): a frase que explica o gancho; entra inteira, só depois de todo o gancho e se couber.
+function legendaDe(gancho, explica) {
   const frases = quebrarFrases(gancho)
   if (!frases.length) return null
-  let s = ''
-  for (const fr of frases) { if ((s ? `${s} ${fr}` : fr).length > LEGENDA_MAX) break; s = s ? `${s} ${fr}` : fr }
+  let s = '', coube = true
+  for (const fr of frases) { if ((s ? `${s} ${fr}` : fr).length > LEGENDA_MAX) { coube = false; break } s = s ? `${s} ${fr}` : fr }
+  if (coube && explica && `${s} ${explica}`.length <= LEGENDA_MAX) s = `${s} ${explica}`
   if (s) return s
   const corte = frases[0].slice(0, LEGENDA_MAX).replace(/\s+\S*$/, '')
   return `${semPonto(corte)}…`
@@ -64,7 +66,7 @@ function vagasCruas(pecas) {
       // título afirmativo (sem "?"): o gancho sozinho deixaria a ideia pela metade, então a frase de apoio leva também
       // a 1ª frase do meio (se couber nos 120 caracteres); título-pergunta: só o gancho, como sempre
       const meio = quebrarFrases(p.meio ?? p.blocos?.meios?.[0])[0]
-      const l = legendaDe(!/\?\s*$/.test(titulo) && meio ? `${p.gancho} ${meio}` : p.gancho)
+      const l = legendaDe(p.gancho, /\?\s*$/.test(titulo) ? null : meio)
       if (l) v.legenda = l
     }
     const caixinha = linhas.map((l) => /^Caixinha:\s*(.+)$/i.exec(l)?.[1]).find(Boolean)

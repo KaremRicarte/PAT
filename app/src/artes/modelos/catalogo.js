@@ -14,7 +14,7 @@ const capa = ['capa']
 
 export const MODELOS = Object.freeze([
   m('m1', 'todos', capa, ['titulo'], [Q]),
-  m('m4', 'todos', capa, ['titulo'], [Q], { apoio: true }),
+  m('m4', 'todos', capa, ['titulo'], [Q]),
   m('m6', 'todos', capa, ['titulo'], [Q]),
   m('m8', 'todos', ['fecho'], [], [Q]),
   m('m9', 'todos', ['story'], ['titulo'], [Q]),

@@ -382,6 +382,15 @@ describe('perguntaDoTema (story sem pergunta própria nomeia o assunto)', () => 
     expect(longo.startsWith(t)).toBe(true)
     expect(longo[t.length]).toBe(' ')
   })
+  test('uma palavra só de 75 caracteres: continua <= 90 e termina em "?"', () => {
+    const p = perguntaDoTema('a'.repeat(75))
+    expect(p.length).toBeLessThanOrEqual(90)
+    expect(p.endsWith('?')).toBe(true)
+  })
+  test('aspas no título viram apóstrofo; título vazio tem pergunta curta', () => {
+    expect(perguntaDoTema('O "novo" normal')).toBe('"O \'novo\' normal": faz sentido para você?')
+    expect(perguntaDoTema('  ')).toBe('Faz sentido para você?')
+  })
   test('o mês nunca traz a pergunta genérica "Esse assunto faz sentido para você?"', () => {
     for (const ramo of Object.keys(RAMOS)) {
       const posts = gerarMes(base({ ramo }))

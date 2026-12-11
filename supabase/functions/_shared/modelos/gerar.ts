@@ -61,12 +61,15 @@ const limitar = (s: string, n = 90) => (s.length > n ? s.slice(0, n - 1).trimEnd
 // O título entra entre aspas, sem pontuação final; se passar de 90 caracteres, corta na última palavra inteira que caiba.
 export function perguntaDoTema(titulo: string): string {
   const FIM = '": faz sentido para você?'
-  const t = titulo.trim().replace(/[\s.,;:!?…]+$/, '')
+  // aspas dentro do título viram apóstrofo (sem aspas aninhadas)
+  const t = titulo.trim().replace(/"/g, "'").replace(/[\s.,;:!?…]+$/, '')
+  if (!t) return 'Faz sentido para você?'
   if (1 + t.length + FIM.length <= 90) return `"${t}${FIM}`
   const sobra = 90 - 1 - 1 - FIM.length // aspas de abertura + "…"
   const corte = t.slice(0, sobra + 1)
-  const inteiro = /\s/.test(t[sobra] ?? '') ? corte.slice(0, sobra) : corte.replace(/\s+\S*$/, '')
-  return `"${(inteiro || t.slice(0, sobra)).replace(/[\s.,;:!?…]+$/, '')}…${FIM}`
+  let inteiro = /\s/.test(t[sobra] ?? '') ? corte.slice(0, sobra) : corte.replace(/\s+\S*$/, '')
+  if (!inteiro || inteiro.length > sobra) inteiro = t.slice(0, sobra) // uma palavra só, sem onde cortar
+  return `"${inteiro.replace(/[\s.,;:!?…]+$/, '')}…${FIM}`
 }
 export const paragrafos = (...p: (string | null | undefined | false)[]) => p.filter(Boolean).join('\n\n')
 // Igual ao selo da arte (situacao.js `dinheiro`): sem ",00" quando inteiro, duas casas quando fracionado.

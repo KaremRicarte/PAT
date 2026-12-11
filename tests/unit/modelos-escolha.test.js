@@ -188,7 +188,7 @@ describe('arte única do feed com título afirmativo exige modelo com frase de a
     escolhidos.forEach((x) => expect(MODELOS.find((m) => m.id === x.id).apoio).toBe(true))
   })
   test('apoio só nos modelos que desenham a legenda', () => {
-    expect(MODELOS.filter((m) => m.apoio).map((m) => m.id).sort()).toEqual(['m16', 'm17', 'm31', 'm4'])
+    expect(MODELOS.filter((m) => m.apoio).map((m) => m.id).sort()).toEqual(['m16', 'm17', 'm31'])
   })
   test('título com "?" e carrossel não têm esse filtro', () => {
     const pergunta = Array.from({ length: 60 }, (_, i) => afirm(i, { pecas: { titulo: `Você se cobra tanto ${i}?`, gancho: 'Você não precisa terminar tudo.', blocos: { meios: [] } } }))
