@@ -133,5 +133,112 @@ a **Karem quer aparecer** neste perfil (ela é o rosto do PAT). Ela vai mandar m
 lote 1 com base neles (inclusive posts em que ela aparece).
 
 Ainda em aberto:
-1. **Benefício do fundador:** valor fixo especial, desconto ou meses grátis? Os textos dizem "valor especial" sem número.
+1. **Benefício do fundador:** valor especial PAGO (a Karem é contra grátis: "nada de graça tem valor"). Falta definir o valor. Os textos dizem "valor especial" sem número.
 2. **Prints do app (F1, D1, D5):** usar uma loja de teste com dados inventados (sem clientes reais). Concorda?
+
+---
+
+# Lote 2 — ideias da Karem, 01 a 10 (para aprovação)
+
+Títulos, gatilhos, formatos e CTAs da Karem (2026-12-11); textos completos escritos pelo Claude. "Karem aparece" =
+sugestão de reels/vídeo com a fundadora em cena.
+
+### K01. Enquanto você pensa no que postar, sua concorrência já está publicando.
+- **Pilar:** Educação · **Gatilho:** competitividade e urgência · **Formato:** reels de impacto (4 cenas, 20–30 s) · **Karem aparece**
+- **Abertura (cena 1):** Enquanto você pensa no que postar, sua concorrência já está publicando.
+- **Desenvolvimento:**
+  - Cena 2: O cliente que procura o que você vende vai encontrar alguém hoje. A pergunta é se vai ser você.
+  - Cena 3: Quem publica com constância é lembrado primeiro. E não é preciso mais tempo, é preciso ter o mês planejado antes de o mês começar.
+- **CTA (cena 4):** Saia na frente. Crie com o PAT.
+- **Como montar:** Karem olhando o celular, um relógio correndo na tela, cortes rápidos; termina com ela abrindo o calendário pronto no PAT.
+
+### K02. Seu tempo vale mais do que horas criando posts.
+- **Pilar:** Vitrine · **Gatilho:** economia de tempo e liberdade · **Formato:** carrossel (5 páginas)
+- **Abertura:** Pensar no tema, escrever, montar a arte, escolher a foto. Um post pode tomar uma tarde inteira do dono do negócio.
+- **Desenvolvimento:**
+  - Esse é o tempo que você tira do atendimento, das vendas e da gestão: o que de fato faz a empresa crescer.
+  - Com o PAT, o mês inteiro de posts chega pronto, com texto e arte. A sua parte é conferir, aprovar e publicar.
+  - Você continua no controle de tudo o que sai com o nome da sua empresa, só que sem gastar horas criando.
+- **CTA:** Menos tempo criando. Mais tempo crescendo.
+- **Como montar:** Capa com um relógio; página 3 com print do calendário pronto do PAT; última página verde-limão com o CTA.
+
+### K03. Imagine ter um parceiro criativo disponível 24 horas por dia.
+- **Pilar:** Vitrine · **Gatilho:** praticidade e conveniência · **Formato:** vídeo publicitário (5 cenas, 30–40 s) · **Karem aparece**
+- **Abertura (cena 1):** Imagine ter um parceiro criativo disponível 24 horas por dia.
+- **Desenvolvimento:**
+  - Cena 2: Às 6 da manhã, antes de abrir a loja, o post do dia já está pronto no seu celular.
+  - Cena 3: No fim da tarde, não gostou de um post? Troque por outro na hora, sem esperar ninguém responder.
+  - Cena 4: Um parceiro que conhece o seu ramo e fala a língua do seu cliente, todo dia do mês.
+- **CTA (cena 5):** Conheça seu novo parceiro criativo.
+- **Como montar:** Cenas de rotina de um dono de negócio (abrindo a porta da loja, no balcão, em casa à noite), sempre com o PAT aberto no celular; fecho com a Karem falando o CTA.
+
+### K04. Nunca mais fique sem saber o que postar.
+- **Pilar:** Educação · **Gatilho:** identificação com a dor do cliente · **Formato:** reels com situação cotidiana (4 cenas, 20–30 s) · **Karem aparece**
+- **Abertura (cena 1):** "O que eu posto hoje?" Se você já fez essa pergunta encarando uma tela em branco, este vídeo é para você.
+- **Desenvolvimento:**
+  - Cena 2: A situação: a Karem com o celular na mão, abre o Instagram, fecha, abre de novo. Nada sai.
+  - Cena 3: A virada: ela abre o PAT e o post do dia já está ali, com o tema, o texto e a arte, pensados para o ramo dela.
+- **CTA (cena 4):** Sua próxima grande ideia começa com o PAT.
+- **Como montar:** Encenação leve e bem-humorada; texto na tela "Dia 1… Dia 2… Dia 3…" na cena 2.
+
+### K05. Sua empresa é profissional. Seu conteúdo também precisa ser.
+- **Pilar:** Educação · **Gatilho:** autoridade e credibilidade · **Formato:** carrossel comparativo (6 páginas)
+- **Abertura:** O cliente julga a sua empresa pelo que vê no Instagram antes mesmo de falar com você.
+- **Desenvolvimento:**
+  - Antes: fotos escuras, textos soltos, um post por mês. A impressão é de empresa parada ou desorganizada.
+  - Depois: visual com as cores da marca, textos claros e post todo dia. A impressão é de empresa ativa e confiável.
+  - O serviço pode ser o mesmo. O que muda é a confiança de quem está do outro lado da tela.
+  - O PAT cria cada post nas cores e no tom da sua marca, para o seu perfil mostrar o profissional que você já é.
+- **CTA:** Eleve o nível da sua presença digital.
+- **Como montar:** Páginas lado a lado "antes / depois" com um perfil de exemplo inventado (sem expor nenhuma empresa real).
+
+### K06. Grandes marcas não publicam por acaso. Elas têm estratégia.
+- **Pilar:** Educação · **Gatilho:** autoridade e aspiração · **Formato:** carrossel educativo (6 páginas)
+- **Abertura:** Por trás de todo perfil que você admira existe um plano. Nada ali foi postado "porque deu vontade".
+- **Desenvolvimento:**
+  - Planejamento: o mês é pensado antes, com datas importantes, lançamentos e promoções no lugar certo.
+  - Frequência: a marca aparece todo dia, para não ser esquecida.
+  - Objetivo: cada post tem uma função, seja atrair, criar confiança ou vender. Nenhum post é só para "não ficar sem postar".
+  - O PAT aplica essa mesma lógica ao seu negócio: um calendário com estratégia, montado para o seu ramo.
+- **CTA:** Transforme ideias em conteúdo estratégico com o PAT.
+- **Como montar:** Uma palavra grande por página (PLANEJAMENTO, FREQUÊNCIA, OBJETIVO) em preto sobre verde-limão, com a explicação embaixo.
+
+### K07. Trabalhe de forma inteligente, não de forma exaustiva.
+- **Pilar:** Vitrine · **Gatilho:** liberdade e produtividade · **Formato:** reels aspiracional (4 cenas, 20–30 s) · **Karem aparece**
+- **Abertura (cena 1):** Trabalhe de forma inteligente, não de forma exaustiva.
+- **Desenvolvimento:**
+  - Cena 2: Criar post do zero todo dia é uma tarefa repetitiva, e tarefas repetitivas são as primeiras que uma empresa inteligente automatiza.
+  - Cena 3: Automatizar o conteúdo não é perder o controle. É deixar o PAT preparar o mês para que você decida com calma o que vai ao ar.
+- **CTA (cena 4):** Simplifique sua rotina. Potencialize seu negócio.
+- **Como montar:** Ritmo calmo; a Karem tomando um café enquanto o calendário do PAT aparece pronto na tela.
+
+### K08. Quem não é visto, não é lembrado.
+- **Pilar:** Educação · **Gatilho:** medo de perder oportunidades · **Formato:** post de impacto (estático)
+- **Abertura:** Quem não é visto, não é lembrado.
+- **Desenvolvimento:**
+  - Quando o cliente precisar do que você vende, ele vai lembrar da empresa que apareceu para ele nos últimos dias.
+  - Presença digital ativa é o que mantém o seu nome na memória do cliente, mesmo quando ele ainda não está pronto para comprar.
+- **CTA:** Sua marca merece ser vista.
+- **Como montar:** Arte única, fundo preto, a frase em verde-limão bem grande; o desenvolvimento na legenda.
+- **Atenção:** é o mesmo assunto do D2 do lote 1 ("um post simples todo dia vale mais que um post perfeito"). Sugestão: manter o K08 (mais forte e curto) e usar o D2 em outra semana.
+
+### K09. Da ideia ao conteúdo. Sem complicação.
+- **Pilar:** Vitrine · **Gatilho:** demonstração e confiança · **Formato:** reels demonstrativo (5 cenas, 30–40 s), gravação real do app
+- **Abertura (cena 1):** Da ideia ao conteúdo. Sem complicação. Veja como funciona na prática.
+- **Desenvolvimento:**
+  - Cena 2: Você conta para o PAT como é o seu negócio: os produtos, os serviços e o jeito de falar com o cliente.
+  - Cena 3: Ele monta o calendário do mês, com um post para cada dia.
+  - Cena 4: Toque no dia: o post abre pronto. Aprove, copie a legenda e publique.
+- **CTA (cena 5):** Descubra uma nova forma de criar.
+- **Como montar:** Gravação real da tela do app com uma loja de teste (sem clientes reais).
+- **Atenção:** parecido com o D1 do lote 1 ("tudo o que você vê neste perfil foi feito pelo PAT"). Sugestão: o K09 mostra o passo a passo e o D1 fica como prova do perfil; se preferir um só, fique com o K09.
+
+### K10. O futuro da criação de conteúdo não é manual. É inteligente.
+- **Pilar:** Vitrine · **Gatilho:** inovação e pertencimento · **Formato:** vídeo manifesto da marca (5 cenas, 40–50 s) · **Karem aparece**
+- **Abertura (cena 1):** O futuro da criação de conteúdo não é manual. É inteligente.
+- **Desenvolvimento:**
+  - Cena 2: Durante anos, aparecer bem nas redes foi privilégio de quem podia pagar uma equipe inteira de marketing.
+  - Cena 3: O pequeno negócio ficou para trás: sem tempo, sem ideias, postando quando dava.
+  - Cena 4: O PAT nasceu para mudar isso. Um parceiro que entende o seu ramo e coloca a sua empresa presente todo dia, com estratégia.
+- **CTA (cena 5):** O futuro da criação começa com o PAT.
+- **Como montar:** Tom de manifesto, música inspiradora, imagens de pequenos negócios reais (com autorização) e a Karem falando o texto da cena 4 e o CTA olhando para a câmera.
