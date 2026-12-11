@@ -79,6 +79,17 @@ describe('frase de apoio (legenda) com sentido completo', () => {
     const v = vagasDoPost({ titulo: 'Título afirmativo aqui', gancho: 'Um gancho bem comprido que ocupa quase todo o espaço da frase de apoio da arte inteira.', meio: 'E uma explicação que não cabe junto.' })
     expect(v.legenda).toBe('Um gancho bem comprido que ocupa quase todo o espaço da frase de apoio da arte inteira.')
   })
+  test('gancho sem pontuação final e meio que estouraria 120: só o gancho, sem "…"', () => {
+    const g = 'Um gancho sem ponto final que ocupa boa parte do espaço da frase de apoio da arte'
+    const v = vagasDoPost({ titulo: 'Afirmativo', gancho: g, meio: 'Uma explicação que passa do limite de caracteres da legenda inteira.' })
+    expect(v.legenda).toBe(g)
+    expect(v.legenda).not.toContain('…')
+  })
+  test('gancho sem pontuação final e meio curto que cabe: gancho inteiro + 1ª frase do meio, sem "…"', () => {
+    const v = vagasDoPost({ titulo: 'Afirmativo', gancho: 'Um gancho sem ponto final', meio: 'Explicação curta. Outra frase.' })
+    expect(v.legenda).toBe('Um gancho sem ponto final Explicação curta.')
+    expect(v.legenda).not.toContain('…')
+  })
   test('sem meio: só o gancho', () => {
     expect(vagasDoPost({ titulo: 'Afirmativo', gancho: 'Só o gancho.' }).legenda).toBe('Só o gancho.')
   })
