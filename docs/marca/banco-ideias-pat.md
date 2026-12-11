@@ -59,7 +59,7 @@ final · como montar.
 - **Convite:** Quer ver o seu negócio com um mês de posts assim? Chame no direct.
 - **Como montar:** Gravação da tela do app (sem dados de clientes), cortes rápidos, texto curto na tela em cada cena.
 
-### D2. Postar todo dia vence o post perfeito
+### D2. Postar todo dia vence o post perfeito (adiado: sai numa semana depois do K08)
 - **Pilar:** Educação · **Formato:** carrossel (5 páginas)
 - **Título:** Um post simples todo dia vale mais que um post perfeito por mês.
 - **Abertura:** Muita gente espera ter a foto ideal e o texto ideal. Enquanto isso, o perfil fica parado e o cliente esquece da empresa.
@@ -138,7 +138,7 @@ Ainda em aberto:
 
 ---
 
-# Lote 2 — ideias da Karem, 01 a 10 (para aprovação)
+# Lote 2 — ideias da Karem, 01 a 10 (APROVADO em 2026-12-11)
 
 Títulos, gatilhos, formatos e CTAs da Karem (2026-12-11); textos completos escritos pelo Claude. "Karem aparece" =
 sugestão de reels/vídeo com a fundadora em cena.
@@ -220,7 +220,7 @@ sugestão de reels/vídeo com a fundadora em cena.
   - Presença digital ativa é o que mantém o seu nome na memória do cliente, mesmo quando ele ainda não está pronto para comprar.
 - **CTA:** Sua marca merece ser vista.
 - **Como montar:** Arte única, fundo preto, a frase em verde-limão bem grande; o desenvolvimento na legenda.
-- **Atenção:** é o mesmo assunto do D2 do lote 1 ("um post simples todo dia vale mais que um post perfeito"). Sugestão: manter o K08 (mais forte e curto) e usar o D2 em outra semana.
+- **Decidido:** fica o K08; o D2 do lote 1 vai para uma semana mais à frente (mesmo assunto).
 
 ### K09. Da ideia ao conteúdo. Sem complicação.
 - **Pilar:** Vitrine · **Gatilho:** demonstração e confiança · **Formato:** reels demonstrativo (5 cenas, 30–40 s), gravação real do app
@@ -231,7 +231,7 @@ sugestão de reels/vídeo com a fundadora em cena.
   - Cena 4: Toque no dia: o post abre pronto. Aprove, copie a legenda e publique.
 - **CTA (cena 5):** Descubra uma nova forma de criar.
 - **Como montar:** Gravação real da tela do app com uma loja de teste (sem clientes reais).
-- **Atenção:** parecido com o D1 do lote 1 ("tudo o que você vê neste perfil foi feito pelo PAT"). Sugestão: o K09 mostra o passo a passo e o D1 fica como prova do perfil; se preferir um só, fique com o K09.
+- **Decidido:** manter os dois — o K09 mostra o passo a passo e o D1 prova que o perfil saiu do app.
 
 ### K10. O futuro da criação de conteúdo não é manual. É inteligente.
 - **Pilar:** Vitrine · **Gatilho:** inovação e pertencimento · **Formato:** vídeo manifesto da marca (5 cenas, 40–50 s) · **Karem aparece**
