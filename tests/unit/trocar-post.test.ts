@@ -1,4 +1,4 @@
-import { trocarPostDoCliente, type DepsTroca } from '../../supabase/functions/trocar-post/acoes.ts'
+import { trocarPostDoCliente, lerMotivo, type DepsTroca } from '../../supabase/functions/trocar-post/acoes.ts'
 import { gerarMes } from '../../supabase/functions/_shared/modelos/gerar.ts'
 import { ESQUEMA_POST, type ChamarIA, type PedidoIA, type RespostaIA } from '../../supabase/functions/_shared/ia/escrever.ts'
 import type { RegistroUso } from '../../supabase/functions/_shared/ia/uso.ts'
@@ -454,4 +454,60 @@ test('criadora: foto de modelo do banco fica no post, mas a IA escreve sem image
   expect(pedidos[0].conteudo.filter((c) => c.tipo === 'imagem')).toEqual([])
   expect(JSON.stringify(pedidos[0].conteudo)).toContain('foto ilustrativa de modelo')
   expect(gravado(deps).foto_path).toBe(modelo)
+})
+
+// ---------- Motivo da reprovação ----------
+
+const BLOCO_MOTIVO = '# Por que o cliente reprovou o post anterior'
+const textoDosPedidos = (pedidos: PedidoIA[]) => JSON.stringify(pedidos.map((p) => p.conteudo))
+
+test('lerMotivo: motivo inválido vira null; detalhe só vale em "outro" (trim, até 300)', () => {
+  expect(lerMotivo({ post_id: ID, motivo: 'xpto' })).toBeNull()
+  expect(lerMotivo({ motivo: 3 })).toBeNull()
+  expect(lerMotivo(null)).toBeNull()
+  expect(lerMotivo({ motivo: 'outro', detalhe: ' ' })).toEqual({ motivo: 'outro', detalhe: null })
+  expect(lerMotivo({ motivo: 'outro', detalhe: '  muito sério  ' })).toEqual({ motivo: 'outro', detalhe: 'muito sério' })
+  expect(lerMotivo({ motivo: 'outro', detalhe: 'a'.repeat(400) })!.detalhe).toHaveLength(300)
+  expect(lerMotivo({ motivo: 'nicho', detalhe: 'x' })).toEqual({ motivo: 'nicho', detalhe: null })
+})
+
+test('motivo "incompleta": a IA recebe o título reprovado e o motivo no pedido', async () => {
+  const { deps, pedidos } = comIA(() => ok(TEXTO_IA), { post: async () => ({ ...POST, titulo: 'Título reprovado do cliente' }) })
+  expect((await trocarPostDoCliente({ post_id: ID, motivo: 'incompleta' }, deps)).status).toBe(200)
+  const texto = textoDosPedidos(pedidos)
+  expect(texto).toContain(BLOCO_MOTIVO)
+  expect(texto).toContain('sentido completo')
+  expect(texto).toContain('Título reprovado do cliente')
+})
+
+test('motivo "outro" com comentário: o comentário vai entre aspas para a IA', async () => {
+  const { deps, pedidos } = comIA(() => ok(TEXTO_IA))
+  await trocarPostDoCliente({ post_id: ID, motivo: 'outro', detalhe: 'fala demais de preço' }, deps)
+  expect(textoDosPedidos(pedidos)).toContain('fala demais de preço')
+})
+
+test('motivo inválido é ignorado: troca normal, sem o bloco do motivo', async () => {
+  const { deps, pedidos } = comIA(() => ok(TEXTO_IA))
+  expect((await trocarPostDoCliente({ post_id: ID, motivo: 'xpto' }, deps)).status).toBe(200)
+  expect(textoDosPedidos(pedidos)).not.toContain(BLOCO_MOTIVO)
+})
+
+test('sem motivo: o pedido não traz o bloco do motivo', async () => {
+  const { deps, pedidos } = comIA(() => ok(TEXTO_IA))
+  await trocarPostDoCliente({ post_id: ID }, deps)
+  expect(textoDosPedidos(pedidos)).not.toContain(BLOCO_MOTIVO)
+})
+
+test('motivo "nicho" num post de ideia: a ideia reprovada não volta', async () => {
+  const deps = falsos(comIdeias())
+  expect((await trocarPostDoCliente({ post_id: ID, motivo: 'nicho' }, deps)).status).toBe(200)
+  const campos = gravado(deps)
+  expect(campos.ideia_id).not.toBeNull()
+  expect(campos.ideia_id).not.toBe(POST_DE_IDEIA.ideia_id)
+})
+
+test('motivo "nicho" sem ideias do mês: não quebra', async () => {
+  const deps = falsos({ post: async () => ({ ...POST, ideia_id: 'criadora-autoestima-004' }) })
+  expect((await trocarPostDoCliente({ post_id: ID, motivo: 'nicho' }, deps)).status).toBe(200)
+  expect(gravado(deps).ideia_id).not.toBe('criadora-autoestima-004')
 })

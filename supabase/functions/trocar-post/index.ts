@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
     cliente: () => ler(db.from('clientes').select('id, situacao, senha_provisoria, ramo, frequencia, teste').eq('id', quem.id).maybeSingle()),
     async post(id) {
       const linha = await ler<LinhaPost>(db.from('posts')
-        .select('id, mes_id, data, rede, tipo, formato, horario, ordem, trocas, legenda, produto_id, foto_path, sem_foto, ideia_id, meses!inner(cliente_id, ano_mes, estrategia)')
+        .select('id, mes_id, data, rede, tipo, formato, horario, ordem, trocas, titulo, legenda, produto_id, foto_path, sem_foto, ideia_id, meses!inner(cliente_id, ano_mes, estrategia)')
         .eq('id', id).maybeSingle())
       if (!linha) return null
       const { meses, ...post } = linha

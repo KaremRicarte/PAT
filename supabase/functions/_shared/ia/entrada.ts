@@ -54,7 +54,7 @@ export type LugarDoPost = {
 
 export function montarEntradaPost(
   c: DadosDoCliente, post: LugarDoPost, foto: { url: string, descricao: string, ilustrativa?: boolean } | null,
-  fotoDeModelo = false,
+  fotoDeModelo = false, motivo: string | null = null,
 ): EntradaPost {
   const produto = post.produto_id ? c.produtos.find((p) => p.id === post.produto_id) ?? null : null
   const nichoDaCriadora = c.ramo === 'criadora' ? c.negocio.nicho?.trim() || null : null
@@ -77,6 +77,7 @@ export function montarEntradaPost(
     ...(fotoDeModelo && !foto ? { fotoDeModelo: true } : {}),
     textoModelo: [post.titulo, post.legenda].filter(Boolean).join('\n\n'),
     evitar: post.titulo_anterior ?? null,
+    ...(motivo ? { motivo } : {}),
     // mesmos textos do cliente de gerar-mes (o que ele escreveu não conta nas checagens)
     // criadora: o nicho também é texto dela (como no gerar-mes)
     textosDoCliente: [c.negocio.nome, ...(nichoDaCriadora ? [nichoDaCriadora] : []), ...c.produtos.flatMap(textosDoItem)],

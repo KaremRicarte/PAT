@@ -18,6 +18,8 @@ export type PostDoMes = {
   id: string, mes_id: string, data: string, rede: string, tipo: string, formato: string, horario: string,
   ordem: number, trocas: number, legenda: string, cliente_id: string, ano_mes: string, estrategia: string,
   produto_id: string | null, foto_path: string | null, sem_foto: boolean,
+  // título que o cliente está reprovando (a IA não o repete)
+  titulo?: string,
   // a ideia do banco que o post usa (null/ausente = não vem de ideia)
   ideia_id?: string | null,
 }
@@ -48,6 +50,34 @@ const r = (status: number, erro: string): Resposta => ({ status, corpo: { erro }
 // Post de outro cliente responde igual a post inexistente, para não revelar que o id existe.
 const NAO_ACHEI = r(404, 'Post não encontrado.')
 
+// Por que o cliente reprovou o post (pesquisa do "Gerar outro"). Inválido = null: a troca segue como sempre.
+export type Motivo = 'incompleta' | 'imagem' | 'nicho' | 'outro'
+const MOTIVOS: readonly string[] = ['incompleta', 'imagem', 'nicho', 'outro']
+const MAX_DETALHE = 300
+
+export function lerMotivo(entrada: unknown): { motivo: Motivo, detalhe: string | null } | null {
+  if (!entrada || typeof entrada !== 'object') return null
+  const { motivo, detalhe } = entrada as Record<string, unknown>
+  if (typeof motivo !== 'string' || !MOTIVOS.includes(motivo)) return null
+  // o comentário só existe em "outro"
+  const texto = motivo === 'outro' && typeof detalhe === 'string' ? detalhe.trim().slice(0, MAX_DETALHE) : ''
+  return { motivo: motivo as Motivo, detalhe: texto || null }
+}
+
+// A frase que a IA recebe sobre o motivo.
+export function textoDoMotivo(m: { motivo: Motivo, detalhe: string | null }): string {
+  switch (m.motivo) {
+    case 'incompleta':
+      return 'O cliente reprovou o texto anterior porque a mensagem ficou incompleta ou confusa: o título e o gancho precisam ter sentido completo sozinhos (a afirmação e o porquê).'
+    case 'imagem':
+      return 'O cliente reprovou o post anterior porque a imagem não combinava com a mensagem: escreva um texto que combine com a foto deste post.'
+    case 'nicho':
+      return 'O cliente reprovou o post anterior porque o assunto estava fora do nicho do perfil: escolha um ângulo claramente dentro do nicho.'
+    default:
+      return m.detalhe ? `O cliente reprovou o post anterior. Comentário dele: "${m.detalhe}"` : 'O cliente reprovou o post anterior sem dizer o motivo.'
+  }
+}
+
 export async function trocarPostDoCliente(entrada: unknown, deps: DepsTroca): Promise<Resposta> {
   const cliente = await deps.cliente()
   if (!cliente || cliente.situacao !== 'ativo' || cliente.senha_provisoria) {
@@ -55,6 +85,7 @@ export async function trocarPostDoCliente(entrada: unknown, deps: DepsTroca): Pr
   }
   if (!ramoValido(cliente.ramo)) return r(400, 'Seu ramo ainda não foi definido. Fale com a administração.')
 
+  const motivo = lerMotivo(entrada)
   const id = (entrada && typeof entrada === 'object' ? entrada as Record<string, unknown> : {}).post_id
   if (typeof id !== 'string' || !UUID.test(id)) return NAO_ACHEI
   const post = await deps.post(id)
@@ -89,6 +120,8 @@ export async function trocarPostDoCliente(entrada: unknown, deps: DepsTroca): Pr
       legendas: outros.filter((x) => x.rede === post.rede && x.tipo === post.tipo).map((x) => x.legenda),
     }
   }
+  // motivo "nicho": a ideia reprovada não volta, mesmo que o mês não tenha lista de ideias
+  if (motivo?.motivo === 'nicho' && post.ideia_id) evitar = { ...evitar, ideias: [...(evitar.ideias ?? []), post.ideia_id] }
   const novo = gerarTroca(pacote, alvo, post.trocas + 1, evitar)
   // Nenhum texto que o cliente ainda não viu: não grava e não conta a troca.
   if (!novo) return r(422, 'Não encontrei outro texto diferente para este post. Você pode usar "Só descartar".')
@@ -108,7 +141,7 @@ export async function trocarPostDoCliente(entrada: unknown, deps: DepsTroca): Pr
     estado: 'gerado', foto_path: fotoEscolhida(cliente.id, post, novo), sem_foto: false, trocas: post.trocas + 1, origem: 'modelo', ia_estado: 'pulado',
     ideia_id: novo.ideia_id ?? null, tom: novo.tom,
   }
-  const daIA = await textoDaIA(deps, cliente.id, cliente.ramo, post, novo, negocio, produtos)
+  const daIA = await textoDaIA(deps, cliente.id, cliente.ramo, post, novo, negocio, produtos, motivo)
   const campos: CamposTroca = daIA
     ? {
       ...modelo, ...daIA.campos, foto_path: daIA.fotoPath, origem: 'ia', ia_estado: 'pronto',
@@ -133,7 +166,7 @@ function fotoEscolhida(clienteId: string, post: PostDoMes, novo: PostGerado): st
 // pulando as reprovadas). Só fotos da pasta do cliente.
 async function textoDaIA(
   deps: DepsTroca, clienteId: string, ramo: string, post: PostDoMes, novo: PostGerado,
-  negocio: Pacote['negocio'], produtos: ProdutoTroca[],
+  negocio: Pacote['negocio'], produtos: ProdutoTroca[], motivo: { motivo: Motivo, detalhe: string | null } | null,
 ) {
   if (!deps.chamar) return null
   try {
@@ -148,7 +181,9 @@ async function textoDaIA(
     return await escreverNaHora(deps, {
       clienteId,
       dados: { ramo, estrategia: post.estrategia as Estrategia, negocio, produtos },
-      post: novo,
+      // com motivo, o título reprovado vai como "título a evitar" (o mesmo caminho do Refazer)
+      post: motivo && post.titulo ? { ...novo, titulo_anterior: post.titulo } : novo,
+      motivo: motivo ? textoDoMotivo(motivo) : null,
       // foto enviada para o post: a descrição guardada pode ser da foto anterior, então vai só a imagem
       foto: path ? { path, descricao: fotoEnviadaParaOPost(clienteId, path) ? null : info[path]?.descricao ?? null } : null,
     })

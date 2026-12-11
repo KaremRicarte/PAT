@@ -30,7 +30,9 @@ export type DepsNaHora = {
 // guardada (vai a imagem com SEM_DESCRICAO). Devolve o texto e a foto usada (null se ficou só texto).
 export async function escreverNaHora(deps: DepsNaHora, a: {
   clienteId: string, dados: DadosDoCliente, post: LugarDoPost, foto: { path: string, descricao: string | null } | null,
-}): Promise<{ campos: CamposDaIA, fotoPath: string | null } | null> {
+  // por que o cliente reprovou o post anterior (só "Gerar outro")
+  motivo?: string | null,
+}):Promise<{ campos: CamposDaIA, fotoPath: string | null } | null> {
   const criar = deps.chamar
   if (!criar) return null
   const prazo = deps.agora() + TEMPO_NA_HORA_MS
@@ -47,7 +49,7 @@ export async function escreverNaHora(deps: DepsNaHora, a: {
     const modelo = Boolean(a.foto) && fotoDeModeloDaCriadora(a.dados.ramo, a.clienteId, a.foto!.path)
     const url = a.foto && !modelo ? await deps.urlAssinada(a.foto.path) : null
     const foto = a.foto && url ? { url, descricao: a.foto.descricao || SEM_DESCRICAO, ilustrativa: fotoIlustrativa(a.clienteId, a.foto.path) } : null
-    const escrito = await escreverPost(chamar, montarEntradaPost(a.dados, a.post, foto, modelo))
+    const escrito = await escreverPost(chamar, montarEntradaPost(a.dados, a.post, foto, modelo, a.motivo ?? null))
     return escrito ? { campos: escrito.post, fotoPath: foto || modelo ? a.foto!.path : null } : null
   } catch (e) {
     console.error('IA na hora: falhou', a.clienteId, e)

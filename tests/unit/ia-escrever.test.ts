@@ -305,6 +305,17 @@ test('com evitar (título anterior), o pedido de escrita traz o título a evitar
   expect(textoDo(b.pedidos[0])).not.toContain('não repita este título')
 })
 
+test('com motivo da reprovação, o pedido traz o bloco depois do título a evitar; sem ele, não', async () => {
+  const a = falsa(ok(resposta()))
+  await escreverPost(a.chamar, entrada({ evitar: 'Título velho', motivo: 'O cliente reprovou porque ficou confuso.' }))
+  const t = textoDo(a.pedidos[0])
+  expect(t).toContain('# Por que o cliente reprovou o post anterior\nO cliente reprovou porque ficou confuso.')
+  expect(t.indexOf('Título velho')).toBeLessThan(t.indexOf('# Por que o cliente reprovou'))
+  const b = falsa(ok(resposta()))
+  await escreverPost(b.chamar, entrada())
+  expect(textoDo(b.pedidos[0])).not.toContain('Por que o cliente reprovou')
+})
+
 test('falhaDaConta: só erro de conta/crédito conta; o resto é null', () => {
   expect(falhaDaConta(400, 'Your credit balance is too low to access the Anthropic API')).toBe('credito')
   expect(falhaDaConta(401, 'invalid x-api-key')).toBe('conta')

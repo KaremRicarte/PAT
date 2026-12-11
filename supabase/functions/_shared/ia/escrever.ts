@@ -54,6 +54,8 @@ export type EntradaPost = {
   textosDoCliente: string[],
   // título que o post já teve ("Refazer"): a IA escreve outro, sem repetir o título nem a abertura
   evitar?: string | null,
+  // por que o cliente reprovou o post anterior (frase pronta; "Gerar outro" com o motivo)
+  motivo?: string | null,
 }
 export type CamposDaIA = { titulo: string, legenda: string, hashtags: string[], roteiro: string | null }
 
@@ -217,6 +219,7 @@ function dadosDoPost(e: EntradaPost, noPromo: boolean): string {
   }
   linhas.push('', '# Texto de modelo que estava neste lugar (só referência de tema; não copie)', e.textoModelo)
   if (e.evitar) linhas.push('', '# Título que este post já teve (escreva outro: não repita este título nem a mesma abertura)', e.evitar)
+  if (e.motivo) linhas.push('', '# Por que o cliente reprovou o post anterior', e.motivo)
   return linhas.filter((x) => x !== null).join('\n')
 }
 
