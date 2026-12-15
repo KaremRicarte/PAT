@@ -31,6 +31,7 @@ const PADRAO = {
   advocacia: ['ter à mão quando precisar', 'quem pode estar passando por isso'],
   psicologia: ['reler com calma quando precisar', 'alguém que pode se identificar'],
   ferramentas: ['ter à mão na próxima obra', 'quem vive fazendo reparo em casa'],
+  marketing: ['usar no próximo post do seu negócio', 'quem tem um negócio e precisa ver isso'],
 }
 const GERAL = ['ver de novo quando precisar', 'quem precisa saber disso']
 
@@ -41,6 +42,7 @@ const SIGA = {
   advocacia: 'informação sobre os seus direitos',
   psicologia: 'conteúdos sobre saúde emocional',
   ferramentas: 'dicas de obra e reparo',
+  marketing: 'dicas de marketing para o seu negócio',
 }
 const SIGA_GERAL = 'conteúdos como este'
 

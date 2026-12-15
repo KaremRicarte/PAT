@@ -5,10 +5,11 @@ import advocacia from './advocacia.ts'
 import beleza from './beleza.ts'
 import criadora from './criadora.ts'
 import ferramentas from './ferramentas.ts'
+import marketing from './marketing.ts'
 import psicologia from './psicologia.ts'
 import turismo from './turismo.ts'
 
-const TODOS: Ramo[] = [ferramentas, turismo, beleza, psicologia, advocacia, criadora]
+const TODOS: Ramo[] = [ferramentas, turismo, beleza, psicologia, advocacia, criadora, marketing]
 
 export const RAMOS: Readonly<Record<string, Ramo>> = Object.freeze(
   Object.fromEntries(TODOS.map((r) => [r.id, r])),

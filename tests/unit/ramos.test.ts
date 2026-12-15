@@ -40,8 +40,8 @@ describe.each(Object.values(RAMOS))('ramo $id', (r) => {
   })
 })
 
-test('os 6 ramos atuais estão registrados', () => {
-  expect(Object.keys(RAMOS).sort()).toEqual(['advocacia', 'beleza', 'criadora', 'ferramentas', 'psicologia', 'turismo'])
+test('os 7 ramos atuais estão registrados', () => {
+  expect(Object.keys(RAMOS).sort()).toEqual(['advocacia', 'beleza', 'criadora', 'ferramentas', 'marketing', 'psicologia', 'turismo'])
 })
 
 test('psicologia, advocacia e criadora têm noPromo e textOnly; os outros não', () => {
