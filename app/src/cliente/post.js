@@ -7,7 +7,7 @@ import { entregar, baixarArquivos, modoDoAparelho, aparelhoEnvia, enviarParaRede
 import { textoParaCopiar, linhaDoWhatsApp } from './mes.js'
 import { enqueteDoPost, textoDoEnvio, dicaDoEnvio, quadroDaEnquete, avisoDoEnvio } from './enquete.js'
 import { medidaDaArte } from '../artes/texto.js'
-import { desenharPaginas, gerarImagens, gerarVideoDeFotos, previaDaMontagem, paraPng, telaServeDeArquivo } from '../artes/imagens.js'
+import { desenharPaginas, gerarImagens, gerarVideoDeFotos, previaDaMontagem, paraPng, blobsDosArquivos } from '../artes/imagens.js'
 import { codigoDoErro } from '../artes/video.js'
 import { abrirTrocaDeFoto, gravarEscolhaDeFoto, opcoesDeFoto } from './trocarFoto.js'
 import { montarReprovar } from './reprovarDialogo.js'
@@ -150,7 +150,7 @@ export function telaPost(ctx, post, aoVoltar) {
   async function prepararArquivos(telas, vez) {
     try {
       // story de enquete: a tela tem o contorno do adesivo; o arquivo é desenhado de novo, sem ele
-      const blobs = telaServeDeArquivo(post) ? await Promise.all(telas.map(paraPng)) : await gerarImagens(supabase, post, ctx)
+      const blobs = await blobsDosArquivos(post, telas, { regerar: () => gerarImagens(supabase, post, ctx), png: paraPng })
       if (vez === vezDaArte) arquivos = arquivosParaSalvar(post, blobs, 'png')
     } catch (e) {
       console.error(e)
@@ -164,6 +164,7 @@ export function telaPost(ctx, post, aoVoltar) {
   const escrevendo = el('p', { class: 'pequeno muted', role: 'status', hidden: true })
   function desenharTextos() {
     const enquete = enqueteDoPost(post)
+    if (sobreEnviar) sobreEnviar.textContent = dicaDoEnvio(post) // a dica traz a pergunta e as opções: acompanha o texto
     textos.replaceChildren(...filhosValidos([escrevendo, enquete ? quadroDaEnquete(enquete) : null, el('div', { class: 'texto-post' },
       el('p', { class: 'legenda', texto: post.legenda }),
       // pacote de viagem: a chamada para o WhatsApp da empresa (vai junto ao copiar e ao enviar)

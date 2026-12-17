@@ -161,6 +161,13 @@ export function soltarCanvas(canvas) {
 // A arte da tela já serve de arquivo, exceto no story de enquete (a tela tem o contorno do adesivo).
 export const telaServeDeArquivo = (post) => !ehStoryDeEnquete(post)
 
+// De onde vêm os arquivos: 'tela' (os canvases da tela) ou 'regerar' (desenhar de novo, sem o contorno do adesivo).
+export const fonteDosArquivos = (post) => (telaServeDeArquivo(post) ? 'tela' : 'regerar')
+// Os arquivos (blobs) do post; `regerar` só é chamada quando a tela não serve, e `telas` só é lida quando serve.
+export async function blobsDosArquivos(post, telas, { regerar, png }) {
+  return fonteDosArquivos(post) === 'tela' ? Promise.all(telas.map(png)) : regerar()
+}
+
 export const paraPng = (canvas) => new Promise((ok, falha) => canvas.toBlob((b) => (b ? ok(b) : falha(new Error('PNG não gerado'))), 'image/png'))
 
 // Um canvas por página da arte, no tamanho real (a arte grande da tela do post). [] se o post não tem arte.

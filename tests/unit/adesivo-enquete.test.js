@@ -91,6 +91,22 @@ describe('story sem enquete e status continuam como antes', () => {
   })
 })
 
+test('arquivos: story de enquete regera (nunca lê as telas); feed usa as telas', async () => {
+  const { fonteDosArquivos, blobsDosArquivos } = await import('../../app/src/artes/imagens.js')
+  const enq = { rede: 'instagram', tipo: 'stories', titulo: 'Pergunta?', legenda: 'Pergunta?\n\nEnquete: a / b' }
+  const feed = { rede: 'instagram', tipo: 'feed', titulo: 'x', legenda: 'Enquete: a / b' }
+  expect(fonteDosArquivos(enq)).toBe('regerar')
+  expect(fonteDosArquivos(feed)).toBe('tela')
+  const chamadas = []
+  const regerar = async () => { chamadas.push('regerar'); return ['limpo'] }
+  const png = async (c) => { chamadas.push(`png:${c}`); return `blob-${c}` }
+  expect(await blobsDosArquivos(enq, ['tela1', 'tela2'], { regerar, png })).toEqual(['limpo'])
+  expect(chamadas).toEqual(['regerar'])
+  chamadas.length = 0
+  expect(await blobsDosArquivos(feed, ['tela1', 'tela2'], { regerar, png })).toEqual(['blob-tela1', 'blob-tela2'])
+  expect(chamadas).toEqual(['png:tela1', 'png:tela2'])
+})
+
 test('o arquivo do story de enquete é desenhado de novo, sem o contorno da tela', async () => {
   const { telaServeDeArquivo } = await import('../../app/src/artes/imagens.js')
   expect(telaServeDeArquivo({ rede: 'instagram', tipo: 'stories', titulo: 'Pergunta?', legenda: 'Pergunta?\n\nEnquete: a / b' })).toBe(false)

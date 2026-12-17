@@ -30,6 +30,10 @@ describe('vagasDoPost', () => {
     expect(l.endsWith('.')).toBe(true)
     expect(vagasDoPost({ titulo: 'a b c', gancho: 'x'.repeat(40) + ' ' + 'y'.repeat(200) }).legenda.length).toBeLessThanOrEqual(121)
   })
+  test('enquete: legenda com 4+ parágrafos e a linha Enquete por último ainda vale (opcoes da pecas ou do texto)', () => {
+    const p = { titulo: 'Você prefere?', enquete: true, gancho: 'Vote', meio: 'Um', convite: 'Dois', blocos: { meios: ['a', 'b', 'c', 'Enquete: Café / Chá'] } }
+    expect(vagasDoPost({ ...p, opcoes: ['Café', 'Chá'] }).enquete).toEqual({ pergunta: 'Você prefere?', opcoes: ['Café', 'Chá'] })
+  })
   test('enquete e caixinha dos stories', () => {
     const e = vagasDoPost({ titulo: 'Você prefere?', enquete: true, gancho: 'Vote', meio: 'Enquete: Café / Chá' })
     expect(e.enquete).toEqual({ pergunta: 'Você prefere?', opcoes: ['Café', 'Chá'] })

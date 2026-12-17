@@ -197,3 +197,22 @@ describe('arte única do feed com título afirmativo exige modelo com frase de a
     expect(escolherModelos(car, { nicho: 'advocacia', fotos: SEIS }).filter(Boolean).some((x) => !MODELOS.find((m) => m.id === x.id).apoio)).toBe(true)
   })
 })
+
+describe('story de enquete nunca desenha a pergunta', () => {
+  const POST_ENQ = {
+    rede: 'instagram', tipo: 'stories', titulo: 'Você já se deu um abraço hoje?',
+    legenda: 'Conta pra gente.\n\nUm segundo.\n\nOutro.\n\nMais um.\n\nEnquete: Sim / Ainda não',
+  }
+  test('40 posts com fotos: só m26 (ou null), nunca m9/m36', async () => {
+    const { pecasDaArte } = await import('../../app/src/cliente/situacao.js')
+    const pecas = pecasDaArte(POST_ENQ, { nome: 'X' }, { id: 'criadora' }, [])
+    expect(pecas.enquete).toBe(true)
+    expect(pecas.opcoes).toEqual(['Sim', 'Ainda não'])
+    const seq = Array.from({ length: 40 }, (_, i) => ({ id: `e${i}`, lugar: 'story', tom: i % 2 ? 'intimo' : 'leve', pecas }))
+    const r = escolherModelos(seq, { nicho: 'autoestima feminina', fotos: SEIS })
+    r.filter(Boolean).forEach((x) => expect(x.id).toBe('m26'))
+    expect(r.filter(Boolean).length).toBeGreaterThan(0)
+    expect(r.map((x) => x?.id)).not.toContain('m9')
+    expect(r.map((x) => x?.id)).not.toContain('m36')
+  })
+})

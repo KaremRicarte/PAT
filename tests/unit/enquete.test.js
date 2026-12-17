@@ -70,4 +70,6 @@ test('ehStoryDeEnquete concorda com enqueteDoPost nos casos de borda', () => {
   ]
   for (const c of casos) expect(ehStoryDeEnquete(c)).toBe(Boolean(enqueteDoPost(c)))
   expect(enqueteDoPost(casos[6]).opcoes).toEqual(['a', 'b'])
+  expect(enqueteDoPost(casos[5])).toBeNull() // 3 opções: não é enquete (o adesivo tem duas)
+  expect(enqueteDoPost({ ...story, legenda: 'Enquete: a / ' })).toBeNull()
 })

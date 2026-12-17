@@ -212,9 +212,11 @@ function cartaoDoPacote(post, negocio, ramo, produtos) {
 // { pergunta, opcoes: [a, b] } quando é Instagram + stories + linha "Enquete: a / b" na legenda + título; senão null.
 export function enqueteDoPost(post) {
   if (post?.rede !== 'instagram' || post?.tipo !== 'stories') return null
-  const m = /^Enquete:\s*(.+?)\s*\/\s*(.+?)\s*$/m.exec(post.legenda ?? '')
+  const linha = /^Enquete:\s*(.+?)\s*$/m.exec(post.legenda ?? '')?.[1]
+  const opcoes = linha ? linha.split('/').map((x) => x.trim()) : []
   const pergunta = (post.titulo ?? '').trim()
-  return m && pergunta ? { pergunta, opcoes: [m[1], m[2]] } : null
+  // exatamente duas opções (o adesivo do Instagram tem duas); 3 ou mais -> não é enquete
+  return opcoes.length === 2 && opcoes.every(Boolean) && pergunta ? { pergunta, opcoes } : null
 }
 export const ehStoryDeEnquete = (post) => Boolean(enqueteDoPost(post))
 
@@ -225,7 +227,8 @@ export function pecasDaArte(post, negocio, ramo, produtos = []) {
   const convite = par.length < 2 ? '' : par.length <= 3 ? par[par.length - 1] : par[par.length - 2]
   const modo = negocio.assinatura
   // story em enquete: a arte deixa o espaço do adesivo de enquete (sem a pergunta nem a enquete desenhadas)
-  const enquete = ehStoryDeEnquete(post)
+  const dadosEnquete = enqueteDoPost(post)
+  const enquete = Boolean(dadosEnquete)
   const insta = (negocio.insta ?? '').trim()
   const pacote = cartaoDoPacote(post, negocio, ramo, produtos)
   // roteiro da criadora: a última página é o último parágrafo dela, inteiro (artes/texto.js fechoDoRoteiro)
@@ -235,6 +238,7 @@ export function pecasDaArte(post, negocio, ramo, produtos = []) {
     titulo: post.titulo,
     gancho: enquete ? '' : par[0] ?? '', // story de enquete: a arte não escreve a pergunta (o adesivo do Instagram leva)
     enquete,
+    ...(dadosEnquete ? { opcoes: dadosEnquete.opcoes } : {}),
     meio: par.length >= 3 ? par[1] : '',
     convite,
     // carrossel: o texto da legenda dividido em páginas (artes/texto.js)

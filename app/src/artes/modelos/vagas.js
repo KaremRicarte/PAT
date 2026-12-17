@@ -59,10 +59,15 @@ function vagasCruas(pecas) {
     v.tituloSemPalavra = palavras.slice(0, -1).join(' ')
   }
   const linhas = linhasDoPost(p)
-  const enquete = p.enquete ? linhas.map((l) => /^Enquete:\s*(.+)$/i.exec(l)?.[1]).find(Boolean) : null
-  if (enquete) {
-    const opcoes = enquete.split('/').map((x) => x.trim()).filter(Boolean)
-    if (opcoes.length >= 2) v.enquete = { pergunta: titulo, opcoes }
+  // as opções vêm da mesma regra do post (pecas.opcoes); sem elas, procura a linha "Enquete:" em qualquer parágrafo
+  const doTexto = () => {
+    const l = linhas.map((x) => /^Enquete:\s*(.+)$/i.exec(x)?.[1]).find(Boolean)
+    const o = l ? l.split('/').map((x) => x.trim()) : []
+    return o.length === 2 && o.every(Boolean) ? o : null
+  }
+  const opcoes = p.enquete ? (Array.isArray(p.opcoes) && p.opcoes.length === 2 ? p.opcoes.map((x) => String(x).trim()) : doTexto()) : null
+  if (p.enquete) {
+    if (opcoes && titulo) v.enquete = { pergunta: titulo, opcoes }
   } else {
     if (p.gancho) {
       // título afirmativo (sem "?"): o gancho sozinho deixaria a ideia pela metade, então a frase de apoio leva também
