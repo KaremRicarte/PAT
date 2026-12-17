@@ -5,6 +5,7 @@ import { situacaoDoPost, diaPorExtenso, chaveFormato, rotuloOcasiao } from './si
 import { aplicarAcao, gravarMudanca, arquivosParaSalvar, trocasRestantes, LIMITE_TROCAS, rotuloDoBaixar } from './acoesPost.js'
 import { entregar, baixarArquivos, modoDoAparelho, aparelhoEnvia, enviarParaRede } from './salvarArquivo.js'
 import { textoParaCopiar, linhaDoWhatsApp } from './mes.js'
+import { enqueteDoPost, textoDoEnvio, dicaDoEnvio, quadroDaEnquete } from './enquete.js'
 import { medidaDaArte } from '../artes/texto.js'
 import { desenharPaginas, gerarImagens, gerarVideoDeFotos, previaDaMontagem, paraPng, telaServeDeArquivo } from '../artes/imagens.js'
 import { codigoDoErro } from '../artes/video.js'
@@ -161,8 +162,9 @@ export function telaPost(ctx, post, aoVoltar) {
   // ---------- legenda, hashtags e roteiro ----------
   // "Escrevendo…" enquanto a IA reescreve a legenda para a foto nova (região viva: o leitor de tela avisa)
   const escrevendo = el('p', { class: 'pequeno muted', role: 'status', hidden: true })
+  const enquete = enqueteDoPost(post)
   function desenharTextos() {
-    textos.replaceChildren(escrevendo, el('div', { class: 'texto-post' },
+    textos.replaceChildren(...filhosValidos([escrevendo, enquete ? quadroDaEnquete(enquete) : null, el('div', { class: 'texto-post' },
       el('p', { class: 'legenda', texto: post.legenda }),
       // pacote de viagem: a chamada para o WhatsApp da empresa (vai junto ao copiar e ao enviar)
       ...[linhaDoWhatsApp(post, ctx)].filter(Boolean).map((linha) => el('p', { class: 'legenda', texto: linha })),
@@ -170,8 +172,7 @@ export function telaPost(ctx, post, aoVoltar) {
       post.roteiro
         ? el('div', { class: 'roteiro' }, el('h2', { texto: t('mes.roteiro') }),
           el('p', { class: 'legenda', texto: post.roteiro.replace(/^Como montar: /, '') }))
-        : null),
-    copiar)
+        : null), copiar]))
   }
 
   // ---------- botões que guardam estado (ficam os mesmos entre um desenho e outro) ----------
@@ -201,7 +202,7 @@ export function telaPost(ctx, post, aoVoltar) {
   const rotuloEnviar = t(`post.enviar.${post.rede}.${post.tipo}`) // ex.: "Enviar para o Instagram – Story"
   const enviar = aparelhoEnvia() && (ehLista || (medida && post.formato !== 'gravar'))
     ? el('button', { type: 'button', 'data-acao': 'enviar', texto: rotuloEnviar }) : null
-  const sobreEnviar = enviar ? el('p', { class: 'pequeno muted', texto: t(`post.enviar.dica.${post.rede}.${post.tipo}`) }) : null
+  const sobreEnviar = enviar ? el('p', { class: 'pequeno muted', texto: dicaDoEnvio(post) }) : null
   // Os arquivos ficam prontos depois do desenho (o compartilhar não pode esperar depois do toque).
   function atualizarEnviar() {
     if (!enviar) return
@@ -211,7 +212,7 @@ export function telaPost(ctx, post, aoVoltar) {
     enviar.textContent = enviar.disabled ? t('post.baixando') : rotuloEnviar
   }
   enviar?.addEventListener('click', () => {
-    const texto = textoParaCopiar(post, ctx)
+    const texto = textoDoEnvio(post, ctx)
     // Tudo no mesmo toque, sem await antes: o compartilhar e o copiar pedem o gesto.
     const envio = enviarParaRede({ arquivos: ehLista ? null : ehMontagem ? videoPronto : arquivos, texto })
     const copia = ehLista ? Promise.resolve(false)
