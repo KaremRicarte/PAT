@@ -6,6 +6,7 @@ import { t } from '../textos.js'
 import { logoBranca, logoNaCor } from './logoBranca.js'
 import { desenharIcone, fechoEmLinhas } from './desenho.js'
 import { corTexto } from './texto.js'
+import { adesivoDaEnquete } from './adesivo.js'
 
 // ---------- escolha da arte de cada post ----------
 
@@ -661,6 +662,21 @@ function vitrine(f) {
   assinar(f, '#ffffff')
 }
 
+// Story de enquete: sem o título-pergunta nem a enquete desenhada. Fica o fundo da marca (ou a foto de borda a borda),
+// o nome no alto, a assinatura e o rabisco apontando para o espaço livre onde o cliente cola o adesivo do Instagram.
+function capaDeEnquete(f) {
+  const { ctx, W, H, u } = f, tinta = f.foto ? '#ffffff' : sobre(f.c1, f.tinta, '#ffffff')
+  ctx.fillStyle = f.c1; ctx.fillRect(0, 0, W, H)
+  if (f.foto) fotoDeFundo(f)
+  else {
+    ctx.strokeStyle = alfa(tinta, 0.4); ctx.lineWidth = 0.35 * u
+    circulo(ctx, W - 4 * u, H * 0.22, 30 * u); ctx.stroke(); circulo(ctx, W - 4 * u, H * 0.22, 22 * u); ctx.stroke()
+  }
+  rotulo(f, marca(f), 9 * u, 8 * u, 2.8 * u, alfa(tinta, f.foto ? 0.85 : 0.7), { maxW: W * 0.6 })
+  adesivoDaEnquete(f, tinta, f.corrido(600))
+  assinar(f, tinta)
+}
+
 const CAPAS = { papel, arco: arcoCapa, bilhete, cor: corCheia, pergunta, horizonte, ondas, pedra, cartao, janela, vitrine }
 
 // ---------- páginas de dentro do carrossel: o texto da legenda, uma ideia por página ----------
@@ -909,12 +925,14 @@ function interna(f, item) {
 
 // Desenha a arte `arte` (id da FAMILIA) no ctx. tipo: 'feed', 'stories', 'capa' (capa de vídeo) ou 'car' (carrossel).
 // `estilo`: o estilo do ramo (sereno, elegante, sobrio, varejo), que dá as fontes.
-export function desenharDaFamilia(ctx, { arte, estilo, pecas, cores, foto = null, logo = null, W, H, tipo, pagina = 1, paginas = 1 }) {
+export function desenharDaFamilia(ctx, { arte, estilo, pecas, cores, foto = null, logo = null, W, H, tipo, pagina = 1, paginas = 1, previa = false }) {
   const item = FAMILIA.find((f) => f.id === arte) ?? FAMILIA[0]
   const f = folha(ctx, { pecas, cores, logo, foto, estilo, W, H, tipo, pagina, paginas })
+  f.previa = previa // só na tela: o contorno do espaço do adesivo (adesivo.js)
   ctx.save()
   ctx.clearRect(0, 0, W, H)
-  if (tipo === 'car' && pagina > 1) interna(f, item)
+  if (pecas.enquete && tipo === 'stories') capaDeEnquete(f)
+  else if (tipo === 'car' && pagina > 1) interna(f, item)
   else CAPAS[item.id](f)
   ctx.restore()
 }

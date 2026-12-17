@@ -1,5 +1,5 @@
 // Liga o desenho aos dados: carrega foto e logo do Storage, espera as fontes e gera os PNGs.
-import { pecasDaArte, fotoDoPost, fotosDoPost } from '../cliente/situacao.js'
+import { pecasDaArte, fotoDoPost, fotosDoPost, ehStoryDeEnquete } from '../cliente/situacao.js'
 import { lookDoRamo, fontesDoLook } from './looks.js'
 import { medidaDaArte, assinaturaDaArte, nomeNoAlto } from './texto.js'
 import { desenharArte } from './desenho.js'
@@ -158,17 +158,21 @@ export function soltarCanvas(canvas) {
   canvas.height = 0
 }
 
+// A arte da tela já serve de arquivo, exceto no story de enquete (a tela tem o contorno do adesivo).
+export const telaServeDeArquivo = (post) => !ehStoryDeEnquete(post)
+
 export const paraPng = (canvas) => new Promise((ok, falha) => canvas.toBlob((b) => (b ? ok(b) : falha(new Error('PNG não gerado'))), 'image/png'))
 
 // Um canvas por página da arte, no tamanho real (a arte grande da tela do post). [] se o post não tem arte.
-export async function desenharPaginas(supabase, post, ctxDados) {
+// `previa`: só para mostrar na tela (o story de enquete ganha o contorno do espaço do adesivo); nunca para arquivo.
+export async function desenharPaginas(supabase, post, ctxDados, { previa = false } = {}) {
   const arte = await prepararArte(supabase, post, ctxDados)
   if (!arte) return []
   const telas = []
   try {
     for (let pagina = 1; pagina <= arte.paginas; pagina++) {
       const c = novaTela(arte.W, arte.H)
-      desenharArte(c.getContext('2d'), { ...arte.opcoes, pagina })
+      desenharArte(c.getContext('2d'), { ...arte.opcoes, pagina, previa })
       telas.push(c)
     }
   } finally {

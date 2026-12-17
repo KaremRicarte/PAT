@@ -204,10 +204,10 @@ describe('fotos reprovadas pela análise', () => {
   })
 })
 
-test('pecasDaArte: story em enquete mostra a pergunta e chama para o adesivo', () => {
+test('pecasDaArte: story em enquete só marca a enquete (a arte não escreve a pergunta nem chama para a enquete)', () => {
   const post = { tipo: 'stories', titulo: 'Você já conhece Gramado no Natal?', legenda: 'Você já conhece Gramado no Natal?\n\nEnquete: Já conheço / Quero conhecer' }
   const p = pecasDaArte(post, { nome: 'Malibu' }, { noPromo: false })
-  expect(p).toMatchObject({ titulo: 'Você já conhece Gramado no Natal?', gancho: 'Vote na enquete aqui embaixo', enquete: true })
+  expect(p).toMatchObject({ titulo: 'Você já conhece Gramado no Natal?', gancho: '', enquete: true })
 })
 
 test('fotoDoPost: mesmo item, mesma ordem, meses diferentes -> fotos diferentes', () => {

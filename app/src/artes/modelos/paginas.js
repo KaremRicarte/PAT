@@ -3,6 +3,7 @@
 // formas primeiro e só texto depois do primeiro texto, texto só do post (vagas, blocos ou fecho do post), tudo acima
 // do pé (PE) da assinatura. Quem decide qual modelo entra em qual página é modelosDoCarrossel (Task 7); aqui só desenha.
 import { montar, pintar, misturar, alfa, paginaDaVez } from '../familia.js'
+import { adesivoDaEnquete } from '../adesivo.js'
 import { pretoBranco, sepia, quente } from './filtros.js'
 import { bordaRasgada, polaroid } from './pecas.js'
 import { enfeitesDoNicho, desenharEnfeite } from './enfeites.js'
@@ -204,36 +205,14 @@ function m9(f, v, [foto]) {
   assinatura(f, '#ffffff')
 }
 
-// ---------- 26. Story com enquete: foto em preto e branco, rabisco à mão e a enquete do post ----------
+// ---------- 26. Story com enquete: foto em preto e branco e o rabisco à mão apontando para o espaço do adesivo ----------
 function m26(f, v, [foto]) {
-  const { ctx, W, H, u } = f, k = coresDoModelo(f)
+  const { ctx, W, H } = f, k = coresDoModelo(f)
   desenharFiltrada(ctx, foto, 0, 0, W, H, (d) => pretoBranco(d, 1.15), { foco: [0.5, 0.3] })
   granulado(f, 0.07)
   pe(f)
-  const enq = v.enquete
-  if (enq) {
-    const sw = 72 * u, sx = (W - sw) / 2, pad = 5 * u, [o1, o2] = enq.opcoes
-    const q = montar(ctx, enq.pergunta, { tam: 4.8 * u, min: 0.5, largura: sw - 8 * u, altura: 30 * u, fonte: corpo(f, 700), lh: 1.2 })
-    const op = [o1, o2].map((t) => montar(ctx, t, { tam: 5.4 * u, min: 0.4, largura: sw / 2 - 5 * u, altura: 14 * u, fonte: corpo(f, 800), lh: 1.1 }))
-    const oh = Math.max(op[0].h, op[1].h) + 5 * u, sh = pad + q.h + 4 * u + oh
-    const y = Math.min(H - 22 * u, fim(f) - 2 * u) - sh, yDiv = y + pad + q.h + 4 * u
-    // o rabisco à mão em cima da enquete, apontando para ela
-    const kx = 18 * u, ky = y - 2 * u - 25.6 * u, p = (a, b) => [kx + a * 0.64 * u, ky + b * 0.64 * u]
-    ctx.save(); ctx.strokeStyle = k.rosa; ctx.lineWidth = 1.5 * u; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
-    ctx.beginPath(); ctx.moveTo(...p(4, 30))
-    ctx.bezierCurveTo(...p(20, 8), ...p(34, 36), ...p(50, 16)); ctx.bezierCurveTo(...p(62, 2), ...p(72, 30), ...p(92, 10))
-    ctx.moveTo(...p(84, 6)); ctx.lineTo(...p(92, 10)); ctx.lineTo(...p(88, 18)); ctx.stroke(); ctx.restore()
-    // o cartão da enquete
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 5 * u; ctx.shadowOffsetY = 2 * u
-    cantos(ctx, sx, y, sw, sh, 4 * u); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore()
-    ctx.save(); cantos(ctx, sx, y, sw, sh, 4 * u); ctx.clip()
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(sx, y, sw, sh)
-    ctx.fillStyle = '#eeeeee'; ctx.fillRect(sx, yDiv, sw, 0.3 * u); ctx.fillRect(sx + sw / 2 - 0.15 * u, yDiv, 0.3 * u, sh - (yDiv - y))
-    ctx.restore()
-    pintar(ctx, q, sx + 4 * u, y + pad, '#111111', { alinhar: 'center', largura: sw - 8 * u })
-    pintar(ctx, op[0], sx + 2.5 * u, yDiv + 3 * u, k.forte, { alinhar: 'center', largura: sw / 2 - 5 * u })
-    pintar(ctx, op[1], sx + sw / 2 + 2.5 * u, yDiv + 3 * u, legivel('#c07a2c', '#ffffff', 4.5), { alinhar: 'center', largura: sw / 2 - 5 * u })
-  }
+  // sem cartão e sem a pergunta: fica o espaço livre para o adesivo de enquete do Instagram, com o rabisco apontando
+  if (v.enquete) adesivoDaEnquete(f, k.rosa, mao, '#ffffff')
   assinatura(f, '#ffffff', { sombra: true })
 }
 

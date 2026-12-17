@@ -10,10 +10,11 @@ function tempoLigado() {
 }
 const agora = () => globalThis.performance?.now?.() ?? Date.now()
 
-export function desenharModelo(ctx, { modelo, estilo, pecas, cores, logo = null, W, H, tipo, pagina = 1, paginas = 1, nicho = null }) {
+export function desenharModelo(ctx, { modelo, estilo, pecas, cores, logo = null, W, H, tipo, pagina = 1, paginas = 1, nicho = null, previa = false }) {
   const medir = tempoLigado()
   const t0 = medir ? agora() : 0
   const f = folha(ctx, { pecas, cores, logo, foto: modelo.fotos[0] ?? null, estilo, W, H, tipo, pagina, paginas, nicho })
+  f.previa = previa // só na tela: o contorno do espaço do adesivo (adesivo.js)
   ctx.save()
   try {
     ctx.clearRect(0, 0, W, H)

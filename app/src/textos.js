@@ -462,7 +462,7 @@ const pt = {
   'post.montando': 'Montando o vídeo… {p}%',
   'post.montando.dica': 'Mantenha a tela aberta enquanto o vídeo é montado.',
   'post.mais': 'Mais opções',
-  'arte.enquete': 'Vote na enquete aqui embaixo',
+  'arte.enquete.espaco': 'Adesivo da enquete aqui',
   'post.refazer1': '🔄 Refazer este post',
   'refazer1.titulo': 'Refazer este post',
   'refazer1.dica.item': 'Corrija os dados de {nome}, se precisar. O PAT refaz só este post, no mesmo dia e com a estratégia do mês.',

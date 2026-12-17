@@ -6,7 +6,7 @@ import { aplicarAcao, gravarMudanca, arquivosParaSalvar, trocasRestantes, LIMITE
 import { entregar, baixarArquivos, modoDoAparelho, aparelhoEnvia, enviarParaRede } from './salvarArquivo.js'
 import { textoParaCopiar, linhaDoWhatsApp } from './mes.js'
 import { medidaDaArte } from '../artes/texto.js'
-import { desenharPaginas, gerarImagens, gerarVideoDeFotos, previaDaMontagem, paraPng } from '../artes/imagens.js'
+import { desenharPaginas, gerarImagens, gerarVideoDeFotos, previaDaMontagem, paraPng, telaServeDeArquivo } from '../artes/imagens.js'
 import { codigoDoErro } from '../artes/video.js'
 import { abrirTrocaDeFoto, gravarEscolhaDeFoto, opcoesDeFoto } from './trocarFoto.js'
 import { montarReprovar } from './reprovarDialogo.js'
@@ -131,7 +131,7 @@ export function telaPost(ctx, post, aoVoltar) {
         arte.replaceChildren(previa.canvas)
         return
       }
-      const telas = await desenharPaginas(supabase, post, ctx)
+      const telas = await desenharPaginas(supabase, post, ctx, { previa: true })
       if (vez !== vezDaArte) return
       if (!arte.isConnected || !telas.length) { preparando = false; return atualizarBaixar() }
       prepararArquivos(telas, vez)
@@ -148,7 +148,8 @@ export function telaPost(ctx, post, aoVoltar) {
 
   async function prepararArquivos(telas, vez) {
     try {
-      const blobs = await Promise.all(telas.map(paraPng))
+      // story de enquete: a tela tem o contorno do adesivo; o arquivo é desenhado de novo, sem ele
+      const blobs = telaServeDeArquivo(post) ? await Promise.all(telas.map(paraPng)) : await gerarImagens(supabase, post, ctx)
       if (vez === vezDaArte) arquivos = arquivosParaSalvar(post, blobs, 'png')
     } catch (e) {
       console.error(e)

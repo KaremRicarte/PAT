@@ -8,6 +8,7 @@ import { logoNaCor } from './logoBranca.js'
 import { arteTipografica } from './tipografica.js'
 import { faixaDaData } from './temas.js'
 import { desenharModelo } from './modelos/desenhar.js'
+import { adesivoDaEnquete } from './adesivo.js'
 
 // ---------- peças básicas ----------
 
@@ -586,15 +587,21 @@ function fundoComFoto(f, foto) {
 
 // Arte única (drawSingle). Vertical (Stories, Status, capa de vídeo): rótulo e frase no alto, sem a enquete.
 // Feed: título e uma frase de apoio embaixo.
-function arteUnica(f, { pecas, foto, logo, capaDeVideo }) {
+function arteUnica(f, { pecas, foto, logo, capaDeVideo, previa = false }) {
+  f.previa = previa
   if (pecas.pacote) return arteDoPacote(f, { pecas, foto, logo })
   const { u, H, W } = f
   const tinta = fundoComFoto(f, foto)
   const topo = 17 * u, fundo = H - 20 * u
   rotulo(f, pecas.rotulo, 9 * u, tinta)
   if (H > W) {
-    // story em enquete: a pergunta (título) em destaque
-    const frase = capaDeVideo || pecas.enquete ? pecas.titulo : (pecas.gancho || pecas.titulo)
+    if (pecas.enquete && !capaDeVideo) {
+      // story em enquete: sem a pergunta nem a enquete desenhadas; o espaço livre é do adesivo do Instagram
+      adesivoDaEnquete(f, tinta, (tam) => `600 ${tam}px ${f.look.fb}`)
+      faixa(f)
+      return assinar(f, pecas.assinatura, logo, tinta)
+    }
+    const frase = capaDeVideo ? pecas.titulo : (pecas.gancho || pecas.titulo)
     // Com selo: o título fica no alto e o selo logo abaixo dele (acima da assinatura).
     const reserva = pecas.preco ? medirSelo(f, pecas.preco).h + 4 * u : 0
     const tit = montarTitulo(f, frase, 9.5 * u, fundo - topo - reserva)
@@ -670,12 +677,13 @@ function paginaDoCarrossel(f, { pecas, foto, logo, pagina }) {
 // `capaDeVideo`: na capa do vídeo a frase de cima é o título.
 // `pecas.assinatura` já deve vir pronta (assinaturaDaArte).
 // `arte`: id da família de artes (familia.js). Posts com preço seguem a composição de antes (o selo de preço mora nela).
+// `previa`: só nos desenhos de tela; o espaço do adesivo da enquete ganha um contorno (o arquivo sai sem).
 // `modelos`: um por página (comFoto.js; { id, fotos: imagens } ou null): post com foto sai no modelo da página;
 // sem foto, sem modelo, capa de vídeo ou com preço, como antes. `nicho`: o do cliente, para os enfeites dos modelos.
-export function desenharArte(ctx, { pecas, look, cores, foto = null, logo = null, W, H, pagina = 1, paginas = 1, capaDeVideo = false, arte = null, modelos = null, nicho = null }) {
+export function desenharArte(ctx, { pecas, look, cores, foto = null, logo = null, W, H, pagina = 1, paginas = 1, capaDeVideo = false, arte = null, modelos = null, nicho = null, previa = false }) {
   const modelo = modelos?.[pagina - 1] ?? null
   // Turismo sem foto: a arte tipográfica (a palavra-tema ao fundo e o título num balão), no lugar das formas abstratas
-  const tipografica = !foto && pecas.palavra && !pecas.preco && !pecas.pacote && (paginas <= 1 || pagina === 1)
+  const tipografica = !foto && pecas.palavra && !pecas.enquete && !pecas.preco && !pecas.pacote && (paginas <= 1 || pagina === 1)
   if (tipografica) {
     const f = folha(ctx, { look, cores, W, H })
     ctx.save()
@@ -684,18 +692,18 @@ export function desenharArte(ctx, { pecas, look, cores, foto = null, logo = null
     ctx.restore()
   } else if (modelo && foto && !capaDeVideo && !pecas.preco && !pecas.pacote) {
     const tipo = paginas > 1 ? 'car' : H > W * 1.5 ? 'stories' : 'feed'
-    desenharModelo(ctx, { modelo, estilo: nomeDoEstilo(look), pecas, cores, logo, W, H, tipo, pagina, paginas, nicho })
+    desenharModelo(ctx, { modelo, estilo: nomeDoEstilo(look), pecas, cores, logo, W, H, tipo, pagina, paginas, nicho, previa })
   } else if (arte && !pecas.preco && !pecas.pacote) {
     // o cartão do pacote (Turismo) também segue a composição de preço, mesmo sem preço (Ocultar preço)
     const tipo = paginas > 1 ? 'car' : capaDeVideo ? 'capa' : H > W ? 'stories' : 'feed'
-    desenharDaFamilia(ctx, { arte, estilo: nomeDoEstilo(look), pecas, cores, foto, logo, W, H, tipo, pagina, paginas })
+    desenharDaFamilia(ctx, { arte, estilo: nomeDoEstilo(look), pecas, cores, foto, logo, W, H, tipo, pagina, paginas, previa })
   } else {
     // as artes de preço podem ter cores próprias da data (Black Friday: tarjas e selo pretos)
     const f = folha(ctx, { look, cores: cores.precos ?? cores, W, H })
     ctx.save()
     ctx.clearRect(0, 0, W, H)
     if (paginas > 1) paginaDoCarrossel(f, { pecas, foto, logo, pagina })
-    else arteUnica(f, { pecas, foto, logo, capaDeVideo })
+    else arteUnica(f, { pecas, foto, logo, capaDeVideo, previa })
     ctx.restore()
   }
   // post de uma data especial: a faixa da data no alto do feed (só arte única: o carrossel tem a numeração no alto,
