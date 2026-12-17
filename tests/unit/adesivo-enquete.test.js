@@ -97,3 +97,12 @@ test('o arquivo do story de enquete é desenhado de novo, sem o contorno da tela
   expect(telaServeDeArquivo({ tipo: 'stories', legenda: 'Só um story' })).toBe(true)
   expect(telaServeDeArquivo({ tipo: 'feed', legenda: 'Enquete: a / b' })).toBe(true)
 })
+
+test('a pílula escura atrás do aviso só existe com previa', () => {
+  const pilula = (r) => r.ops.filter((o) => o.op === 'fill').length
+  for (const nome of Object.keys(CAMINHOS)) {
+    const com = desenhar(CAMINHOS[nome]({ previa: true })), sem = desenhar(CAMINHOS[nome]({ previa: false }))
+    expect(pilula(com), nome).toBeGreaterThan(pilula(sem))
+    expect(com.textos.filter((x) => x === t('arte.enquete.espaco'))).toHaveLength(1)
+  }
+})

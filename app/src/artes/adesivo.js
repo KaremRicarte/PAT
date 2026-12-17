@@ -34,12 +34,22 @@ export function rabiscoDoAdesivo(f, cor) {
 export function contornoDoAdesivo(f, cor, fonte) {
   if (!f.previa) return
   const { ctx, u } = f, e = espacoDoAdesivo(f), tam = 3.4 * u
+  const cx = e.x + e.w / 2, cy = e.y + e.h / 2
   ctx.save()
-  ctx.strokeStyle = cor; ctx.lineWidth = 0.6 * u; ctx.setLineDash([2.2 * u, 1.6 * u])
+  ctx.setLineDash([2.2 * u, 1.6 * u])
+  // sob o traço, um traço escuro e mais grosso: o contorno lê em fundo claro e escuro
+  ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1.4 * u
+  cantos(ctx, e.x, e.y, e.w, e.h, 4 * u); ctx.stroke()
+  ctx.strokeStyle = cor; ctx.lineWidth = 0.6 * u
   cantos(ctx, e.x, e.y, e.w, e.h, 4 * u); ctx.stroke()
   ctx.setLineDash([])
-  ctx.font = fonte(tam); ctx.fillStyle = cor; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-  ctx.fillText(t('arte.enquete.espaco'), e.x + e.w / 2, e.y + e.h / 2, e.w - 6 * u)
+  // o texto sobre uma pílula escura semitransparente
+  ctx.font = fonte(tam); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  const tw = Math.min(ctx.measureText(t('arte.enquete.espaco')).width, e.w - 10 * u), ph = tam * 1.9, pw = tw + 4 * u
+  ctx.fillStyle = 'rgba(0,0,0,.45)'
+  cantos(ctx, cx - pw / 2, cy - ph / 2, pw, ph, ph / 2); ctx.fill()
+  ctx.fillStyle = '#ffffff'
+  ctx.fillText(t('arte.enquete.espaco'), cx, cy, e.w - 10 * u)
   ctx.restore()
 }
 
