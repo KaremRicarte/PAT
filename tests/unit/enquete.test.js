@@ -1,5 +1,6 @@
 import { instalarFalsoDom } from './falsoDom.js'
 instalarFalsoDom()
+import { ehStoryDeEnquete } from '../../app/src/cliente/situacao.js'
 import { enqueteDoPost, textoDoEnvio, dicaDoEnvio, quadroDaEnquete, avisoDoEnvio } from '../../app/src/cliente/enquete.js'
 
 const story = {
@@ -48,4 +49,25 @@ test('avisoDoEnvio: enquete fala da pergunta; os outros posts mantêm o aviso da
   expect(avisoDoEnvio(story, true)).toContain('A pergunta da enquete está copiada')
   const feed = { rede: 'instagram', tipo: 'feed', titulo: 'x', legenda: 'Olá' }
   expect(avisoDoEnvio(feed, true)).toContain('A legenda está copiada')
+})
+
+test('avisoDoEnvio: enquete sem cópia pede para copiar a pergunta', () => {
+  expect(avisoDoEnvio(story, false)).toContain('Copie a pergunta da enquete')
+  expect(avisoDoEnvio({ rede: 'instagram', tipo: 'feed', titulo: 'x', legenda: 'Olá' }, false)).toContain('legenda')
+})
+
+test('ehStoryDeEnquete concorda com enqueteDoPost nos casos de borda', () => {
+  const casos = [
+    story,
+    { ...story, legenda: 'Enquete: só uma' },
+    { ...story, titulo: '   ' },
+    { ...story, rede: 'facebook' },
+    { ...story, rede: 'whatsapp', tipo: 'status' },
+    { ...story, legenda: 'Enquete: a / b / c' },
+    { ...story, legenda: 'Oi\r\nEnquete: a / b\r\nFim' },
+    { ...story, legenda: 'Enquete:   a   /   b   ' },
+    { ...story, legenda: undefined },
+  ]
+  for (const c of casos) expect(ehStoryDeEnquete(c)).toBe(Boolean(enqueteDoPost(c)))
+  expect(enqueteDoPost(casos[6]).opcoes).toEqual(['a', 'b'])
 })

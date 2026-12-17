@@ -93,8 +93,8 @@ describe('story sem enquete e status continuam como antes', () => {
 
 test('o arquivo do story de enquete é desenhado de novo, sem o contorno da tela', async () => {
   const { telaServeDeArquivo } = await import('../../app/src/artes/imagens.js')
-  expect(telaServeDeArquivo({ tipo: 'stories', legenda: 'Pergunta?\n\nEnquete: a / b' })).toBe(false)
-  expect(telaServeDeArquivo({ tipo: 'stories', legenda: 'Só um story' })).toBe(true)
+  expect(telaServeDeArquivo({ rede: 'instagram', tipo: 'stories', titulo: 'Pergunta?', legenda: 'Pergunta?\n\nEnquete: a / b' })).toBe(false)
+  expect(telaServeDeArquivo({ rede: 'instagram', tipo: 'stories', legenda: 'Só um story' })).toBe(true)
   expect(telaServeDeArquivo({ tipo: 'feed', legenda: 'Enquete: a / b' })).toBe(true)
 })
 

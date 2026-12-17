@@ -2,14 +2,10 @@
 import { t } from '../textos.js'
 import { el, aviso as avisoPadrao } from '../comum.js'
 import { textoParaCopiar } from './mes.js'
+import { enqueteDoPost } from './situacao.js'
 
-// { pergunta, opcoes: [a, b] } do story de enquete (linha "Enquete: a / b" na legenda); senão null.
-export function enqueteDoPost(post) {
-  if (post?.rede !== 'instagram' || post?.tipo !== 'stories') return null
-  const m = /^Enquete:\s*(.+?)\s*\/\s*(.+?)\s*$/m.exec(post.legenda ?? '')
-  const pergunta = (post.titulo ?? '').trim()
-  return m && pergunta ? { pergunta, opcoes: [m[1], m[2]] } : null
-}
+// A regra mora em situacao.js (a arte e o quadro usam a mesma).
+export { enqueteDoPost }
 
 // O que vai para a área de transferência no "Enviar": a pergunta (enquete) ou a legenda de sempre.
 export const textoDoEnvio = (post, ctx) => enqueteDoPost(post)?.pergunta ?? textoParaCopiar(post, ctx)
@@ -23,7 +19,11 @@ export function dicaDoEnvio(post) {
 }
 
 // O aviso depois do envio: com enquete (e cópia feita), diz que a pergunta foi copiada.
-export const avisoDoEnvio = (post, copiou) => t(copiou ? (enqueteDoPost(post) ? 'post.enviado.enquete' : 'post.enviado') : 'post.enviado.semlegenda')
+export function avisoDoEnvio(post, copiou) {
+  const enquete = Boolean(enqueteDoPost(post))
+  if (copiou) return t(enquete ? 'post.enviado.enquete' : 'post.enviado')
+  return t(enquete ? 'post.enviado.enquete.semcopia' : 'post.enviado.semlegenda')
+}
 
 // O quadro "Enquete para colar no Instagram": pergunta, opções e o botão de copiar.
 export function quadroDaEnquete(enquete, { aviso = avisoPadrao } = {}) {

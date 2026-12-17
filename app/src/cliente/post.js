@@ -162,8 +162,8 @@ export function telaPost(ctx, post, aoVoltar) {
   // ---------- legenda, hashtags e roteiro ----------
   // "Escrevendo…" enquanto a IA reescreve a legenda para a foto nova (região viva: o leitor de tela avisa)
   const escrevendo = el('p', { class: 'pequeno muted', role: 'status', hidden: true })
-  const enquete = enqueteDoPost(post)
   function desenharTextos() {
+    const enquete = enqueteDoPost(post)
     textos.replaceChildren(...filhosValidos([escrevendo, enquete ? quadroDaEnquete(enquete) : null, el('div', { class: 'texto-post' },
       el('p', { class: 'legenda', texto: post.legenda }),
       // pacote de viagem: a chamada para o WhatsApp da empresa (vai junto ao copiar e ao enviar)

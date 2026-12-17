@@ -208,8 +208,15 @@ function cartaoDoPacote(post, negocio, ramo, produtos) {
   }
 }
 
-// Story do Instagram com enquete (a legenda tem a linha "Enquete: a / b").
-export const ehStoryDeEnquete = (post) => post.tipo === 'stories' && /^Enquete: /m.test(post.legenda ?? '')
+// Story do Instagram com enquete: a regra única (arte limpa, caixa da pergunta e envio usam esta).
+// { pergunta, opcoes: [a, b] } quando é Instagram + stories + linha "Enquete: a / b" na legenda + título; senão null.
+export function enqueteDoPost(post) {
+  if (post?.rede !== 'instagram' || post?.tipo !== 'stories') return null
+  const m = /^Enquete:\s*(.+?)\s*\/\s*(.+?)\s*$/m.exec(post.legenda ?? '')
+  const pergunta = (post.titulo ?? '').trim()
+  return m && pergunta ? { pergunta, opcoes: [m[1], m[2]] } : null
+}
+export const ehStoryDeEnquete = (post) => Boolean(enqueteDoPost(post))
 
 // Textos da arte. Legenda: gancho (1º), meio (2º) e convite (penúltimo; o último se houver até 3).
 // produtos: os itens do cliente (para o cartão do pacote do Turismo).

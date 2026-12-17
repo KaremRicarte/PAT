@@ -205,7 +205,7 @@ describe('fotos reprovadas pela análise', () => {
 })
 
 test('pecasDaArte: story em enquete só marca a enquete (a arte não escreve a pergunta nem chama para a enquete)', () => {
-  const post = { tipo: 'stories', titulo: 'Você já conhece Gramado no Natal?', legenda: 'Você já conhece Gramado no Natal?\n\nEnquete: Já conheço / Quero conhecer' }
+  const post = { rede: 'instagram', tipo: 'stories', titulo: 'Você já conhece Gramado no Natal?', legenda: 'Você já conhece Gramado no Natal?\n\nEnquete: Já conheço / Quero conhecer' }
   const p = pecasDaArte(post, { nome: 'Malibu' }, { noPromo: false })
   expect(p).toMatchObject({ titulo: 'Você já conhece Gramado no Natal?', gancho: '', enquete: true })
 })
