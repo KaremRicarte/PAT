@@ -447,6 +447,7 @@ const pt = {
   'post.enviar.dica.tiktok.video': 'Na lista que abrir, toque em TikTok (ou em Instagram e escolha Reels). A legenda vai copiada: é só colar.',
   'post.enviar.dica.whatsapp.status': 'Na lista que abrir, toque em WhatsApp e escolha Meu status.',
   'post.enviar.dica.whatsapp.lista': 'Na lista que abrir, toque em WhatsApp e escolha sua lista de transmissão.',
+  'post.enviado.enquete': 'Pronto! A pergunta da enquete está copiada. Depois de postar, toque em ✓ Postei.',
   'post.enviado': 'Pronto! A legenda está copiada. Depois de postar, toque em ✓ Postei.',
   'post.enviado.semlegenda': 'Pronto! Copie a legenda e, depois de postar, toque em ✓ Postei.',
   'post.enviado.lista': 'Pronto! Depois de enviar, toque em ✓ Postei.',

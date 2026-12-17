@@ -5,7 +5,7 @@ import { situacaoDoPost, diaPorExtenso, chaveFormato, rotuloOcasiao } from './si
 import { aplicarAcao, gravarMudanca, arquivosParaSalvar, trocasRestantes, LIMITE_TROCAS, rotuloDoBaixar } from './acoesPost.js'
 import { entregar, baixarArquivos, modoDoAparelho, aparelhoEnvia, enviarParaRede } from './salvarArquivo.js'
 import { textoParaCopiar, linhaDoWhatsApp } from './mes.js'
-import { enqueteDoPost, textoDoEnvio, dicaDoEnvio, quadroDaEnquete } from './enquete.js'
+import { enqueteDoPost, textoDoEnvio, dicaDoEnvio, quadroDaEnquete, avisoDoEnvio } from './enquete.js'
 import { medidaDaArte } from '../artes/texto.js'
 import { desenharPaginas, gerarImagens, gerarVideoDeFotos, previaDaMontagem, paraPng, telaServeDeArquivo } from '../artes/imagens.js'
 import { codigoDoErro } from '../artes/video.js'
@@ -218,7 +218,7 @@ export function telaPost(ctx, post, aoVoltar) {
     const copia = ehLista ? Promise.resolve(false)
       : (navigator.clipboard?.writeText(texto) ?? Promise.reject(new Error('sem área de transferência'))).then(() => true, () => false)
     Promise.all([envio, copia]).then(([r, copiou]) => {
-      if (r === 'compartilhado') aviso(t(ehLista ? 'post.enviado.lista' : copiou ? 'post.enviado' : 'post.enviado.semlegenda'))
+      if (r === 'compartilhado') aviso(ehLista ? t('post.enviado.lista') : avisoDoEnvio(post, copiou))
       else if (r === 'sem-suporte') aviso(t('post.enviar.semsuporte'))
     }).catch((e) => { console.error(e); aviso(t('erro.geral')) })
   })

@@ -22,6 +22,9 @@ export function dicaDoEnvio(post) {
     : t(`post.enviar.dica.${post.rede}.${post.tipo}`)
 }
 
+// O aviso depois do envio: com enquete (e cópia feita), diz que a pergunta foi copiada.
+export const avisoDoEnvio = (post, copiou) => t(copiou ? (enqueteDoPost(post) ? 'post.enviado.enquete' : 'post.enviado') : 'post.enviado.semlegenda')
+
 // O quadro "Enquete para colar no Instagram": pergunta, opções e o botão de copiar.
 export function quadroDaEnquete(enquete, { aviso = avisoPadrao } = {}) {
   return el('section', { class: 'enquete-copiar', 'aria-labelledby': 'enquete-titulo' },

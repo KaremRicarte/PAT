@@ -1,6 +1,6 @@
 import { instalarFalsoDom } from './falsoDom.js'
 instalarFalsoDom()
-import { enqueteDoPost, textoDoEnvio, dicaDoEnvio, quadroDaEnquete } from '../../app/src/cliente/enquete.js'
+import { enqueteDoPost, textoDoEnvio, dicaDoEnvio, quadroDaEnquete, avisoDoEnvio } from '../../app/src/cliente/enquete.js'
 
 const story = {
   rede: 'instagram', tipo: 'stories', titulo: ' Você já pensou em viajar de trem? ',
@@ -42,4 +42,10 @@ test('quadroDaEnquete: título, pergunta, opções e botão que copia a pergunta
   await new Promise((r) => setTimeout(r, 0))
   expect(copiados).toEqual(['Você já pensou em viajar de trem?'])
   expect(avisos).toEqual(['Pergunta copiada'])
+})
+
+test('avisoDoEnvio: enquete fala da pergunta; os outros posts mantêm o aviso da legenda', () => {
+  expect(avisoDoEnvio(story, true)).toContain('A pergunta da enquete está copiada')
+  const feed = { rede: 'instagram', tipo: 'feed', titulo: 'x', legenda: 'Olá' }
+  expect(avisoDoEnvio(feed, true)).toContain('A legenda está copiada')
 })
