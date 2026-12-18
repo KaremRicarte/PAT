@@ -216,7 +216,7 @@ export function telaPost(ctx, post, aoVoltar) {
     const texto = textoDoEnvio(post, ctx)
     // Tudo no mesmo toque, sem await antes: o compartilhar e o copiar pedem o gesto.
     const envio = enviarParaRede({ arquivos: ehLista ? null : ehMontagem ? videoPronto : arquivos, texto })
-    const copia = ehLista ? Promise.resolve(false)
+    const copia = ehLista || !texto ? Promise.resolve(false)
       : (navigator.clipboard?.writeText(texto) ?? Promise.reject(new Error('sem área de transferência'))).then(() => true, () => false)
     Promise.all([envio, copia]).then(([r, copiou]) => {
       if (r === 'compartilhado') aviso(ehLista ? t('post.enviado.lista') : avisoDoEnvio(post, copiou))

@@ -333,6 +333,16 @@ describe('pergunta própria da enquete (enquete_pergunta)', () => {
     }
   })
 
+  it('ideia de Stories com enquete_pergunta: a pergunta do banco vale (com as opções da ideia); sem ela, a regra de sempre', () => {
+    const com = ideia({ formato: 'stories_enquete', gancho: 'Um gancho sem pergunta', enquete: ['Sim', 'Não'], enquete_pergunta: PERGUNTA })
+    const sem = ideia({ formato: 'stories_enquete', gancho: 'Praia ou serra?', enquete: ['Praia', 'Serra'] })
+    const s1 = gerarMes(pacote({ ideias: [com] })).find((p) => p.tipo === 'stories' && p.ideia_id === com.id)!
+    expect(s1.titulo).toBe(PERGUNTA)
+    expect(s1.legenda).toContain('Enquete: Sim / Não')
+    const s2 = gerarMes(pacote({ ideias: [sem] })).find((p) => p.tipo === 'stories' && p.ideia_id === sem.id)!
+    expect(s2.titulo).toBe('Praia ou serra?')
+  })
+
   it('refazerUmPost mantém a pergunta e a marca do story', () => {
     const com = ideia({ ramo: 'criadora', categoria: 'Engajamento', enquete: ['Já senti', 'Nunca senti'], enquete_pergunta: PERGUNTA })
     const pac = criadora({ ideias: [com] })

@@ -73,6 +73,14 @@ export function perguntaDaEnquete(f, pergunta, fonte, { topo = 17 * f.u, tam = 6
   }
   let tm = tam, linhas = quebrar(tm)
   while (topo + linhas.length * tm * 1.2 + 2 * pad > limite && tm > tam * 0.4) { tm *= 0.92; linhas = quebrar(tm) }
+  // no tamanho mínimo e ainda alta demais: corta as linhas que não cabem e termina a última com "…"
+  const cabem = Math.max(1, Math.floor((limite - topo - 2 * pad) / (tm * 1.2)))
+  if (linhas.length > cabem) {
+    linhas = linhas.slice(0, cabem)
+    let ultima = linhas[cabem - 1]
+    while (ultima && ctx.measureText(`${ultima}…`).width > larg - 2 * pad) ultima = ultima.slice(0, -1).trimEnd()
+    linhas[cabem - 1] = `${ultima}…`
+  }
   const lh = tm * 1.2, h = linhas.length * lh + 2 * pad
   const largTexto = Math.max(...linhas.map((l) => ctx.measureText(l).width)), pw = Math.min(larg, largTexto + 2 * pad)
   ctx.fillStyle = 'rgba(0,0,0,.6)'

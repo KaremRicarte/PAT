@@ -150,6 +150,10 @@ function criarDeps(): { deps: DepsMelhorar, pegar: (n: number) => Promise<PostDa
       if (error) throw error
       return (data ?? []).length > 0
     },
+    async perguntaDaIdeia(ideiaId) {
+      const l = await ler<{ enquete_pergunta: string | null }>(db.from('ideias').select('enquete_pergunta').eq('id', ideiaId).maybeSingle())
+      return l?.enquete_pergunta ?? null
+    },
     async fotoDoDia(post, clienteId) {
       const linhas = await ler<{ foto_path: string | null }[]>(db.from('posts').select('foto_path').eq('mes_id', post.mes_id)
         .eq('data', post.data).neq('id', post.id).like('foto_path', `${clienteId}/banco/%`).limit(1))

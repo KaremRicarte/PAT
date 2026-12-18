@@ -85,7 +85,7 @@ function lugaresDoPost(post, v) {
   if (post.lugar === 'capa') return ['capa']
   // status do WhatsApp: sem adesivo de enquete nem caixinha
   if (post.lugar === 'status') return ['story']
-  // story de enquete: só o modelo com espaço para o adesivo (nenhum desenha a pergunta); sem ele, a família
+  // story de enquete: só o modelo com espaço para o adesivo (a pergunta é desenhada na arte; as opções não); sem ele, a família
   if (post.lugar === 'story' && post.pecas?.enquete) return ['story-enquete']
   if (post.lugar === 'story') return ['story', ...(v.enquete ? ['story-enquete'] : []), ...(v.pergunta ? ['story-pergunta'] : [])]
   return []

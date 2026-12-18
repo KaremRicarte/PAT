@@ -95,6 +95,8 @@ export type DepsMelhorar = Omit<DepsImagens, 'escolher' | 'palavras' | 'gerar'> 
   alinharDia: (post: PostDaFila, clienteId: string) => Promise<void>,
   // muda só ia_estado, e só se o post ainda estiver 'trabalhando' com o mesmo ia_em ('fila' = adiado)
   marcar: (post: PostDaFila, estado: 'desistiu' | 'pulado' | 'fila') => Promise<void>,
+  // enquete_pergunta da ideia do banco (null = ideia sem pergunta ou não achada): story cujo título é essa pergunta só ganha foto
+  perguntaDaIdeia: (ideiaId: string) => Promise<string | null>,
   hoje: () => string,
 }
 
@@ -197,7 +199,10 @@ async function melhorarComPrazo(
   // ramos só de texto (advocacia, psicologia): post geral fica só texto, como fotoDoPost em situacao.js
   const soTexto = RAMOS[ramo].textOnly
   // criadora com "ideias sem IA": o post de ideia só ganha a foto do banco do nicho (sem IA nenhuma) e o texto fica
-  const soFoto = ctx.ideiasSemIa === true && ramo === 'criadora' && Boolean(post.ideia_id)
+  // story de enquete cuja pergunta veio pronta do banco (o título é a pergunta aprovada): só a foto, em qualquer ramo
+  const enqueteDoBanco = post.tipo === 'stories' && Boolean(post.ideia_id)
+    && (await deps.perguntaDaIdeia(post.ideia_id!).catch(() => null)) === post.titulo
+  const soFoto = (ctx.ideiasSemIa === true && ramo === 'criadora' && Boolean(post.ideia_id)) || enqueteDoBanco
 
   // cota do mês já esgotada: nem procura imagem (só a foto não gasta cota)
   const cota = soFoto ? null : await deps.restanteNoMes(clienteId)

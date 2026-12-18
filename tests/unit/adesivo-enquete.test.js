@@ -99,6 +99,19 @@ test('perguntaDaEnquete: sem texto não desenha nada', async () => {
   expect(textos).toHaveLength(0)
 })
 
+test('perguntaDaEnquete: pergunta enorme termina com reticências e nunca passa do limite', async () => {
+  const { perguntaDaEnquete } = await import('../../app/src/artes/adesivo.js')
+  const { ctx, textos } = contextoFalso(FORMA)
+  const f = { ctx, W: 1080, H: 1920, u: 10.8 }
+  const longa = 'palavra '.repeat(18).trim() + ' fim da pergunta que é longa demais?'.padEnd(10) // 150 caracteres
+  expect(longa.length).toBeGreaterThanOrEqual(150)
+  // fonte preferida grande: mesmo no tamanho mínimo as linhas passariam do limite
+  const r = perguntaDaEnquete(f, longa, (tm) => `${tm}px x`, { tam: 30 * f.u })
+  const e = espacoDoAdesivo(f)
+  expect(r.y + r.h).toBeLessThanOrEqual(e.y - 32 * f.u + 0.001)
+  expect(textos[textos.length - 1].s.endsWith('…')).toBe(true)
+})
+
 describe('story sem enquete e status continuam como antes', () => {
   test('story sem enquete desenha o título e não o espaço do adesivo', () => {
     const r = desenhar({ pecas: base({ enquete: false, gancho: '' }), previa: true })

@@ -7,8 +7,9 @@ import { enqueteDoPost } from './situacao.js'
 // A regra mora em situacao.js (a arte e o quadro usam a mesma).
 export { enqueteDoPost }
 
-// O que vai para a área de transferência no "Enviar": a pergunta (enquete) ou a legenda de sempre.
-export const textoDoEnvio = (post, ctx) => enqueteDoPost(post)?.pergunta ?? textoParaCopiar(post, ctx)
+// O que vai para a área de transferência no "Enviar": a legenda de sempre; na enquete, nada (a pergunta já está na arte
+// e a pessoa deixa a pergunta da figurinha em branco).
+export const textoDoEnvio = (post, ctx) => enqueteDoPost(post) ? '' : textoParaCopiar(post, ctx)
 
 // A dica abaixo do botão Enviar: com enquete, explica o adesivo e traz as opções.
 export function dicaDoEnvio(post) {

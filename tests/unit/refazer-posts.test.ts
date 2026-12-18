@@ -322,6 +322,18 @@ describe('Refazer com o banco de ideias', () => {
     const [[mudancas]] = (d.gravar as ReturnType<typeof vi.fn>).mock.calls
     expect(mudancas[0].campos.ideia_id).toBeNull()
   })
+  test('story de enquete do banco refeito volta para a fila (ia_estado fila): a fila só escolhe a foto', async () => {
+    const linhas = LINHAS.map((l) => ({ ...l, enquete_pergunta: `Pergunta ${l.id}?`, enquete: ['Sim', 'Não'] as [string, string] }))
+    const m2 = gerarMes({ ...pacote(ITENS), ideias: linhas })
+    const k = m2.findIndex((p) => p.enquete_do_banco)
+    expect(k).toBeGreaterThanOrEqual(0)
+    const alvo = { ...post, data: m2[k].data, rede: m2[k].rede, tipo: m2[k].tipo, formato: m2[k].formato, ordem: m2[k].ordem,
+      titulo: m2[k].titulo, produto_id: m2[k].produto_id, pilar: m2[k].pilar, ocasiao: m2[k].ocasiao, ideia_id: m2[k].ideia_id ?? null }
+    const d = deps({ postsQueFaltam: async () => [alvo], ideiasDoMes: vi.fn(async () => linhas) })
+    expect((await refazerPostsDoCliente({ post_id: ID }, d)).status).toBe(200)
+    const [[mudancas]] = (d.gravar as ReturnType<typeof vi.fn>).mock.calls
+    expect(mudancas[0].campos).toMatchObject({ ia_estado: 'fila' })
+  })
   test('refazer o mês (modo todos) também usa as ideias do mês', async () => {
     const d = deps()
     expect((await refazerPostsDoCliente({ modo: 'todos' }, d)).status).toBe(200)

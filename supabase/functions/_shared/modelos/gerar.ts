@@ -404,7 +404,8 @@ export function gerarMes(p: Pacote): PostGerado[] {
     const it = itens.find((x) => x.pr.id === partes.produto_id)?.it ?? itens[0].it
     const gancho = unq(trocar(i.gancho, it))
     return {
-      pergunta: gancho.trim().endsWith('?') ? gancho : trocar(i.titulo, it),
+      // a pergunta aprovada do banco (enquete_pergunta) vale primeiro; sem ela, a regra de sempre
+      pergunta: i.enquete_pergunta ? i.enquete_pergunta : gancho.trim().endsWith('?') ? gancho : trocar(i.titulo, it),
       opcoes: i.enquete ? [trocar(i.enquete[0], it), trocar(i.enquete[1], it)] : ['Quero', 'Agora não'],
       conteudo: unq(trocar(i.conteudo, it)), formato: i.formato,
     }

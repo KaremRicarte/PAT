@@ -57,6 +57,8 @@ type Opcoes = {
   duracaoChamada?: number,
   // imagem gerada devolvida por deps.gerarImagem (null = a geração falhou; omitido = sem chave, gerarImagem null)
   gerada?: typeof GERADA | null,
+  // enquete_pergunta de cada ideia do banco (por id)
+  perguntas?: Record<string, string | null>,
   palavras?: (p: PedidoIA) => RespostaIA,
   // criadora: foto do banco que outro post do mesmo dia já usa (por data)
   fotoDoDia?: Record<string, string>,
@@ -113,6 +115,7 @@ function montar(o: Opcoes = {}) {
     fotoDoDia: async (p) => o.fotoDoDia?.[p.data] ?? null,
     gravarSoFoto: async (p, foto_path) => { soFotos.push({ id: p.id, foto_path }); return o.gravarPega ?? true },
     marcar: async (p, estado) => { marcados.push({ id: p.id, estado }) },
+    perguntaDaIdeia: async (id) => o.perguntas?.[id] ?? null,
     hoje: () => '2026-11-17',
   }
   return { deps, alinhados, soFotos, pedidos, usos, gravados, marcados, fotosGravadas, urls, copias, usadas, tempos, buscas, geracoes, bancoArgs }
@@ -746,6 +749,37 @@ describe('criadora: foto do banco do nicho, por regra (sem a IA)', () => {
     expect(m.gravados).toEqual([])
     expect(m.soFotos).toEqual([{ id: 'p1', foto_path: `${UID}/banco/banco-a2.jpg` }])
     expect(m.usadas).toEqual([[UID, 'criadora/a2.jpg']])
+  })
+
+  test('story de enquete do banco (título = enquete_pergunta da ideia): ganha foto, mantém o título e a IA de texto nunca roda', async () => {
+    const m = montar({ ctx: cri(), banco, restante: 0, perguntas: { 'i-enq': 'Você já sentiu isso?' } })
+    const story = pg({ tipo: 'stories', formato: 'arte', tom: 'intimo', ideia_id: 'i-enq', titulo: 'Você já sentiu isso?' })
+    expect(await melhorarUmPost(m.deps, story)).toBe('pronto')
+    expect(m.pedidos.some((p) => p.esquema === ESQUEMA_POST)).toBe(false)
+    expect(m.pedidos).toEqual([])
+    expect(m.usos).toEqual([])
+    expect(m.gravados).toEqual([])
+    expect(m.soFotos).toEqual([{ id: 'p1', foto_path: `${UID}/banco/banco-a2.jpg` }])
+  })
+
+  test('story de enquete do banco em ramo comum (sem ideias sem IA): só a foto, sem texto da IA e sem gastar a cota', async () => {
+    const m = montar({ restante: 0, perguntas: { 'i-enq': 'Faz sentido?' }, info: { [`${UID}/produtos/a.jpg`]: { descricao: 'Cabelo.', serve: true } } })
+    const r = await melhorarUmPost(m.deps, post({ tipo: 'stories', ideia_id: 'i-enq', titulo: 'Faz sentido?', produto_id: 's1' }))
+    expect(r).toBe('pronto')
+    expect(m.pedidos.some((p) => p.esquema === ESQUEMA_POST)).toBe(false)
+    expect(m.gravados).toEqual([])
+    expect(m.soFotos).toHaveLength(1)
+  })
+
+  test('story de ideia cujo título não é a pergunta do banco (ou feed) segue o caminho normal, com a IA escrevendo', async () => {
+    const m = montar({ perguntas: { 'i-enq': 'Outra pergunta?' } })
+    await melhorarUmPost(m.deps, post({ tipo: 'stories', ideia_id: 'i-enq', titulo: 'Faz sentido?' }))
+    expect(m.soFotos).toEqual([])
+    expect(m.pedidos.some((p) => p.esquema === ESQUEMA_POST)).toBe(true)
+    const m2 = montar({ perguntas: { 'i-enq': 'Faz sentido?' } })
+    await melhorarUmPost(m2.deps, post({ tipo: 'feed', ideia_id: 'i-enq', titulo: 'Faz sentido?' }))
+    expect(m2.soFotos).toEqual([])
+    expect(m2.pedidos.some((p) => p.esquema === ESQUEMA_POST)).toBe(true)
   })
 
   test('ideias sem IA: o cliente mexeu no post enquanto isso -> pulado, nada sobrescrito', async () => {

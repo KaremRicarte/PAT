@@ -585,7 +585,7 @@ function fundoComFoto(f, foto) {
   return foto ? '#fff' : f.b2i
 }
 
-// Arte única (drawSingle). Vertical (Stories, Status, capa de vídeo): rótulo e frase no alto, sem a enquete.
+// Arte única (drawSingle). Vertical (Stories, Status, capa de vídeo): rótulo e frase no alto; na enquete, a pergunta é desenhada e as opções não (vão no adesivo).
 // Feed: título e uma frase de apoio embaixo.
 function arteUnica(f, { pecas, foto, logo, capaDeVideo, previa = false }) {
   f.previa = previa

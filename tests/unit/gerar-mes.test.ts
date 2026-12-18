@@ -239,19 +239,16 @@ describe('banco de ideias', () => {
     }
   })
 
-  test('ideia com enquete_pergunta: o story sai da fila da IA (pularEnquetes com o mês e as datas); sem ela, não chama', async () => {
-    const pularEnquetes = vi.fn(async () => {})
+  test('ideia com enquete_pergunta: o story é marcado enquete_do_banco e fica na fila (só ganha a foto); ninguém é pulado', async () => {
+    const pularIdeias = vi.fn(async () => {})
     const deps = turismo({
-      ideias: async () => ['a', 'b', 'c'].map((id) => ({ ...linhaIdeia(id), enquete_pergunta: `Pergunta ${id}?`, enquete: ['Sim', 'Não'] })), pularEnquetes,
+      ideias: async () => ['a', 'b', 'c'].map((id) => ({ ...linhaIdeia(id), enquete_pergunta: `Pergunta ${id}?`, enquete: ['Sim', 'Não'] })), pularIdeias,
     })
     expect((await gerarMesDoCliente({ estrategia: 'tempo' }, deps)).status).toBe(201)
     const posts = chamada(deps)[2] as { data: string, tipo: string, enquete_do_banco?: boolean }[]
-    const datas = posts.filter((p) => p.enquete_do_banco).map((p) => p.data)
-    expect(datas.length).toBeGreaterThan(0)
-    expect(pularEnquetes).toHaveBeenCalledWith('m1', datas)
-    const sem = vi.fn(async () => {})
-    expect((await gerarMesDoCliente({ estrategia: 'tempo' }, turismo({ ideias: async () => ['a', 'b', 'c'].map((id) => linhaIdeia(id)), pularEnquetes: sem }))).status).toBe(201)
-    expect(sem).not.toHaveBeenCalled()
+    expect(posts.some((p) => p.enquete_do_banco)).toBe(true)
+    expect('pularEnquetes' in deps).toBe(false)
+    expect(pularIdeias).not.toHaveBeenCalled()
   })
 
   test('chave ligada mas sem ideias no mês: nada a pular', async () => {

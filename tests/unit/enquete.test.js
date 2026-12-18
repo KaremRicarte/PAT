@@ -18,8 +18,8 @@ test('enqueteDoPost: sem a linha, ou em outra rede/tipo, é null', () => {
   expect(enqueteDoPost({ ...story, tipo: 'feed' })).toBeNull()
 })
 
-test('textoDoEnvio: só a pergunta quando há enquete; senão a legenda de sempre', () => {
-  expect(textoDoEnvio(story, {})).toBe('Você já pensou em viajar de trem?')
+test('textoDoEnvio: vazio quando há enquete (a pergunta já está na arte); senão a legenda de sempre', () => {
+  expect(textoDoEnvio(story, {})).toBe('')
   const feed = { rede: 'instagram', tipo: 'feed', titulo: 'x', legenda: 'Olá', hashtags: [] }
   expect(textoDoEnvio(feed, {})).toContain('Olá')
 })
