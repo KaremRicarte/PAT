@@ -25,7 +25,7 @@ export type PostQueFalta = {
 }
 export type CamposRefeitos = Pick<PostGerado, 'titulo' | 'legenda' | 'hashtags' | 'roteiro' | 'pilar' | 'produto_id' | 'preco_de' | 'preco_por' | 'ocasiao'> &
   // o post volta a ser de modelo e entra de novo na fila da IA (melhorar-posts)
-  { estado: 'gerado', foto_path: string | null, sem_foto: boolean, origem: 'modelo', ia_estado: 'fila', titulo_anterior?: string | null,
+  { estado: 'gerado', foto_path: string | null, sem_foto: boolean, origem: 'modelo', ia_estado: 'fila' | 'pulado', titulo_anterior?: string | null,
     ideia_id: string | null }
 
 export type DepsRefazer = {
@@ -128,7 +128,7 @@ export async function refazerPostsDoCliente(entrada: unknown, deps: DepsRefazer)
         titulo: novo.titulo, legenda: novo.legenda, hashtags: novo.hashtags, roteiro: novo.roteiro,
         pilar: novo.pilar, produto_id: novo.produto_id, preco_de: novo.preco_de, preco_por: novo.preco_por, ocasiao: novo.ocasiao,
         estado: 'gerado', foto_path: semFoto ? null : foto, sem_foto: semFoto,
-        origem: 'modelo', ia_estado: 'fila', titulo_anterior: alvo.titulo ?? null, ideia_id: novo.ideia_id ?? null, tom: novo.tom,
+        origem: 'modelo', ia_estado: novo.enquete_do_banco ? 'pulado' : 'fila', titulo_anterior: alvo.titulo ?? null, ideia_id: novo.ideia_id ?? null, tom: novo.tom,
       } })
     }
     // marca antes de gravar: quando a fila da IA pegar os posts, o uso já está registrado
@@ -157,7 +157,7 @@ export async function refazerPostsDoCliente(entrada: unknown, deps: DepsRefazer)
       mudancas.push({ id: post.id, campos: {
         titulo: novo.titulo, legenda: novo.legenda, hashtags: novo.hashtags, roteiro: novo.roteiro,
         pilar: novo.pilar, produto_id: novo.produto_id, preco_de: novo.preco_de, preco_por: novo.preco_por, ocasiao: novo.ocasiao,
-        estado: 'gerado', foto_path: null, sem_foto: false, origem: 'modelo', ia_estado: 'fila', ideia_id: novo.ideia_id ?? null,
+        estado: 'gerado', foto_path: null, sem_foto: false, origem: 'modelo', ia_estado: novo.enquete_do_banco ? 'pulado' : 'fila', ideia_id: novo.ideia_id ?? null,
       } })
     })
   }

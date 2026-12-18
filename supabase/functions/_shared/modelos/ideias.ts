@@ -13,6 +13,8 @@ export type Ideia = {
   sazonalidade: number[] | null, quadro: string | null, destino: string | null,
   gancho: string, conteudo: string, conexao: string, convite: string,
   enquete: [string, string] | null, pede_material: boolean,
+  // pergunta própria da enquete do story (aprovada pela dona do app): até 80 caracteres e termina em '?'
+  enquete_pergunta: string | null,
   // Só as ideias de criadora têm nicho (já normalizado); as dos outros ramos ficam com null.
   nicho: string | null,
   tom: Tom,
@@ -51,13 +53,18 @@ export function lerIdeia(linha: unknown): Ideia | null {
     if (!Array.isArray(l.enquete) || l.enquete.length !== 2 || !l.enquete.every(texto)) return null
     enquete = [l.enquete[0], l.enquete[1]]
   }
+  let enquete_pergunta: string | null = null
+  if (l.enquete_pergunta != null) {
+    if (typeof l.enquete_pergunta !== 'string' || l.enquete_pergunta.length > 80 || !l.enquete_pergunta.endsWith('?')) return null
+    enquete_pergunta = l.enquete_pergunta
+  }
   // sem tom (ideias dos outros ramos) vale leve; tom que não existe invalida a linha
   if (l.tom != null && (typeof l.tom !== 'string' || !TONS.includes(l.tom))) return null
   return {
     id: l.id as string, ramo: l.ramo as string, categoria: l.categoria as string, titulo: l.titulo as string, formato: l.formato as FormatoIdeia,
     sazonalidade, quadro: textoOuNulo(l.quadro), destino: textoOuNulo(l.destino),
     gancho: l.gancho as string, conteudo: l.conteudo as string, conexao: l.conexao as string, convite: l.convite as string,
-    enquete, pede_material: l.pede_material === true, nicho: normalizarNicho(typeof l.nicho === 'string' ? l.nicho : null),
+    enquete, enquete_pergunta, pede_material: l.pede_material === true, nicho: normalizarNicho(typeof l.nicho === 'string' ? l.nicho : null),
     tom: (l.tom ?? 'leve') as Tom,
   }
 }
@@ -126,11 +133,11 @@ export function escolherIdeias(a: {
   return [...primeiro, ...doMes.filter(id => !marcadas.has(id))].slice(0, LIMITE_IDEIAS_DO_MES)
 }
 
-export type AproxDeIdeia = Aprox & { id: string, quadro: string | null, estatico: boolean, tom: Tom }
+export type AproxDeIdeia = Aprox & { id: string, pollQ: string | null, quadro: string | null, estatico: boolean, tom: Tom }
 
 export function ideiaParaAprox(i: Ideia): AproxDeIdeia {
   return {
-    id: i.id, tema: i.categoria, fmt: i.formato === 'reels' ? 'Reels' : i.formato === 'carrossel' ? 'Carrossel' : ehDeStories(i) ? 'Stories' : 'Post',
+    id: i.id, pollQ: i.enquete_pergunta ?? null, tema: i.categoria, fmt: i.formato === 'reels' ? 'Reels' : i.formato === 'carrossel' ? 'Carrossel' : ehDeStories(i) ? 'Stories' : 'Post',
     poll: i.enquete ?? undefined, t: i.titulo,
     f: [['Gancho', i.gancho], ['Conteúdo', i.conteudo], ['Conexão', i.conexao], ['Convite', i.convite]],
     quadro: i.quadro, estatico: i.formato === 'estatico', tom: i.tom,

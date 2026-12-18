@@ -38,6 +38,8 @@ export type PostGerado = {
   ocasiao: Ocasiao | null,
   // a ideia do banco que o post usa; só existe nos posts que vêm de ideia
   ideia_id?: string,
+  // story cuja pergunta veio pronta do banco de ideias (enquete_pergunta): texto aprovado, não vai para a IA
+  enquete_do_banco?: true,
   // tom da foto da arte: o da ideia do post; sem ideia, 'leve'
   tom: Ideia['tom'],
 }
@@ -192,7 +194,7 @@ type Partes = {
   // e o conteúdo da ideia (as cenas do vídeo para gravar)
   ideia_id?: string, quadro?: string, conteudo?: string, tom?: Ideia['tom'],
 }
-type Enquete = { pergunta: string, opcoes: [string, string] }
+type Enquete = { pergunta: string, opcoes: [string, string], doBanco?: true }
 const SEM_PRECO = { preco: '', preco_de: null, preco_por: null }
 
 // Status do WhatsApp: quem vê já é contato; o convite puxa a conversa.
@@ -205,7 +207,7 @@ export function vagasDeIdeias(p: Pacote): { feed: number, stories: number } {
   const ficticia = (id: string, formato: Ideia['formato']): Ideia => ({
     id, ramo: p.ramo, categoria: 'Engajamento', titulo: `Ideia ${id}`, formato, sazonalidade: null, quadro: null, destino: null,
     gancho: `Gancho ${id}`, conteudo: `Conteúdo ${id}`, conexao: `Conexão ${id}`, convite: `Convite ${id}`,
-    enquete: null, pede_material: false, nicho: null,
+    enquete: null, enquete_pergunta: null, pede_material: false, nicho: null,
   })
   const ideias = [
     ...Array.from({ length: 40 }, (_, k) => ficticia(`vaga-feed-${k}`, 'carrossel')),
@@ -275,7 +277,11 @@ export function gerarMes(p: Pacote): PostGerado[] {
   // a enquete de um tema de aproximação: a do próprio tema (se tiver 2 opções) ou "faz sentido?".
   // A pergunta é a abertura do tema, ou o título (se já for pergunta), ou uma pergunta própria:
   // colar "faz sentido" no título saía estranho ("Conheça ...: faz sentido para você?", "Título?: ...").
-  const enqueteDoTema = (a: Aprox, it: Item): Enquete => {
+  const enqueteDoTema = (a: Aprox | AproxDeIdeia, it: Item): Enquete => {
+    // a ideia do banco com pergunta própria: ela vale primeiro (com as opções da ideia)
+    if ('pollQ' in a && a.pollQ) {
+      return { pergunta: a.pollQ, opcoes: a.poll && a.poll.length >= 2 ? [a.poll[0], a.poll[1]] : ['Faz sentido', 'Quero saber mais'], doBanco: true }
+    }
     const abre = campo(a, 0, it), titulo = limitar(trocar(a.t, it), 70)
     const pergunta = abre.trim().endsWith('?') ? abre
       : titulo.trim().endsWith('?') ? titulo
@@ -458,6 +464,7 @@ export function gerarMes(p: Pacote): PostGerado[] {
     out.push({ ...comum, rede: 'instagram', tipo: 'stories', formato: 'arte', titulo: limitar(q.pergunta),
       legenda: paragrafos(q.pergunta, partes.preco, `Enquete: ${q.opcoes[0]} / ${q.opcoes[1]}`),
       hashtags: [], roteiro: roteiroDoStory(q),
+      ...('doBanco' in q && q.doBanco && !doStory ? { enquete_do_banco: true as const } : {}),
       // story com ideia de Stories: o assunto é a ideia, não o item do dia
       ...(doStory ? { ideia_id: doStory.id, produto_id: null, tom: doStory.tom } : {}) })
 

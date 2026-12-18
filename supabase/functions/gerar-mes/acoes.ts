@@ -21,6 +21,8 @@ export type DepsMes = {
   ideiasRecentes: (desde: string, ate: string) => Promise<{ ideia_id: string, ano_mes: string }[]>,
   // Chave "usar o texto das ideias como está": marca os posts com ideia do mês como 'pulado' (a IA não os reescreve).
   pularIdeias?: (mesId: string) => Promise<void>,
+  // stories de enquete com pergunta aprovada do banco (nas datas dadas): saem da fila da IA
+  pularEnquetes?: (mesId: string, datas: string[]) => Promise<void>,
   salvar: (anoMes: string, estrategia: Estrategia, posts: PostGerado[], redes: Rede[], ideias: string[]) => Promise<{ id: string } | 'repetido'>,
 }
 
@@ -108,6 +110,11 @@ export async function gerarMesDoCliente(entrada: unknown, deps: DepsMes): Promis
   if (cliente.ideias_sem_ia === true && cliente.ramo !== 'criadora' && deps.pularIdeias && posts.some((p) => p.ideia_id)) {
     // o mês já está gravado: se o pulo falhar, só registra (os posts de ideia ficam na fila e usam a IA)
     try { await deps.pularIdeias(salvo.id) } catch (e) { console.error('gerar-mes: não consegui pular as ideias', salvo.id, e) }
+  }
+  // story com a pergunta aprovada do banco: o texto fica como está, sem gastar IA
+  const datasEnquete = posts.filter((p) => p.enquete_do_banco).map((p) => p.data)
+  if (datasEnquete.length && deps.pularEnquetes) {
+    try { await deps.pularEnquetes(salvo.id, datasEnquete) } catch (e) { console.error('gerar-mes: não consegui pular as enquetes', salvo.id, e) }
   }
   return { status: 201, corpo: { id: salvo.id, anoMes: alvo.anoMes, total: posts.length } }
 }

@@ -289,6 +289,60 @@ describe('criadora: ideia em todo dia de feed (ideiasTodoDia)', () => {
   })
 })
 
+describe('pergunta própria da enquete (enquete_pergunta)', () => {
+  const criadora = (extra: Partial<Pacote> = {}): Pacote => ({
+    ramo: 'criadora', estrategia: 'crescer', anoMes: '2026-12', inicio: '2026-12-01', frequencia: 'seg_sex',
+    negocio: { nome: 'Perfil Teste', insta: '@perfil.teste', tom: 'proximo', horario: '19:00', nicho: 'Autoestima feminina' },
+    produtos: [{ id: 't1', nome: 'Autoconfiança', descricao: null, preco: null, preco_promo: null }],
+    ...extra,
+  })
+  const PERGUNTA = 'Você já sentiu que precisava ser escolhida para ter valor?'
+  const storyDe = (posts: PostGerado[], id: string) => posts.find((p) => p.rede === 'instagram' && p.tipo === 'stories' && p.ideia_id === id)!
+
+  it('o story do dia da ideia usa a pergunta e as opções do banco, sem passar pela IA', () => {
+    const com = ideia({ ramo: 'criadora', categoria: 'Engajamento', enquete: ['Já senti', 'Nunca senti'], enquete_pergunta: PERGUNTA })
+    const posts = gerarMes(criadora({ ideias: [com] }))
+    const story = storyDe(posts, com.id)
+    expect(story.titulo).toBe(PERGUNTA)
+    expect(story.legenda).toBe(`${PERGUNTA}\n\nEnquete: Já senti / Nunca senti`)
+    expect(story.enquete_do_banco).toBe(true)
+    // só o story leva a marca
+    expect(posts.filter((p) => p.enquete_do_banco)).toEqual([story])
+  })
+
+  it('ideia sem enquete_pergunta: o story sai como antes, sem a marca', () => {
+    const sem = ideia({ ramo: 'criadora', categoria: 'Engajamento', enquete: ['A', 'B'] })
+    const posts = gerarMes(criadora({ ideias: [sem] }))
+    expect(storyDe(posts, sem.id).titulo).not.toBe(PERGUNTA)
+    expect(posts.some((p) => 'enquete_do_banco' in p)).toBe(false)
+    expect(gerarMes(criadora({ ideias: [{ ...sem, enquete_pergunta: null }] }))).toEqual(posts)
+  })
+
+  it('story de oferta (aquecimento/dia) mantém a pergunta da oferta e não leva a marca', () => {
+    const com = ideia({ enquete: ['Já senti', 'Nunca senti'], enquete_pergunta: PERGUNTA })
+    const p = pacote({ ideias: Array.from({ length: 30 }, () => ({ ...com, id: `o${++n}` })), produtos: [
+      { id: 'g', nome: 'Gramado', descricao: null, preco: 2199, preco_promo: 1799, promo_data: '2026-12-15', pacote: { ativo: true } },
+      { id: 'p', nome: 'Portugal', descricao: null, preco: null, preco_promo: null },
+    ] })
+    const stories = gerarMes(p).filter((x) => x.rede === 'instagram' && x.tipo === 'stories' && x.ocasiao && x.ocasiao.fase !== 'tema')
+    expect(stories.length).toBeGreaterThan(0)
+    for (const s of stories) {
+      expect(s.titulo).not.toBe(PERGUNTA)
+      expect(s.legenda).toMatch(/Quero!|Vou!/)
+      expect(s.enquete_do_banco).toBeUndefined()
+    }
+  })
+
+  it('refazerUmPost mantém a pergunta e a marca do story', () => {
+    const com = ideia({ ramo: 'criadora', categoria: 'Engajamento', enquete: ['Já senti', 'Nunca senti'], enquete_pergunta: PERGUNTA })
+    const pac = criadora({ ideias: [com] })
+    const story = storyDe(gerarMes(pac), com.id)
+    const novo = refazerUmPost(pac, { ...story, ideia_id: com.id })!
+    expect(novo.titulo).toBe(PERGUNTA)
+    expect(novo.enquete_do_banco).toBe(true)
+  })
+})
+
 describe('vagasDeIdeias', () => {
   // dezembro/2026, segunda a sexta, crescer, criadora com 1 tema
   const criadora = (extra: Partial<Pacote> = {}): Pacote => ({

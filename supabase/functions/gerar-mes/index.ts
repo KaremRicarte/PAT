@@ -70,6 +70,11 @@ Deno.serve(async (req) => {
       const { error } = await db.from('posts').update({ ia_estado: 'pulado' }).eq('mes_id', mesId).eq('ia_estado', 'fila').not('ideia_id', 'is', null)
       if (error) throw error
     },
+    async pularEnquetes(mesId, datas) {
+      const { error } = await db.from('posts').update({ ia_estado: 'pulado' }).eq('mes_id', mesId).eq('ia_estado', 'fila')
+        .eq('rede', 'instagram').eq('tipo', 'stories').in('data', datas)
+      if (error) throw error
+    },
     async salvar(anoMes, estrategia, posts, redes, ideias) {
       const { data, error } = await db.rpc('criar_mes', {
         p_cliente: quem.id, p_ano_mes: anoMes, p_estrategia: estrategia, p_origem: 'modelo', p_posts: posts, p_redes: redes,

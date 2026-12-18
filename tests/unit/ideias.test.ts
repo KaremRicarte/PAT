@@ -8,6 +8,25 @@ const ideia = (extra: Partial<Ideia> = {}): Ideia => ({
 })
 const base = { estrategia: 'tempo' as const, anoMes: '2026-07', produtos: [], recentes: [] }
 
+describe('lerIdeia: enquete_pergunta', () => {
+  const base = () => ({ ...ideia(), enquete_pergunta: 'Você já sentiu isso?' })
+  it('aceita pergunta válida; sem o campo vale null', () => {
+    expect(lerIdeia(base())?.enquete_pergunta).toBe('Você já sentiu isso?')
+    expect(lerIdeia(ideia())?.enquete_pergunta).toBeNull()
+    expect(lerIdeia({ ...ideia(), enquete_pergunta: null })?.enquete_pergunta).toBeNull()
+  })
+  it('aceita 80 caracteres e recusa 81, sem "?" ou vazia', () => {
+    expect(lerIdeia({ ...base(), enquete_pergunta: 'a'.repeat(79) + '?' })).not.toBeNull()
+    expect(lerIdeia({ ...base(), enquete_pergunta: 'a'.repeat(80) + '?' })).toBeNull()
+    expect(lerIdeia({ ...base(), enquete_pergunta: 'Você já sentiu isso' })).toBeNull()
+    expect(lerIdeia({ ...base(), enquete_pergunta: '' })).toBeNull()
+    expect(lerIdeia({ ...base(), enquete_pergunta: 5 })).toBeNull()
+  })
+  it('ideiaParaAprox leva a pergunta em pollQ', () => {
+    expect(ideiaParaAprox(lerIdeia(base())!).pollQ).toBe('Você já sentiu isso?')
+  })
+})
+
 describe('lerIdeia', () => {
   it('aceita linha completa e ignora chaves extras', () => {
     const l = { ...ideia({ enquete: ['a', 'b'], sazonalidade: [1, 12] }), tema: 'x', ativa: true, subcategoria: 's' }
