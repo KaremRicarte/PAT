@@ -530,3 +530,26 @@ test('motivo "imagem": com foto pede texto que combine com a foto; sem foto, tex
   expect(sem).toContain('funcione bem mesmo sem depender da imagem')
   expect(sem).not.toContain('foto deste post')
 })
+
+test('"Gerar outro" num story cuja pergunta veio do banco: não chama a IA e grava a pergunta aprovada (modelo, pulado)', async () => {
+  // criadora: todo dia de feed sai de uma ideia, então o story novo também vem do banco
+  const linhas = LINHAS_IDEIAS.map((l, k) => ({ ...l, ramo: 'criadora', nicho: 'autoestima', tom: 'leve', enquete_pergunta: `Pergunta aprovada ${k + 1}?`, enquete: ['Sim', 'Não'] }))
+  const produtos = [{ id: 't1', nome: 'Autoconfiança', descricao: null, preco: null, preco_promo: null }]
+  const negocio = { ...SOL, nicho: 'Autoestima' }
+  const mes = gerarMes({ ramo: 'criadora', estrategia: 'crescer', anoMes: '2026-12', inicio: '2026-12-01', negocio, produtos, ideias: linhas.map((l) => lerIdeia(l)!) })
+  const story = mes.find((p) => p.rede === 'instagram' && p.tipo === 'stories' && p.enquete_do_banco)!
+  expect(story).toBeTruthy()
+  const { deps, pedidos } = comIA(() => ok(TEXTO_IA), {
+    cliente: async () => ({ id: 'c1', situacao: 'ativo', senha_provisoria: false, ramo: 'criadora' }),
+    negocio: async () => negocio, produtos: async () => produtos,
+    ideiasDoMes: vi.fn(async () => linhas),
+    post: async () => ({ ...POST, data: story.data, rede: 'instagram', tipo: 'stories', formato: 'arte', ordem: story.ordem, ideia_id: story.ideia_id ?? null, trocas: 0 }),
+  })
+  const r = await trocarPostDoCliente({ post_id: ID }, deps)
+  expect(r.status).toBe(200)
+  expect(pedidos).toHaveLength(0)
+  const campos = gravado(deps)
+  expect(campos).toMatchObject({ origem: 'modelo', ia_estado: 'pulado' })
+  expect(campos.titulo).toMatch(/^Pergunta aprovada \d+\?$/)
+  expect(campos.legenda).toContain(`${campos.titulo}\n\nEnquete: Sim / Não`)
+})

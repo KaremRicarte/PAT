@@ -146,7 +146,8 @@ export async function trocarPostDoCliente(entrada: unknown, deps: DepsTroca): Pr
     estado: 'gerado', foto_path: fotoEscolhida(cliente.id, post, novo), sem_foto: false, trocas: post.trocas + 1, origem: 'modelo', ia_estado: 'pulado',
     ideia_id: novo.ideia_id ?? null, tom: novo.tom,
   }
-  const daIA = await textoDaIA(deps, cliente.id, cliente.ramo, post, novo, negocio, produtos, motivo)
+  // story com a pergunta aprovada do banco: o texto fica como está, sem gastar IA
+  const daIA = novo.enquete_do_banco ? null : await textoDaIA(deps, cliente.id, cliente.ramo, post, novo, negocio, produtos, motivo)
   const campos: CamposTroca = daIA
     ? {
       ...modelo, ...daIA.campos, foto_path: daIA.fotoPath, origem: 'ia', ia_estado: 'pronto',
