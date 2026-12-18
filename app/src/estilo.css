@@ -491,7 +491,8 @@ dialog.janela-cota .link-cota { display: block; margin-top: 14px; text-align: ce
 .passos-iphone .icone .ic, .cartao-post .mini .icone .ic { width: 28px; height: 28px; }
 button.botao-sino .ic { width: 20px; height: 20px; }
 
-/* quadro da pergunta da enquete (story do Instagram) */
+/* quadro da enquete (story do Instagram) */
 .enquete-copiar { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 14px; margin-bottom: 12px; }
 .enquete-copiar h2 { font-size: 16px; margin: 14px 0 0; }
-.enquete-copiar .enquete-pergunta { font-weight: 600; }
+.enquete-copiar .enquete-opcoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.enquete-copiar .etiqueta-opcao { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-weight: 600; }

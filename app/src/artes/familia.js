@@ -6,7 +6,7 @@ import { t } from '../textos.js'
 import { logoBranca, logoNaCor } from './logoBranca.js'
 import { desenharIcone, fechoEmLinhas } from './desenho.js'
 import { corTexto } from './texto.js'
-import { adesivoDaEnquete } from './adesivo.js'
+import { adesivoDaEnquete, perguntaDaEnquete } from './adesivo.js'
 
 // ---------- escolha da arte de cada post ----------
 
@@ -662,7 +662,7 @@ function vitrine(f) {
   assinar(f, '#ffffff')
 }
 
-// Story de enquete: sem o título-pergunta nem a enquete desenhada. Fica o fundo da marca (ou a foto de borda a borda),
+// Story de enquete: a pergunta no alto (sem as opções). Fica o fundo da marca (ou a foto de borda a borda),
 // o nome no alto, a assinatura e o rabisco apontando para o espaço livre onde o cliente cola o adesivo do Instagram.
 function capaDeEnquete(f) {
   const { ctx, W, H, u } = f, tinta = f.foto ? '#ffffff' : sobre(f.c1, f.tinta, '#ffffff')
@@ -673,6 +673,7 @@ function capaDeEnquete(f) {
     circulo(ctx, W - 4 * u, H * 0.22, 30 * u); ctx.stroke(); circulo(ctx, W - 4 * u, H * 0.22, 22 * u); ctx.stroke()
   }
   rotulo(f, marca(f), 9 * u, 8 * u, 2.8 * u, alfa(tinta, f.foto ? 0.85 : 0.7), { maxW: W * 0.6 })
+  perguntaDaEnquete(f, f.titulo, f.corrido(700))
   adesivoDaEnquete(f, tinta, f.corrido(600))
   assinar(f, tinta)
 }

@@ -1,5 +1,5 @@
-// Story de enquete: a arte não desenha a enquete nem a pergunta. Deixa um espaço livre no terço de baixo
-// para o cliente colar o adesivo Enquete do Instagram, com um rabisco à mão apontando para ele.
+// Story de enquete: a arte desenha a pergunta no alto (nunca as opções) e deixa um espaço livre no terço de baixo
+// para o cliente colar o adesivo Enquete do Instagram (com a pergunta em branco), com um rabisco à mão apontando para ele.
 // Na tela (`f.previa`) o espaço aparece com um contorno tracejado; no arquivo baixado, nunca.
 import { t } from '../textos.js'
 
@@ -51,6 +51,37 @@ export function contornoDoAdesivo(f, cor, fonte) {
   ctx.fillStyle = '#ffffff'
   ctx.fillText(t('arte.enquete.espaco'), cx, cy, e.w - 10 * u)
   ctx.restore()
+}
+
+// A pergunta da enquete no alto da arte, sempre legível: texto branco sobre uma placa escura semitransparente
+// (lê em foto clara ou escura e em qualquer cor de fundo). Quebra em linhas e encolhe para terminar acima do rabisco
+// e do espaço do adesivo. `fonte(tam)` devolve a fonte CSS; `tam` é o tamanho preferido (em px).
+export function perguntaDaEnquete(f, pergunta, fonte, { topo = 17 * f.u, tam = 6.4 * f.u } = {}) {
+  const texto = String(pergunta ?? '').trim()
+  if (!texto) return null
+  const { ctx, u, W } = f, e = espacoDoAdesivo(f)
+  const pad = 3.5 * u, larg = W - 24 * u, limite = e.y - 32 * u // acima do rabisco, que sobe ~28u do espaço
+  ctx.save()
+  const quebrar = (tm) => {
+    ctx.font = fonte(tm)
+    const linhas = []; let atual = ''
+    for (const p of texto.split(/\s+/)) {
+      const prova = atual ? `${atual} ${p}` : p
+      if (atual && ctx.measureText(prova).width > larg - 2 * pad) { linhas.push(atual); atual = p } else atual = prova
+    }
+    return [...linhas, atual]
+  }
+  let tm = tam, linhas = quebrar(tm)
+  while (topo + linhas.length * tm * 1.2 + 2 * pad > limite && tm > tam * 0.4) { tm *= 0.92; linhas = quebrar(tm) }
+  const lh = tm * 1.2, h = linhas.length * lh + 2 * pad
+  const largTexto = Math.max(...linhas.map((l) => ctx.measureText(l).width)), pw = Math.min(larg, largTexto + 2 * pad)
+  ctx.fillStyle = 'rgba(0,0,0,.6)'
+  cantos(ctx, (W - pw) / 2, topo, pw, h, 3 * u); ctx.fill()
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'
+  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 0.8 * u
+  linhas.forEach((l, i) => ctx.fillText(l, W / 2, topo + pad + i * lh + (lh - tm) / 2, larg - 2 * pad))
+  ctx.restore()
+  return { y: topo, h }
 }
 
 // O conjunto: rabisco + (na prévia) contorno. `fonte(tam)` devolve a fonte CSS do texto pequeno.

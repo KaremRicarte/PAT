@@ -8,7 +8,7 @@ import { logoNaCor } from './logoBranca.js'
 import { arteTipografica } from './tipografica.js'
 import { faixaDaData } from './temas.js'
 import { desenharModelo } from './modelos/desenhar.js'
-import { adesivoDaEnquete } from './adesivo.js'
+import { adesivoDaEnquete, perguntaDaEnquete } from './adesivo.js'
 
 // ---------- peças básicas ----------
 
@@ -596,7 +596,8 @@ function arteUnica(f, { pecas, foto, logo, capaDeVideo, previa = false }) {
   rotulo(f, pecas.rotulo, 9 * u, tinta)
   if (H > W) {
     if (pecas.enquete && !capaDeVideo) {
-      // story em enquete: sem a pergunta nem a enquete desenhadas; o espaço livre é do adesivo do Instagram
+      // story em enquete: a pergunta no alto (sem as opções); o espaço livre é do adesivo do Instagram
+      perguntaDaEnquete(f, pecas.titulo, (tam) => `700 ${tam}px ${f.look.fb}`)
       adesivoDaEnquete(f, tinta, (tam) => `600 ${tam}px ${f.look.fb}`)
       faixa(f)
       return assinar(f, pecas.assinatura, logo, tinta)

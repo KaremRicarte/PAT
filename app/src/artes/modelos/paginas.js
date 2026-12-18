@@ -3,7 +3,7 @@
 // formas primeiro e só texto depois do primeiro texto, texto só do post (vagas, blocos ou fecho do post), tudo acima
 // do pé (PE) da assinatura. Quem decide qual modelo entra em qual página é modelosDoCarrossel (Task 7); aqui só desenha.
 import { montar, pintar, misturar, alfa, paginaDaVez } from '../familia.js'
-import { adesivoDaEnquete } from '../adesivo.js'
+import { adesivoDaEnquete, perguntaDaEnquete } from '../adesivo.js'
 import { pretoBranco, sepia, quente } from './filtros.js'
 import { bordaRasgada, polaroid } from './pecas.js'
 import { enfeitesDoNicho, desenharEnfeite } from './enfeites.js'
@@ -211,7 +211,8 @@ function m26(f, v, [foto]) {
   desenharFiltrada(ctx, foto, 0, 0, W, H, (d) => pretoBranco(d, 1.15), { foco: [0.5, 0.3] })
   granulado(f, 0.07)
   pe(f)
-  // sem cartão e sem a pergunta: fica o espaço livre para o adesivo de enquete do Instagram, com o rabisco apontando
+  // a pergunta no alto (sobre placa escura, nunca as opções); embaixo o espaço livre para o adesivo de enquete do Instagram
+  if (v.enquete) perguntaDaEnquete(f, v.enquete.pergunta, corpo(f, 700), { topo: 12 * f.u })
   if (v.enquete) adesivoDaEnquete(f, k.rosa, mao, '#ffffff')
   assinatura(f, '#ffffff', { sombra: true })
 }

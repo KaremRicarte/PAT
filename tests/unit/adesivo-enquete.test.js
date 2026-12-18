@@ -24,7 +24,7 @@ function desenhar({ pecas = base(), previa = false, foto = null, arte = null, mo
   ctx.setLineDash = (v) => tracos.push(v)
   TelaFalsa.criadas.length = 0
   desenharArte(ctx, { pecas, look: LOOKS.elegante, cores: COR, foto, W: forma.W, H: forma.H, arte, modelos, nicho: null, previa })
-  return { textos: textos.map((x) => x.s), ops, tracos }
+  return { textos: textos.map((x) => x.s), caixas: textos, ops, tracos }
 }
 const comTraco = (r) => r.tracos.some((v) => Array.isArray(v) && v.length > 0)
 
@@ -48,12 +48,27 @@ describe('espacoDoAdesivo', () => {
 
 describe.each(Object.keys(CAMINHOS))('story de enquete: %s', (nome) => {
   const op = (p = {}) => CAMINHOS[nome](p)
-  test('sem a pergunta, sem "Vote na enquete" e sem opções; fica a assinatura', () => {
+  test('desenha a pergunta (nenhuma opção, sem "Vote na enquete"); fica a assinatura', () => {
     const r = desenhar(op())
     const s = r.textos.join(' ')
-    expect(s).not.toContain('abraço')
+    expect(s.replace(/\s+/g, ' ')).toContain(PERGUNTA.split(' ').slice(0, 2).join(' '))
+    expect(r.textos.join(' ').replace(/\s+/g, ' ')).toContain('abraço')
     expect(s).not.toContain('Vote na enquete')
+    expect(s).not.toContain('Sim, muito')
+    expect(s).not.toContain('Ainda não')
     expect(r.textos).toContain('@clientedoteste')
+  })
+  test('a pergunta toda aparece em linhas, termina acima do espaço do adesivo e tem placa escura atrás', () => {
+    for (const longa of [PERGUNTA, 'Você já sentiu que precisava ser escolhida para ter valor diante de todo mundo? Conta!'.slice(0, 80).trim()]) {
+      const r = desenhar(op({ pecas: base({ titulo: longa }) }))
+      const e = espacoDoAdesivo({ W: 1080, H: 1920, u: 10.8 })
+      const linhas = r.caixas.filter((x) => x.s.trim() && x.s !== '@clientedoteste' && x.s !== 'ATELIÊ' && x.s !== t('arte.enquete.espaco'))
+      expect(linhas.map((x) => x.s).join(' ')).toBe(longa)
+      for (const l of linhas) { expect(l.base).toBeLessThan(e.y); expect(l.esq).toBeGreaterThanOrEqual(0); expect(l.dir).toBeLessThanOrEqual(1080) }
+      expect(Math.max(...linhas.map((x) => x.base))).toBeLessThan(e.y - 10.8 * 20)
+      expect(r.ops.some((o) => o.op === 'fill')).toBe(true) // a placa escura
+      expect(linhas.every((x) => x.cor === '#ffffff')).toBe(true)
+    }
   })
   test('com previa: contorno tracejado e o texto do espaço; sem previa: nada disso', () => {
     const com = desenhar(op({ previa: true }))
@@ -75,6 +90,13 @@ describe.each(Object.keys(CAMINHOS))('story de enquete: %s', (nome) => {
     expect(cx.topo).toBeGreaterThanOrEqual(e.y)
     expect(cx.base).toBeLessThanOrEqual(e.y + e.h)
   })
+})
+
+test('perguntaDaEnquete: sem texto não desenha nada', async () => {
+  const { perguntaDaEnquete } = await import('../../app/src/artes/adesivo.js')
+  const { ctx, textos } = contextoFalso(FORMA)
+  expect(perguntaDaEnquete({ ctx, W: 1080, H: 1920, u: 10.8 }, '  ', () => '10px x')).toBeNull()
+  expect(textos).toHaveLength(0)
 })
 
 describe('story sem enquete e status continuam como antes', () => {

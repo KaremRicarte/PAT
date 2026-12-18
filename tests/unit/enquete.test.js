@@ -25,35 +25,26 @@ test('textoDoEnvio: só a pergunta quando há enquete; senão a legenda de sempr
 })
 
 test('dicaDoEnvio: traz as opções; sem enquete usa a dica normal', () => {
-  expect(dicaDoEnvio(story)).toContain('Faz sentido / Quero saber mais')
-  expect(dicaDoEnvio(story)).toContain('Enquete')
+  expect(dicaDoEnvio(story)).toBe('Na lista que abrir, toque em Instagram e escolha Stories. Depois adicione o adesivo Enquete e digite as opções: Faz sentido / Quero saber mais.')
   expect(dicaDoEnvio({ ...story, legenda: 'x' })).toBe('Na lista que abrir, toque em Instagram e escolha Stories.')
 })
 
-test('quadroDaEnquete: título, pergunta, opções e botão que copia a pergunta', async () => {
-  const copiados = [], avisos = []
-  Object.defineProperty(globalThis, 'navigator', { value: { clipboard: { writeText: async (s) => { copiados.push(s) } } }, configurable: true })
-  const q = quadroDaEnquete(enqueteDoPost(story), { aviso: (m) => avisos.push(m) })
-  expect(q.querySelector('h2').textContent).toBe('Enquete para colar no Instagram')
-  expect(q.textContent).toContain('Você já pensou em viajar de trem?')
-  expect(q.textContent).toContain('Opções: Faz sentido / Quero saber mais')
-  const b = q.querySelector('button')
-  expect(b.textContent).toBe('Copiar pergunta')
-  b.click()
-  await new Promise((r) => setTimeout(r, 0))
-  expect(copiados).toEqual(['Você já pensou em viajar de trem?'])
-  expect(avisos).toEqual(['Pergunta copiada'])
+test('quadroDaEnquete: título, passos e as duas opções como etiquetas; sem botão de copiar', () => {
+  const q = quadroDaEnquete(enqueteDoPost(story))
+  expect(q.querySelector('h2').textContent).toBe('Enquete para o Instagram')
+  expect(q.textContent).toContain('A pergunta já está na imagem. No Instagram, toque no ícone de adesivos ☺, escolha Enquete, deixe a pergunta em branco e digite as opções:')
+  expect(q.todos().filter((n) => n.className === 'etiqueta-opcao' || n.attrs.class === 'etiqueta-opcao').map((n) => n.textContent)).toEqual(['Faz sentido', 'Quero saber mais'])
+  expect(q.querySelector('button')).toBeNull()
+  expect(q.textContent).not.toContain('Copiar')
 })
 
-test('avisoDoEnvio: enquete fala da pergunta; os outros posts mantêm o aviso da legenda', () => {
-  expect(avisoDoEnvio(story, true)).toContain('A pergunta da enquete está copiada')
+test('avisoDoEnvio: enquete lembra o adesivo e as opções (com ou sem cópia); os outros mantêm o aviso da legenda', () => {
+  const esperado = 'Pronto! Adicione o adesivo Enquete com as opções Faz sentido / Quero saber mais e, depois de postar, toque em ✓ Postei.'
+  expect(avisoDoEnvio(story, true)).toBe(esperado)
+  expect(avisoDoEnvio(story, false)).toBe(esperado)
   const feed = { rede: 'instagram', tipo: 'feed', titulo: 'x', legenda: 'Olá' }
   expect(avisoDoEnvio(feed, true)).toContain('A legenda está copiada')
-})
-
-test('avisoDoEnvio: enquete sem cópia pede para copiar a pergunta', () => {
-  expect(avisoDoEnvio(story, false)).toContain('Copie a pergunta da enquete')
-  expect(avisoDoEnvio({ rede: 'instagram', tipo: 'feed', titulo: 'x', legenda: 'Olá' }, false)).toContain('legenda')
+  expect(avisoDoEnvio(feed, false)).toContain('legenda')
 })
 
 test('ehStoryDeEnquete concorda com enqueteDoPost nos casos de borda', () => {

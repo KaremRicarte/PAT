@@ -394,7 +394,7 @@ const POSTS_T6 = {
 const ESPERADO = {
   m8: (p) => [p.fecho.siga, p.fecho.salve, p.fecho.envie], m27: (p, pg) => [pg === 2 ? p.blocos.gancho : p.blocos.meios[pg - 3]],
   m33: (p) => p.itens.slice(0, 3), m35: (p) => [p.titulo, ...p.itens], m9: (p) => [p.titulo],
-  m26: () => [], m36: (p) => [p.gancho.replace(/^Caixinha:\s*/, '')],
+  m26: (p) => [p.titulo], m36: (p) => [p.gancho.replace(/^Caixinha:\s*/, '')],
 }
 const FORMAS_T6 = [{ W: 1080, H: 1350, tipo: 'car', paginas: 5 }, { W: 1080, H: 1920, tipo: 'stories', paginas: 1 }, { W: 1080, H: 1350, tipo: 'feed', paginas: 1 }]
 
@@ -438,7 +438,7 @@ describe.each(IDS_T6)('%s (task 6)', (id) => {
         const escrito = textos.flatMap((t) => palavras(t.s))
         for (const frase of ESPERADO[id](post, pagina)) for (const p of palavras(frase)) expect(escrito, `${id}: "${p}"`).toContain(p)
         const primeiro = ops.findIndex((o) => o.op === 'fillText')
-        // m26: o rabisco do adesivo é pintado antes da assinatura, que é o único texto
+        // m26: a pergunta e o rabisco do adesivo são pintados antes da assinatura
         if (id !== 'm26') expect(ops.slice(primeiro).filter((o) => o.op !== 'fillText')).toEqual([])
         // a assinatura é o último texto desenhado (o Siga do fecho também cita o @)
         const assin = textos.findLast((t) => t.s === '@clientedoteste')
@@ -513,9 +513,12 @@ test('m33: exatamente 3 bilhetes em letra cursiva com os 3 itens da lista (só o
   expect(mais.filter((t) => /Parisienne/.test(t.font)).map((t) => t.s).join(' ')).toBe(POSTS_T6.m33[0].itens.join(' '))
 })
 
-test('m26: sem a pergunta nem as opções desenhadas (o adesivo do Instagram é que leva a enquete); só a assinatura', () => {
+test('m26: a pergunta no alto, nunca as opções (o adesivo do Instagram é que leva a enquete); a assinatura por último', () => {
   const { textos } = desenharT6('m26', { forma: FORMAS_T6[1], post: POST_ENQ })
-  expect(textos.map((t) => t.s)).toEqual(['@clientedoteste'])
+  const escritos = textos.map((t) => t.s).filter((x) => x.trim())
+  expect(escritos.slice(0, -1).join(' ')).toBe(POST_ENQ.titulo)
+  expect(escritos.at(-1)).toBe('@clientedoteste')
+  expect(escritos.join(' ')).not.toContain('Sim, muito')
   expect(desenharT6('m26', { post: { titulo: 'Sem enquete', gancho: 'Um texto.' } }).textos.map((t) => t.s)).toEqual(['@clientedoteste'])
 })
 
