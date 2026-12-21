@@ -13,7 +13,7 @@ import { hashTexto, sorte } from './familia.js'
 import { logoNaCor } from './logoBranca.js'
 import { pretoBranco, tela } from './modelos/filtros.js'
 import { fechoEmLinhas } from './desenho.js'
-import { adesivoDaEnquete, perguntaDaEnquete } from './adesivo.js'
+import { espacoDoAdesivo, rabiscoDoAdesivo, contornoDoAdesivo } from './adesivo.js'
 import { t } from '../textos.js'
 
 export const PAT = Object.freeze({ verde: '#87F106', preto: '#0A0A0A', claro: '#FAFAF7', cinza: '#3A3A3A' })
@@ -89,10 +89,52 @@ function arco(ctx, u, cx, cy, r, largura, de, ate, cor) {
   ctx.restore()
 }
 
-// Logo no alto à esquerda (na cor que lê no fundo) ou, sem logo, o nome do negócio. O @ fica no alto à direita.
+// O símbolo do logo (o "P"): a parte da esquerda, até a primeira faixa vazia de colunas. Sem faixa vazia (logo de
+// uma peça só), null. Guardado para não refazer a cada página.
+const simbolos = new WeakMap()
+export function simboloDoLogo(logo) {
+  if (!logo) return null
+  if (simbolos.has(logo)) return simbolos.get(logo)
+  let simbolo = null
+  try {
+    const [iw, ih] = dimensoes(logo)
+    const w = Math.min(400, iw), h = Math.max(1, Math.round((ih * w) / iw))
+    const c = tela(w, h), cx = c.getContext('2d')
+    cx.drawImage(logo, 0, 0, w, h)
+    const d = cx.getImageData(0, 0, w, h).data
+    const cheia = (x) => { for (let y = 0; y < h; y++) if (d[(y * w + x) * 4 + 3] > 40) return true; return false }
+    let ini = 0
+    while (ini < w && !cheia(ini)) ini++
+    let fim = ini
+    while (fim < w && cheia(fim)) fim++
+    let vazio = fim
+    while (vazio < w && !cheia(vazio)) vazio++
+    // o símbolo precisa de um vão de verdade depois dele e de algo (o nome) à direita
+    if (fim > ini && vazio - fim >= w * 0.015 && vazio < w) {
+      const k = iw / w, sx = Math.max(0, Math.floor(ini * k)), sw = Math.ceil((fim - ini) * k)
+      const s = tela(sw, ih)
+      s.getContext('2d').drawImage(logo, sx, 0, sw, ih, 0, 0, sw, ih)
+      simbolo = s
+    }
+  } catch { simbolo = null }
+  simbolos.set(logo, simbolo)
+  return simbolo
+}
+
+// Logo no alto à esquerda como na prévia aprovada: o "P" e o nome PAT grande ao lado (sem a linha miúda de baixo).
+// Logo sem símbolo separável: o logo inteiro. Sem logo, o nome do negócio. O @ fica no alto à direita.
 function cabecalho(ctx, { u, W }, pecas, logo, pal) {
   const y = 7 * u, alt = 7.5 * u
-  if (pecas.assinatura?.logo && logo) {
+  const simbolo = pecas.assinatura?.logo && logo ? simboloDoLogo(logo) : null
+  if (simbolo) {
+    const marca = pal.logo && pal.logo !== '#FFFFFF' ? logoNaCor(simbolo, pal.logo) : simbolo
+    const [iw, ih] = dimensoes(marca)
+    const k = alt / ih, x = 7 * u
+    ctx.drawImage(marca, x, y, iw * k, ih * k)
+    ctx.save(); ctx.font = fonte(800)(7.2 * u); ctx.fillStyle = pal.tinta; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'
+    if ('letterSpacing' in ctx) ctx.letterSpacing = `${-0.15 * u}px`
+    ctx.fillText('PAT', x + iw * k + 1.2 * u, y + alt * 0.54); ctx.restore()
+  } else if (pecas.assinatura?.logo && logo) {
     const marca = pal.logo ? logoNaCor(logo, pal.logo) : logo
     const [iw, ih] = dimensoes(marca)
     if (iw && ih) {
@@ -181,10 +223,15 @@ function arcosDoFundo(ctx, u, alto, fundo, pal, k = 1) {
   } else arco(ctx, u, cx, cy, 50 * k, 19 * k, 195, 272, pal.arco)
 }
 
+// Story de enquete: o texto termina acima do rabisco que aponta para o espaço do adesivo (adesivo.js).
+const limiteDaEnquete = (f) => espacoDoAdesivo(f).y - 32 * f.u
+
 function semFoto(ctx, f, { pecas, logo, fundo, apoio }) {
   const { W, H, u } = f, pal = paletaDoFundo(fundo, f.verde), alto = H / u
   fundoLiso(ctx, W, H, pal.fundo)
-  const texto = { titulo: pecas.titulo, apoio, x: 7 * u, y: (alto > 150 ? 34 : 25) * u, largura: 84 * u, alturaTitulo: H * 0.42, tam: 11.5, pal }
+  const y = (alto > 150 ? 34 : 25) * u
+  const alturaTitulo = f.enquete ? Math.min(H * 0.42, limiteDaEnquete(f) - y) : H * 0.42
+  const texto = { titulo: pecas.titulo, apoio, x: 7 * u, y, largura: 84 * u, alturaTitulo, tam: 11.5, pal }
   // título comprido: os arcos encolhem para não encostar no texto
   const fim = blocoDeTexto(ctx, f, { ...texto, pintar: false }) / u
   arcosDoFundo(ctx, u, alto, fundo, pal, Math.max(0.55, Math.min(1, (alto - fim - 6) / 52)))
@@ -224,15 +271,21 @@ function recorte(ctx, f, { pecas, logo, foto, apoio }) {
   const { W, H, u } = f, pal = paletaDoFundo('claro', f.verde), alto = H / u
   fundoLiso(ctx, W, H, pal.fundo)
   const meio = alto / 2
-  arco(ctx, u, 96, meio - 1, 35, 22, 180, 300, pal.arco)
-  arco(ctx, u, 96, meio + 29, 28, 20.5, 140, 260, pal.arco)
   const pb = fotoPB(foto), [iw, ih] = dimensoes(pb)
+  // a pessoa: 80% da altura no post; no story, mais larga (senão sobra um vão em cima)
+  const h = iw && ih ? Math.min(H * 0.8, (W * (alto > 150 ? 1 : 0.78) * ih) / iw) : H * 0.8
+  // as formas verdes acompanham o alto da foto (como na prévia), atrás da cabeça
+  const topo = alto - h / u
+  arco(ctx, u, 96, topo + 34, 35, 22, 180, 300, pal.arco)
+  arco(ctx, u, 96, topo + 64, 28, 20.5, 140, 260, pal.arco)
   if (iw && ih) {
-    const h = Math.min(H * 0.8, (W * 0.78 * ih) / iw), w = (iw * h) / ih
+    const w = (iw * h) / ih
     ctx.drawImage(pb, W - w + Math.min(13 * u, w * 0.15), H - h, w, h) // sai um pouco pela borda direita
   }
   cabecalho(ctx, f, pecas, logo, pal)
-  blocoDeTexto(ctx, f, { titulo: pecas.titulo, apoio, x: 7 * u, y: (meio - 36) * u, largura: 42 * u, alturaTitulo: 36 * u, tam: 8, pal, tamApoio: 3.8 })
+  // como na prévia: título de ~6,3u numa coluna de ~43u (no story de enquete, no alto, longe do adesivo)
+  const y = f.enquete ? 30 * u : Math.max(24 * u, (meio - 36) * u)
+  blocoDeTexto(ctx, f, { titulo: pecas.titulo, apoio, x: 7 * u, y, largura: 43 * u, alturaTitulo: 40 * u, tam: 6.6, pal, tamApoio: 3.6 })
 }
 
 // Página de dentro do carrossel: o texto grande no meio; fundos alternando; o convite no verde; o fecho no preto.
@@ -267,29 +320,29 @@ function interna(ctx, f, { pecas, logo, pagina, paginas }) {
   textoPat(ctx, texto, { x, y: 26 * u, largura, altura: H * 0.5, tam: 6.6 * u, cor: pal.tinta, peso: 600, lh: 1.3 })
 }
 
-// Story de enquete: fundo preto com o arco, a pergunta no alto e o espaço do adesivo do Instagram.
-function enquete(ctx, f, { pecas, logo }) {
-  const { W, H, u } = f, pal = paletaDoFundo('escuro', f.verde)
-  fundoLiso(ctx, W, H, pal.fundo)
-  arco(ctx, u, 104, 4, 22, 9, 90, 180, pal.arco) // arco pequeno no alto: embaixo fica o adesivo
-  cabecalho(ctx, f, pecas, logo, pal)
-  perguntaDaEnquete(f, pecas.titulo, fonte(700))
-  adesivoDaEnquete(f, f.verde, fonte(600), '#FFFFFF')
+// Story de enquete: a mesma composição dos outros posts (a pergunta é o título), mais o rabisco apontando para o
+// espaço do adesivo do Instagram (e o contorno tracejado só na prévia da tela).
+// Com foto, sem rabisco: ele passaria por cima do rosto.
+function marcasDaEnquete(f, fundo, comFoto) {
+  const pal = paletaDoFundo(fundo, f.verde)
+  if (!comFoto) rabiscoDoAdesivo(f, fundo === 'verde' ? PAT.preto : f.verde)
+  contornoDoAdesivo(f, pal.fundo === PAT.preto || comFoto ? '#FFFFFF' : PAT.preto, fonte(600))
 }
 
 // Desenha uma página no estilo do PAT. Mesmos dados de desenharArte (desenho.js).
 export function desenharPat(ctx, { pecas, cores, foto = null, logo = null, W, H, pagina = 1, paginas = 1, capaDeVideo = false, previa = false }) {
-  const f = { ctx, W, H, u: W / 100, verde: cores?.cor1 || PAT.verde, previa }
+  const ehEnquete = Boolean(pecas.enquete && H > W && paginas <= 1 && !capaDeVideo)
+  const f = { ctx, W, H, u: W / 100, verde: cores?.cor1 || PAT.verde, previa, enquete: ehEnquete }
   const recortada = fotoRecortada(foto)
   const escolha = escolhaDoPat({ titulo: pecas.titulo, foto, recortada, pagina: paginas > 1 ? pagina : 1 })
   // apoio: no carrossel, o "Arraste"; na arte única, o começo da legenda; na capa de vídeo, nada
-  const apoio = capaDeVideo ? '' : paginas > 1 ? t('arte.arraste') : pecas.gancho
+  const apoio = capaDeVideo || ehEnquete ? '' : paginas > 1 ? t('arte.arraste') : pecas.gancho
   ctx.save()
   ctx.clearRect(0, 0, W, H)
-  if (pecas.enquete && H > W && paginas <= 1 && !capaDeVideo) enquete(ctx, f, { pecas, logo })
-  else if (escolha.composicao === 'interna') interna(ctx, f, { pecas, logo, pagina, paginas })
+  if (escolha.composicao === 'interna') interna(ctx, f, { pecas, logo, pagina, paginas })
   else if (escolha.composicao === 'recorte') recorte(ctx, f, { pecas, logo, foto, apoio })
   else if (escolha.composicao === 'cena') cena(ctx, f, { pecas, logo, foto, fundo: escolha.fundo, apoio })
   else semFoto(ctx, f, { pecas, logo, fundo: escolha.fundo, apoio })
+  if (ehEnquete) marcasDaEnquete(f, escolha.composicao === 'recorte' ? 'claro' : escolha.fundo, escolha.composicao !== 'semFoto')
   ctx.restore()
 }

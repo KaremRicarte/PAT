@@ -91,3 +91,13 @@ test('foto recortada (com transparência) sobe em PNG para não perder o recorte
   expect(tipoDoEnvio('image/jpeg', false)).toBe('image/jpeg')
   expect(tipoDoEnvio('image/png', false)).toBe('image/png') // logo já vai em PNG
 })
+
+test('story de enquete do PAT: a pergunta é o título (sem apoio) e termina acima do espaço do adesivo', () => {
+  const H = 1920, u = 10.8
+  const textos = desenhar({ pecas: pecas({ titulo: 'Você planeja seus posts ou decide o que postar na hora?', enquete: true }), H })
+  const tudo = textos.map((t) => t.s).join(' ')
+  expect(tudo).toContain('hora?')
+  expect(tudo).not.toContain('Deixe os posts do mês com o PAT.')
+  const limite = H - 20 * u - H * 0.22 - 32 * u // espacoDoAdesivo().y - 32u
+  expect(Math.max(...textos.filter((t) => t.s !== 'PAT – PRESENÇA ATIVA').map((t) => t.base))).toBeLessThan(limite)
+})
