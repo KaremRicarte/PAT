@@ -603,18 +603,17 @@ Lista escrita pela Karem (recebida em 2026-12-21). Cadastradas no app como marke
 
 ### 42. O método de três etapas para não ficar sem conteúdo.
 
-**Capa:** Quem organiza suas ideias tem menos dificuldade para publicar.
+**Capa:** Quem nunca fica sem conteúdo segue três etapas. O PAT faz as três por você.
 
-**Slide 2:** Etapa 1 — Colete perguntas, problemas e assuntos do seu mercado.
+**Slide 2:** Etapa 1: reunir assuntos. As dúvidas dos clientes, os produtos, as datas importantes do seu ramo.
 
-**Slide 3:** Etapa 2 — Escolha um objetivo para cada tema.
+**Slide 3:** Etapa 2: dar um objetivo a cada tema. Atrair, ensinar, gerar confiança ou vender.
 
-**Slide 4:** Etapa 3 — Transforme os temas selecionados em publicações.
+**Slide 4:** Etapa 3: transformar cada tema em post, com texto, arte e legenda.
 
-**Slide 5:** Repita o processo periodicamente e ajuste com base na resposta do público.
+**Slide 5:** Feito à mão, esse método toma horas toda semana. No PAT, ele já vem pronto no calendário do mês.
 
-**Slide 6 — CTA:** O PAT pode apoiar a etapa de transformar suas ideias em conteúdo.
-
+**Slide 6 — CTA:** Você só revisa e aprova. Conheça o PAT.
 ### 43. Pare de decidir todos os dias o que vai postar.
 
 **Capa:** E se você parasse de decidir todos os dias o que vai postar?
