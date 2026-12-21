@@ -1,7 +1,7 @@
 # 100 IDEIAS DE CARROSSÉIS PARA O PAT
 **Objetivo: transformar o PAT em uma marca desejada, reconhecida e lembrada quando o assunto é criação de conteúdo para redes sociais.**
 
-Lista escrita pela Karem (recebida em 2026-12-21). Cadastradas no app como marketing-pat-NNN (NNN = 100 + número da ideia).
+Lista escrita pela Karem (recebida em 2026-12-21). Cadastradas no app como marketing-pat-NNN (NNN = 100 + número da ideia). Em 2026-12-21 as ideias 63–67, 69 e 70 foram adaptadas para os ramos que o app atende, e a 74 foi reescrita pela Karem.
 
 ---
 
@@ -906,76 +906,71 @@ Lista escrita pela Karem (recebida em 2026-12-21). Cadastradas no app como marke
 
 **Slide 6 — CTA:** Conteúdo informativo também ajuda a construir credibilidade. Conheça o PAT.
 
-### 63. Restaurante: seu Instagram pode abrir o apetite antes da visita.
+### 63. Loja de ferramentas: seu balcão é a maior fonte de conteúdo.
 
-**Capa:** Seu restaurante tem conteúdo além da foto do prato pronto.
+**Capa:** Sua loja de ferramentas responde dúvidas o dia inteiro. O Instagram mostra isso?
 
-**Slide 2:** Mostre ingredientes e detalhes do preparo.
+**Slide 2:** Todo dia alguém pergunta qual broca usar, qual cola serve ou qual ferramenta compensa.
 
-**Slide 3:** Conte a história de um prato ou de uma receita especial.
+**Slide 3:** Cada uma dessas respostas pode virar um post que ajuda quem ainda nem chegou na loja.
 
-**Slide 4:** Apresente a equipe, o ambiente e a experiência oferecida.
+**Slide 4:** Mostre como escolher, como usar e como cuidar das ferramentas que você vende.
 
-**Slide 5:** Divulgue informações úteis sobre cardápio, atendimento e pedidos.
+**Slide 5:** Quem aprende com você antes da compra tende a lembrar da sua loja na hora de comprar.
 
-**Slide 6 — CTA:** Faça o público conhecer o sabor da sua marca antes da primeira visita.
+**Slide 6 — CTA:** O PAT transforma as dúvidas do seu balcão em posts prontos para o mês.
+### 64. Agência de turismo: venda o destino antes do pacote.
 
-### 64. Loja de roupas: pare de postar apenas preço e tamanho.
+**Capa:** Sua agência de turismo pode postar muito mais do que pacote e preço.
 
-**Capa:** Sua loja vende roupas. Mas seu conteúdo também pode vender inspiração.
+**Slide 2:** Antes de comprar, o viajante quer imaginar a viagem e entender o que vai encontrar.
 
-**Slide 2:** Crie combinações usando peças disponíveis no catálogo.
+**Slide 3:** Mostre a melhor época para cada destino, o que levar e o que não pode faltar no roteiro.
 
-**Slide 3:** Mostre detalhes de tecido, modelagem e sugestões de uso.
+**Slide 4:** Explique como funciona o atendimento, a documentação e o suporte durante a viagem.
 
-**Slide 4:** Explique como escolher peças para diferentes ocasiões.
+**Slide 5:** Quando o cliente já confia no seu conhecimento, o pacote deixa de ser só um preço.
 
-**Slide 5:** Apresente novidades com descrições honestas e informações práticas.
+**Slide 6 — CTA:** O PAT ajuda agências de turismo a manter os destinos em evidência todos os dias.
+### 65. Psicologia: informação responsável também aproxima pessoas.
 
-**Slide 6 — CTA:** Transforme seu catálogo em ideias de conteúdo com o PAT.
+**Capa:** Seu consultório pode acolher pelas redes sem prometer nada que não pode cumprir.
 
-### 65. Academia: seu público precisa de orientação, não apenas motivação.
+**Slide 2:** Muitas pessoas adiam a terapia por falta de informação sobre como ela funciona.
 
-**Capa:** Sua academia pode postar muito mais do que frases de superação.
+**Slide 3:** Explique como é a primeira sessão, o sigilo e a diferença entre as abordagens.
 
-**Slide 2:** Apresente os ambientes, equipamentos e modalidades oferecidas.
+**Slide 4:** Fale de temas de saúde emocional com linguagem simples e cuidadosa.
 
-**Slide 3:** Explique dúvidas frequentes sobre funcionamento e acompanhamento.
+**Slide 5:** Respeite o código de ética: sem promessa de resultado e sem expor pacientes.
 
-**Slide 4:** Publique orientações gerais revisadas por profissionais qualificados.
+**Slide 6 — CTA:** O PAT cria conteúdo pensado para psicólogas e psicólogos, com cuidado ético.
+### 66. Advocacia: explique o direito sem juridiquês.
 
-**Slide 5:** Mostre a experiência da comunidade sem prometer transformações físicas específicas.
+**Capa:** Seu escritório sabe o que as pessoas mais precisam entender. Seu perfil mostra isso?
 
-**Slide 6 — CTA:** Ajude possíveis alunos a conhecer seu espaço antes de se matricularem.
+**Slide 2:** As pessoas procuram um advogado quando já estão preocupadas e cheias de dúvidas.
 
-### 66. Contabilidade: assuntos complicados podem virar posts claros.
+**Slide 3:** Explique direitos e etapas de um processo com exemplos simples do dia a dia.
 
-**Capa:** Seu escritório de contabilidade tem conteúdo que todo empresário precisa entender.
+**Slide 4:** Mostre como funciona o atendimento e quais documentos levar na primeira conversa.
 
-**Slide 2:** Explique termos e processos frequentes usando exemplos simples.
+**Slide 5:** Siga as regras da OAB: conteúdo informativo, sem captação de clientes e sem promessa de resultado.
 
-**Slide 3:** Mostre erros administrativos comuns e como evitá-los.
+**Slide 6 — CTA:** O PAT ajuda escritórios de advocacia a informar com clareza e dentro das regras.
+### 67. Criadoras de conteúdo: constância é o que constrói comunidade.
 
-**Slide 4:** Oriente sobre organização de documentos e rotinas empresariais.
+**Capa:** Você cria conteúdo para os outros se inspirarem. Mas quem cuida da sua constância?
 
-**Slide 5:** Ao tratar de regras ou prazos, confira sempre a legislação vigente.
+**Slide 2:** Quem acompanha uma criadora volta pelo assunto e pela presença frequente.
 
-**Slide 6 — CTA:** Use o PAT para transformar assuntos técnicos em conteúdos mais acessíveis.
+**Slide 3:** Alterne reflexões, bastidores, perguntas para a comunidade e conteúdos que ensinam.
 
-### 67. Imobiliária: não poste apenas imóveis.
+**Slide 4:** Tenha um banco de ideias sobre o seu tema para nunca depender da inspiração do dia.
 
-**Capa:** Sua imobiliária precisa vender confiança antes de vender metros quadrados.
+**Slide 5:** Sua voz é o que diferencia o seu perfil. O planejamento é o que mantém essa voz presente.
 
-**Slide 2:** Explique etapas importantes da compra, venda ou locação.
-
-**Slide 3:** Apresente características de bairros e estilos de imóveis.
-
-**Slide 4:** Esclareça dúvidas recorrentes sobre visitas, documentação e negociação.
-
-**Slide 5:** Mostre como funciona o atendimento e quais diferenciais oferece.
-
-**Slide 6 — CTA:** O PAT pode apoiar a criação de conteúdos educativos para seu mercado.
-
+**Slide 6 — CTA:** O PAT organiza o seu mês de conteúdo para você focar no que só você pode dizer.
 ### 68. Profissionais liberais: seu conhecimento já é uma fonte de conteúdo.
 
 **Capa:** Você estudou anos para dominar seu trabalho. Por que seu perfil não mostra isso?
@@ -990,34 +985,32 @@ Lista escrita pela Karem (recebida em 2026-12-21). Cadastradas no app como marke
 
 **Slide 6 — CTA:** Compartilhe seu conhecimento de maneira responsável com a ajuda do PAT.
 
-### 69. Infoprodutores: ensine algo útil antes de apresentar seu curso.
+### 69. Ferragem: mostre a loja que o cliente ainda não conhece.
 
-**Capa:** As pessoas precisam perceber o valor do seu conhecimento antes de comprar seu curso.
+**Capa:** Tem cliente que entra na sua ferragem toda semana e não sabe metade do que você vende.
 
-**Slide 2:** Ensine um conceito básico do assunto que você domina.
+**Slide 2:** Uma loja de ferramentas tem centenas de produtos que o cliente nem imagina encontrar ali.
 
-**Slide 3:** Demonstre um erro comum de quem está começando.
+**Slide 3:** Mostre um produto por post: para que serve, quando usar e qual problema resolve.
 
-**Slide 4:** Compartilhe um exercício ou uma aplicação prática.
+**Slide 4:** Apresente a equipe que atende no balcão e conhece cada prateleira.
 
-**Slide 5:** Explique para quem sua formação é adequada e o que ela aborda.
+**Slide 5:** Quanto mais o cliente sabe o que você tem, menos ele procura em outro lugar.
 
-**Slide 6 — CTA:** Transforme sua experiência em conteúdos educativos com o PAT.
+**Slide 6 — CTA:** Com o PAT, a sua loja de ferramentas aparece todos os dias com conteúdo pronto.
+### 70. Barbearia e salão: o cliente volta pela experiência, não só pelo corte.
 
-### 70. Agências de marketing: produtividade também faz parte da entrega.
+**Capa:** Sua barbearia ou salão pode postar muito mais do que fotos de corte pronto.
 
-**Capa:** Sua agência está crescendo ou apenas acumulando mais conteúdo para produzir?
+**Slide 2:** Mostre o ambiente, o atendimento e o cuidado que acontece em cada horário.
 
-**Slide 2:** Cada cliente exige compreensão de público, objetivos e posicionamento.
+**Slide 3:** Ensine como manter o corte, a barba ou o cabelo bonito entre uma visita e outra.
 
-**Slide 3:** A produção envolve temas, textos, revisões e alinhamentos.
+**Slide 4:** Apresente os profissionais e o que cada um faz de melhor.
 
-**Slide 4:** Processos repetíveis podem diminuir retrabalho e facilitar a organização.
+**Slide 5:** Facilite o agendamento: deixe claro como marcar, horários e onde fica.
 
-**Slide 5:** Ferramentas ajudam na produção, enquanto a equipe preserva a direção estratégica.
-
-**Slide 6 — CTA:** PAT. Um possível aliado na rotina de criação da sua agência.
-
+**Slide 6 — CTA:** O PAT ajuda negócios de beleza a aparecer todos os dias, sem perder tempo criando.
 ---
 
 # PILAR 8 — MITOS E ERROS DO MARKETING DIGITAL
@@ -1065,20 +1058,19 @@ Lista escrita pela Karem (recebida em 2026-12-21). Cadastradas no app como marke
 
 **Slide 6 — CTA:** Seu próximo conteúdo deve atrair a atenção certa.
 
-### 74. Você não precisa publicar todos os dias.
+### 74. Sua marca deveria aparecer todos os dias. E isso não precisa dar trabalho.
 
-**Capa:** Publicar diariamente não é uma obrigação universal para crescer.
+**Capa:** Seu negócio funciona todos os dias. Por que sua presença digital não?
 
-**Slide 2:** Sua frequência precisa considerar recursos, público e objetivos.
+**Slide 2:** Todos os dias, potenciais clientes descobrem novas marcas, pesquisam soluções e tomam decisões de compra.
 
-**Slide 3:** Uma agenda possível favorece continuidade e qualidade.
+**Slide 3:** O problema nunca foi querer publicar diariamente. É encontrar tempo para criar tanto conteúdo.
 
-**Slide 4:** Teste formatos, observe respostas e ajuste a quantidade.
+**Slide 4:** Você não precisa passar horas pensando em ideias, escrevendo textos e produzindo conteúdo.
 
-**Slide 5:** Mais publicações não substituem relevância ou uma estratégia clara.
+**Slide 5:** Com o PAT, a criação automática de conteúdo torna mais fácil manter sua marca presente todos os dias.
 
-**Slide 6 — CTA:** Encontre sua frequência e use o PAT para apoiar a produção.
-
+**Slide 6 — CTA:** Sua marca não precisa descansar quando você descansa. PAT — Sua presença digital, todos os dias.
 ### 75. Só postar promoção pode prejudicar sua comunicação.
 
 **Capa:** O problema de transformar todo post em “compre agora”.
