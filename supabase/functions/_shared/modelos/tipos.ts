@@ -20,7 +20,7 @@ export type Item = {
 
 // Post de aproximação (bastidores, dicas, equipe...). Em `t` e `f`, {prod} e {loja} são trocados.
 export type Aprox = {
-  tema: string, fmt: 'Stories' | 'Reels' | 'Carrossel' | 'Post', poll?: string[], t: string, f: [string, string][],
+  tema: string, fmt: 'Stories' | 'Reels' | 'Carrossel' | 'Post', poll?: string[], pollQ?: string, t: string, f: [string, string][],
 }
 
 export type Ramo = {

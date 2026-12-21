@@ -13,7 +13,7 @@ import { hashTexto, sorte } from './familia.js'
 import { logoNaCor } from './logoBranca.js'
 import { pretoBranco, tela } from './modelos/filtros.js'
 import { fechoEmLinhas } from './desenho.js'
-import { espacoDoAdesivo, rabiscoDoAdesivo, contornoDoAdesivo } from './adesivo.js'
+import { espacoDoAdesivo, contornoDoAdesivo } from './adesivo.js'
 import { t } from '../textos.js'
 
 export const PAT = Object.freeze({ verde: '#87F106', preto: '#0A0A0A', claro: '#FAFAF7', cinza: '#3A3A3A' })
@@ -89,8 +89,9 @@ function arco(ctx, u, cx, cy, r, largura, de, ate, cor) {
   ctx.restore()
 }
 
-// O símbolo do logo (o "P"): a parte da esquerda, até a primeira faixa vazia de colunas. Sem faixa vazia (logo de
-// uma peça só), null. Guardado para não refazer a cada página.
+// O símbolo do logo, sem as sobras transparentes em volta. Logo quase quadrado (um ícone): ele mesmo; logo largo
+// (símbolo + nome): a parte da esquerda, até a primeira faixa vazia de colunas; sem faixa vazia, null.
+// `icone`: o símbolo tem fundo próprio (ex.: quadrado verde), então vai nas cores dele. Guardado por logo.
 const simbolos = new WeakMap()
 export function simboloDoLogo(logo) {
   if (!logo) return null
@@ -98,23 +99,34 @@ export function simboloDoLogo(logo) {
   let simbolo = null
   try {
     const [iw, ih] = dimensoes(logo)
-    const w = Math.min(400, iw), h = Math.max(1, Math.round((ih * w) / iw))
+    const k = Math.min(1, 400 / Math.max(iw, ih)), w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k))
     const c = tela(w, h), cx = c.getContext('2d')
     cx.drawImage(logo, 0, 0, w, h)
     const d = cx.getImageData(0, 0, w, h).data
-    const cheia = (x) => { for (let y = 0; y < h; y++) if (d[(y * w + x) * 4 + 3] > 40) return true; return false }
-    let ini = 0
-    while (ini < w && !cheia(ini)) ini++
-    let fim = ini
-    while (fim < w && cheia(fim)) fim++
-    let vazio = fim
-    while (vazio < w && !cheia(vazio)) vazio++
-    // o símbolo precisa de um vão de verdade depois dele e de algo (o nome) à direita
-    if (fim > ini && vazio - fim >= w * 0.015 && vazio < w) {
-      const k = iw / w, sx = Math.max(0, Math.floor(ini * k)), sw = Math.ceil((fim - ini) * k)
-      const s = tela(sw, ih)
-      s.getContext('2d').drawImage(logo, sx, 0, sw, ih, 0, 0, sw, ih)
-      simbolo = s
+    const a = (x, y) => d[(y * w + x) * 4 + 3]
+    const coluna = (x) => { for (let y = 0; y < h; y++) if (a(x, y) > 40) return true; return false }
+    const linha = (y) => { for (let x = 0; x < w; x++) if (a(x, y) > 40) return true; return false }
+    let x0 = 0; while (x0 < w && !coluna(x0)) x0++
+    let x1 = w - 1; while (x1 > x0 && !coluna(x1)) x1--
+    let y0 = 0; while (y0 < h && !linha(y0)) y0++
+    let y1 = h - 1; while (y1 > y0 && !linha(y1)) y1--
+    if (x0 < w && y0 < h) {
+      let fimX = x1 + 1
+      const largo = (x1 - x0 + 1) / (y1 - y0 + 1) > 1.4
+      if (largo) {
+        let fim = x0; while (fim <= x1 && coluna(fim)) fim++
+        let vazio = fim; while (vazio <= x1 && !coluna(vazio)) vazio++
+        fimX = fim > x0 && vazio - fim >= w * 0.015 && vazio <= x1 ? fim : -1
+      }
+      if (fimX > 0) {
+        let cheios = 0, total = 0
+        for (let y = y0; y <= y1; y += 2) for (let x = x0; x < fimX; x += 2) { total++; if (a(x, y) > 200) cheios++ }
+        const sx = Math.floor(x0 / k), sy = Math.floor(y0 / k), sw = Math.ceil((fimX - x0) / k), sh = Math.ceil((y1 - y0 + 1) / k)
+        const s = tela(sw, sh)
+        s.getContext('2d').drawImage(logo, sx, sy, sw, sh, 0, 0, sw, sh)
+        s.icone = cheios / Math.max(1, total) > 0.6
+        simbolo = s
+      }
     }
   } catch { simbolo = null }
   simbolos.set(logo, simbolo)
@@ -127,7 +139,8 @@ function cabecalho(ctx, { u, W }, pecas, logo, pal) {
   const y = 7 * u, alt = 7.5 * u
   const simbolo = pecas.assinatura?.logo && logo ? simboloDoLogo(logo) : null
   if (simbolo) {
-    const marca = pal.logo && pal.logo !== '#FFFFFF' ? logoNaCor(simbolo, pal.logo) : simbolo
+    // ícone com fundo próprio (quadrado verde): nas cores dele; só o "P" solto: na cor que lê no fundo
+    const marca = simbolo.icone || !pal.logo || pal.logo === '#FFFFFF' ? simbolo : logoNaCor(simbolo, pal.logo)
     const [iw, ih] = dimensoes(marca)
     const k = alt / ih, x = 7 * u
     ctx.drawImage(marca, x, y, iw * k, ih * k)
@@ -245,22 +258,24 @@ function cena(ctx, f, { pecas, logo, foto, fundo, apoio }) {
   fundoLiso(ctx, W, H, pal.fundo)
   const texto = { titulo: pecas.titulo, apoio, x: 7 * u, y: (alto > 150 ? 30 : 19) * u, largura: 86 * u, alturaTitulo: H * 0.2, tam: 9, pal, tamApoio: 3.9 }
   const fimTexto = blocoDeTexto(ctx, f, { ...texto, pintar: false })
-  // o arco nasce logo abaixo do texto e some atrás da foto (cortado antes do rosto, para não tingir a pessoa)
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, fimTexto + 11 * u); ctx.clip()
-  arco(ctx, u, 106, fimTexto / u + 60, 54, 17, 200, 290, pal.arco)
-  ctx.restore()
+  // a foto ocupa só o espaço abaixo do texto (cortada para cobrir, puxando o corte para o alto, onde ficam os rostos):
+  // assim a cabeça nunca cai na faixa que some nem fica sob o arco
+  const topo = Math.min(H * 0.5, fimTexto + 6 * u), faixa = 10 * u
+  // o arco nasce no fundo, à direita, e entra atrás da foto
+  arco(ctx, u, 106, topo / u + 46, 54, 17, 200, 290, pal.arco)
   const pb = fotoPB(foto), [iw, ih] = dimensoes(pb)
   if (iw && ih) {
-    const s = Math.max(W / iw, H / ih), w = iw * s, h = ih * s
-    const c = tela(W, H), cx = c.getContext('2d')
-    cx.drawImage(pb, (W - w) / 2, H - h, w, h) // presa embaixo: o alto vazio da foto vira o espaço do título
-    cx.globalCompositeOperation = 'destination-in'
-    const g = cx.createLinearGradient(0, 0, 0, H)
-    // a foto começa a aparecer logo abaixo do texto e fica inteira 16u depois
-    const ini = Math.min(0.6, (fimTexto + 2 * u) / H), fim = Math.min(0.75, ini + (16 * u) / H)
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(ini, 'rgba(0,0,0,0)'); g.addColorStop(fim, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,1)')
-    cx.fillStyle = g; cx.fillRect(0, 0, W, H)
-    ctx.drawImage(c, 0, 0)
+    const alt = H - topo, s = Math.max(W / iw, alt / ih), w = iw * s, h = ih * s
+    const c = tela(W, Math.ceil(alt)), cx = c.getContext('2d')
+    // os rostos costumam ficar perto de 55% da altura da foto: o corte os deixa a ~40% do espaço da foto
+    const sobra = h - alt, corte = Math.max(0, Math.min(sobra, h * 0.55 - alt * 0.4))
+    cx.drawImage(pb, (W - w) / 2, -corte, w, h)
+    // só a borda de cima some (sem corte seco), numa faixa curta
+    cx.globalCompositeOperation = 'destination-out'
+    const g = cx.createLinearGradient(0, 0, 0, faixa)
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)')
+    cx.fillStyle = g; cx.fillRect(0, 0, W, faixa)
+    ctx.drawImage(c, 0, topo)
   }
   cabecalho(ctx, f, pecas, logo, pal)
   blocoDeTexto(ctx, f, texto)
@@ -279,13 +294,22 @@ function recorte(ctx, f, { pecas, logo, foto, apoio }) {
   arco(ctx, u, 96, topo + 34, 35, 22, 180, 300, pal.arco)
   arco(ctx, u, 96, topo + 64, 28, 20.5, 140, 260, pal.arco)
   if (iw && ih) {
-    const w = (iw * h) / ih
-    ctx.drawImage(pb, W - w + Math.min(13 * u, w * 0.15), H - h, w, h) // sai um pouco pela borda direita
+    const w = (iw * h) / ih, x = W - w + Math.min(13 * u, w * 0.15) // sai um pouco pela borda direita
+    // a borda esquerda e a de baixo da foto somem aos poucos: o que o recorte deixou (mesa, notebook) não termina
+    // num corte seco
+    const c = tela(Math.ceil(w), Math.ceil(h)), cx = c.getContext('2d')
+    cx.drawImage(pb, 0, 0, w, h)
+    cx.globalCompositeOperation = 'destination-out'
+    const ge = cx.createLinearGradient(0, 0, w * 0.22, 0)
+    ge.addColorStop(0, 'rgba(0,0,0,1)'); ge.addColorStop(1, 'rgba(0,0,0,0)')
+    cx.fillStyle = ge; cx.fillRect(0, 0, w * 0.22, h)
+    ctx.drawImage(c, x, H - h)
   }
   cabecalho(ctx, f, pecas, logo, pal)
   // como na prévia: título de ~6,3u numa coluna de ~43u (no story de enquete, no alto, longe do adesivo)
   const y = f.enquete ? 30 * u : Math.max(24 * u, (meio - 36) * u)
-  blocoDeTexto(ctx, f, { titulo: pecas.titulo, apoio, x: 7 * u, y, largura: 43 * u, alturaTitulo: 40 * u, tam: 6.6, pal, tamApoio: 3.6 })
+  const tit = montarTituloPat(ctx, pecas.titulo, { tam: 6.6 * u, largura: 43 * u, altura: 40 * u })
+  blocoDeTexto(ctx, f, { titulo: pecas.titulo, apoio: tit.linhas.length <= 3 ? apoio : '', x: 7 * u, y, largura: 43 * u, alturaTitulo: 40 * u, tam: 6.6, pal, tamApoio: 3.6 })
 }
 
 // Página de dentro do carrossel: o texto grande no meio; fundos alternando; o convite no verde; o fecho no preto.
@@ -320,21 +344,14 @@ function interna(ctx, f, { pecas, logo, pagina, paginas }) {
   textoPat(ctx, texto, { x, y: 26 * u, largura, altura: H * 0.5, tam: 6.6 * u, cor: pal.tinta, peso: 600, lh: 1.3 })
 }
 
-// Story de enquete: a mesma composição dos outros posts (a pergunta é o título), mais o rabisco apontando para o
-// espaço do adesivo do Instagram (e o contorno tracejado só na prévia da tela).
-// Com foto, sem rabisco: ele passaria por cima do rosto.
-function marcasDaEnquete(f, fundo, comFoto) {
-  const pal = paletaDoFundo(fundo, f.verde)
-  if (!comFoto) rabiscoDoAdesivo(f, fundo === 'verde' ? PAT.preto : f.verde)
-  contornoDoAdesivo(f, pal.fundo === PAT.preto || comFoto ? '#FFFFFF' : PAT.preto, fonte(600))
-}
 
 // Desenha uma página no estilo do PAT. Mesmos dados de desenharArte (desenho.js).
 export function desenharPat(ctx, { pecas, cores, foto = null, logo = null, W, H, pagina = 1, paginas = 1, capaDeVideo = false, previa = false }) {
   const ehEnquete = Boolean(pecas.enquete && H > W && paginas <= 1 && !capaDeVideo)
   const f = { ctx, W, H, u: W / 100, verde: cores?.cor1 || PAT.verde, previa, enquete: ehEnquete }
   const recortada = fotoRecortada(foto)
-  const escolha = escolhaDoPat({ titulo: pecas.titulo, foto, recortada, pagina: paginas > 1 ? pagina : 1 })
+  // story de enquete: sem foto (o adesivo do Instagram ficaria em cima da pessoa)
+  const escolha = escolhaDoPat({ titulo: pecas.titulo, foto: ehEnquete ? null : foto, recortada, pagina: paginas > 1 ? pagina : 1 })
   // apoio: no carrossel, o "Arraste"; na arte única, o começo da legenda; na capa de vídeo, nada
   const apoio = capaDeVideo || ehEnquete ? '' : paginas > 1 ? t('arte.arraste') : pecas.gancho
   ctx.save()
@@ -343,6 +360,6 @@ export function desenharPat(ctx, { pecas, cores, foto = null, logo = null, W, H,
   else if (escolha.composicao === 'recorte') recorte(ctx, f, { pecas, logo, foto, apoio })
   else if (escolha.composicao === 'cena') cena(ctx, f, { pecas, logo, foto, fundo: escolha.fundo, apoio })
   else semFoto(ctx, f, { pecas, logo, fundo: escolha.fundo, apoio })
-  if (ehEnquete) marcasDaEnquete(f, escolha.composicao === 'recorte' ? 'claro' : escolha.fundo, escolha.composicao !== 'semFoto')
+  if (ehEnquete) contornoDoAdesivo(f, escolha.fundo === 'escuro' ? '#FFFFFF' : PAT.preto, fonte(600))
   ctx.restore()
 }

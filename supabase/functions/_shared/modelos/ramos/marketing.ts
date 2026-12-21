@@ -183,6 +183,8 @@ const ramo: Ramo = {
       "tema": "Dica de marketing",
       "fmt": "Reels",
       "t": "Dica rápida: o primeiro segundo do seu post",
+      "pollQ": "Seus posts fazem as pessoas pararem de rolar o feed?",
+      "poll": ["Fazem","Não sei"],
       "f": [
         [
           "Gancho",
@@ -233,6 +235,8 @@ const ramo: Ramo = {
       "tema": "Antes e depois",
       "fmt": "Carrossel",
       "t": "Antes e depois: o mesmo negócio, dois perfis",
+      "pollQ": "Seu perfil mostra o quanto o seu serviço é bom?",
+      "poll": ["Mostra","Ainda não"],
       "f": [
         [
           "Gancho",
@@ -279,6 +283,8 @@ const ramo: Ramo = {
       "tema": "Na prática",
       "fmt": "Reels",
       "t": "Na prática: um post do zero em menos de um minuto",
+      "pollQ": "Quer ver um post ficar pronto em menos de um minuto?",
+      "poll": ["Quero ver","Já vi"],
       "f": [
         [
           "Gancho",
@@ -306,6 +312,7 @@ const ramo: Ramo = {
         "Quero dica"
       ],
       "t": "Caixinha: pergunte sobre o Instagram do seu negócio",
+      "pollQ": "Tem alguma dúvida sobre o Instagram do seu negócio?",
       "f": [
         [
           "Gancho",
@@ -328,7 +335,9 @@ const ramo: Ramo = {
     {
       "tema": "Quem faz",
       "fmt": "Post",
-      "t": "Quem está por trás de {loja}",
+      "t": "Quem está por trás deste perfil",
+      "pollQ": "Quer conhecer quem está por trás deste perfil?",
+      "poll": ["Quero","Já conheço"],
       "f": [
         [
           "Gancho",
