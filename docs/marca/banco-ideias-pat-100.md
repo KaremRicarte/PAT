@@ -124,16 +124,15 @@ Lista escrita pela Karem (recebida em 2026-12-21). Cadastradas no app como marke
 
 **Capa:** Cinco posts em um dia. Quinze dias de silêncio. Reconheceu esse ciclo?
 
-**Slide 2:** Maratonas de publicação podem ser difíceis de sustentar.
+**Slide 2:** Esse vai e vem acontece quando a criação de conteúdo depende do seu tempo livre.
 
-**Slide 3:** Uma frequência realista costuma ser mais útil do que metas impossíveis.
+**Slide 3:** Na semana tranquila, você posta muito. Na semana corrida, a marca some.
 
-**Slide 4:** Escolha quantos conteúdos consegue produzir e mantenha essa rotina.
+**Slide 4:** O cliente não vê o seu esforço. Vê um perfil que aparece e desaparece.
 
-**Slide 5:** Crescer uma presença digital é construir continuidade, não apenas intensidade.
+**Slide 5:** Com o PAT, os posts do mês chegam prontos, e a sua marca aparece todos os dias, até nas semanas mais cheias.
 
-**Slide 6 — CTA:** O PAT pode ajudar você a alimentar essa constância com novos conteúdos.
-
+**Slide 6 — CTA:** Saia do ciclo do vai e vem. Conheça o PAT.
 ### 10. Você não precisa fazer tudo sozinho.
 
 **Capa:** Dono de negócio, vendedor, atendimento e ainda criador de conteúdo?
@@ -616,20 +615,19 @@ Lista escrita pela Karem (recebida em 2026-12-21). Cadastradas no app como marke
 
 **Slide 6 — CTA:** O PAT pode apoiar a etapa de transformar suas ideias em conteúdo.
 
-### 43. Experimente planejar uma semana de conteúdo em uma sessão.
+### 43. Pare de decidir todos os dias o que vai postar.
 
 **Capa:** E se você parasse de decidir todos os dias o que vai postar?
 
-**Slide 2:** Reserve um período da semana para escolher os assuntos.
+**Slide 2:** Escolher o assunto do dia, toda manhã, é uma das tarefas que mais cansam quem empreende.
 
-**Slide 3:** Separe conteúdos de educação, conexão, autoridade e oferta.
+**Slide 3:** Separar uma tarde por semana para planejar ainda é tempo tirado do seu negócio.
 
-**Slide 4:** Produza ou gere os materiais e revise as informações.
+**Slide 4:** O PAT monta o calendário do mês inteiro, com temas variados de educação, conexão, autoridade e oferta.
 
-**Slide 5:** Organize as publicações conforme a frequência que você consegue sustentar.
+**Slide 5:** Você abre o app, confere os posts e aprova. A decisão continua sua. O trabalho, não.
 
-**Slide 6 — CTA:** Coloque esse processo em prática com o apoio do PAT.
-
+**Slide 6 — CTA:** O seu mês de posts pronto para você aprovar. Conheça o PAT.
 ### 44. Reaproveitar conteúdo não é falta de criatividade.
 
 **Capa:** Seu melhor conteúdo merece mais de uma oportunidade de ser visto.
@@ -648,16 +646,15 @@ Lista escrita pela Karem (recebida em 2026-12-21). Cadastradas no app como marke
 
 **Capa:** Seu maior problema talvez não seja criar conteúdo. Seja decidir em cima da hora.
 
-**Slide 2:** Liste os assuntos mais relevantes para seus clientes.
+**Slide 2:** Sem calendário, todo dia começa com a mesma pergunta: o que eu posto hoje?
 
-**Slide 3:** Distribua temas variados ao longo das semanas.
+**Slide 3:** Montar um calendário editorial à mão exige pesquisa, organização e horas de planejamento.
 
-**Slide 4:** Considere lançamentos, campanhas e datas realmente pertinentes ao negócio.
+**Slide 4:** O PAT faz isso por você: um calendário do mês com um post para cada dia, pensado para o seu ramo.
 
-**Slide 5:** Deixe espaço para novidades e ajustes conforme a realidade da empresa.
+**Slide 5:** Datas importantes, temas variados e textos prontos, tudo no mesmo lugar.
 
-**Slide 6 — CTA:** Organize os temas e utilize o PAT para apoiar sua criação.
-
+**Slide 6 — CTA:** Tenha o mês planejado antes de ele começar. Conheça o PAT.
 ### 46. O checklist que todo empreendedor deveria usar antes de postar.
 
 **Capa:** Não publique antes de conferir estas cinco coisas.
@@ -676,16 +673,15 @@ Lista escrita pela Karem (recebida em 2026-12-21). Cadastradas no app como marke
 
 **Capa:** O jeito como você organiza a criação pode estar roubando seu tempo.
 
-**Slide 2:** Pesquisar, escrever, revisar e publicar exige diferentes tipos de atenção.
+**Slide 2:** Pesquisar, escrever, revisar e publicar, um post de cada vez, toma horas da sua semana.
 
-**Slide 3:** Agrupar tarefas semelhantes pode reduzir interrupções e retrabalho.
+**Slide 3:** Produzir em lote ajuda, mas ainda exige que você pare tudo para criar.
 
-**Slide 4:** Escolha vários temas primeiro. Depois, desenvolva os conteúdos.
+**Slide 4:** O PAT leva essa ideia mais longe: o lote do mês inteiro é criado para você.
 
-**Slide 5:** Revise e prepare as publicações de maneira organizada.
+**Slide 5:** Sua parte é revisar, aprovar e publicar. Começar do zero fica com a tecnologia.
 
-**Slide 6 — CTA:** Produção inteligente é uma das ideias por trás do PAT.
-
+**Slide 6 — CTA:** Pare de começar do zero. Comece com o PAT.
 ### 48. Perfeccionismo também atrasa seu marketing.
 
 **Capa:** Quantos posts bons você deixou de publicar porque não estavam perfeitos?
@@ -1379,16 +1375,15 @@ Lista escrita pela Karem (recebida em 2026-12-21). Cadastradas no app como marke
 
 **Capa:** Sua marca merece mais do que publicações feitas na última hora.
 
-**Slide 2:** Improvisar ocasionalmente faz parte da rotina de qualquer negócio.
+**Slide 2:** O improviso aparece quando a criação de conteúdo depende do tempo que sobra.
 
-**Slide 3:** O problema aparece quando o improviso se torna o único método.
+**Slide 3:** E, na rotina de quem empreende, quase nunca sobra tempo.
 
-**Slide 4:** Conteúdos planejados ajudam a manter uma mensagem coerente.
+**Slide 4:** Com conteúdo planejado e pronto, sua mensagem fica coerente do primeiro ao último dia do mês.
 
-**Slide 5:** Com mais organização e apoio tecnológico, o marketing pode se tornar mais sustentável.
+**Slide 5:** O PAT entrega esse planejamento pronto, para o improviso deixar de ser o seu método.
 
-**Slide 6 — CTA:** PAT. Transforme a criação de conteúdo em um processo mais simples.
-
+**Slide 6 — CTA:** PAT. Presença planejada, sem depender do tempo que sobra.
 ### 97. Seu público continua vivendo, mesmo quando você não posta.
 
 **Capa:** Enquanto seu negócio está em silêncio, seu cliente continua descobrindo marcas.
