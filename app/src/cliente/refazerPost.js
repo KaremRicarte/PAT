@@ -43,7 +43,7 @@ async function enviarFotoNova(supabase, uid, produto, post, arquivo) {
   const blob = await reduzirFoto(arquivo, FOTO_MAX, 'image/jpeg')
   const cabe = (produto.fotos ?? []).length < MAX_FOTOS
   const path = cabe ? `${uid}/produtos/${produto.id}/${await resumoDoArquivo(arquivo)}.jpg` : caminhoDaFotoDoPost(uid, post.id)
-  const { error } = await supabase.storage.from('marcas').upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
+  const { error } = await supabase.storage.from('marcas').upload(path, blob, { upsert: true, contentType: blob.type || 'image/jpeg' })
   if (error) throw error
   if (cabe && !(produto.fotos ?? []).includes(path)) {
     const fotos = [...(produto.fotos ?? []), path]

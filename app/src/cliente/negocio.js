@@ -95,7 +95,25 @@ export function normalizarInsta(s) {
   return /^[A-Za-z0-9._]{1,30}$/.test(semArroba) ? `@${semArroba}` : undefined
 }
 
+// A foto tem fundo transparente (PNG recortado)? Olha uma cópia pequena: algum ponto com transparência.
+export function temTransparencia(canvas) {
+  try {
+    const c = document.createElement('canvas')
+    c.width = 48; c.height = 48
+    const ctx = c.getContext('2d')
+    ctx.drawImage(canvas, 0, 0, 48, 48)
+    const p = ctx.getImageData(0, 0, 48, 48).data
+    for (let i = 3; i < p.length; i += 4) if (p[i] < 250) return true
+  } catch { /* sem leitura de pixels: fica no tipo pedido */ }
+  return false
+}
+
+// Tipo do arquivo enviado: foto recortada (com transparência) vai em PNG, senão o JPG perde o recorte
+// (o fundo vira preto). As artes do PAT usam o recorte (artes/pat.js).
+export const tipoDoEnvio = (pedido, transparente) => (pedido === 'image/jpeg' && transparente ? 'image/png' : pedido)
+
 // Reduz a foto no aparelho antes de enviar (spec §6). Rejeita se o navegador não abrir o arquivo.
+// O blob devolvido diz o tipo final (blob.type): quem envia usa ele no contentType.
 export async function reduzirFoto(arquivo, maximo, tipo) {
   const imagem = await createImageBitmap(arquivo)
   const { largura, altura } = medidaReduzida(imagem.width, imagem.height, maximo)
@@ -104,8 +122,9 @@ export async function reduzirFoto(arquivo, maximo, tipo) {
   canvas.height = altura
   canvas.getContext('2d').drawImage(imagem, 0, 0, largura, altura)
   imagem.close()
+  const final = tipoDoEnvio(tipo, tipo === 'image/jpeg' && temTransparencia(canvas))
   return new Promise((ok, falha) =>
-    canvas.toBlob((b) => (b ? ok(b) : falha(new Error('toBlob falhou'))), tipo, 0.85))
+    canvas.toBlob((b) => (b ? ok(b) : falha(new Error('toBlob falhou'))), final, 0.85))
 }
 
 export async function carregarNegocio(supabase, uid) {
@@ -248,7 +267,7 @@ export async function salvarItens(supabase, uid, itens, aoProgredir, opcoes = {}
         if (f.arquivo) {
           const blob = await reduzir(f.arquivo)
           // com resumo do conteúdo (importação), o nome do arquivo é o resumo: a mesma foto é reconhecida depois
-          const caminho = await enviar(`${uid}/produtos/${i.id}/${f.hash ?? crypto.randomUUID()}.jpg`, blob, 'image/jpeg')
+          const caminho = await enviar(`${uid}/produtos/${i.id}/${f.hash ?? crypto.randomUUID()}.jpg`, blob, blob.type || 'image/jpeg')
           // foto com hash: o mesmo arquivo pode já existir e estar em posts; numa falha, ele fica (nunca é apagado)
           if (!f.hash) enviadas.push(caminho)
           fotos.push(caminho)
@@ -320,7 +339,7 @@ export async function salvarFotosDoNegocio(supabase, uid, fotos, aoProgredir, op
     for (const f of fotos) {
       if (f.arquivo) {
         const blob = await reduzir(f.arquivo)
-        const caminho = await enviar(`${uid}/negocio/${crypto.randomUUID()}.jpg`, blob, 'image/jpeg')
+        const caminho = await enviar(`${uid}/negocio/${crypto.randomUUID()}.jpg`, blob, blob.type || 'image/jpeg')
         enviadas.push(caminho)
         caminhos.push(caminho)
         aoProgredir?.(++feitas, total)

@@ -175,7 +175,7 @@ async function gravarFoto({ supabase, uid, post, escolha, aoMudar, fotosInfo }) 
     }
     aviso(t('foto.enviando'))
     const caminho = caminhoDaFotoDoPost(uid, post.id)
-    const { error } = await supabase.storage.from('marcas').upload(caminho, blob, { upsert: true, contentType: 'image/jpeg' })
+    const { error } = await supabase.storage.from('marcas').upload(caminho, blob, { upsert: true, contentType: blob.type || 'image/jpeg' })
     if (error) {
       console.error(error)
       aviso(t('erro.conexao'))

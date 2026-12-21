@@ -84,3 +84,10 @@ test('perfil do PAT não usa os modelos com foto dos outros ramos', () => {
   const r = modelosDoPost(post, { negocio: {}, produtos: [], ramo: { id: 'marketing' }, fotosInfo: [], posts: [post] }, 1)
   expect(r).toEqual([null])
 })
+
+test('foto recortada (com transparência) sobe em PNG para não perder o recorte; as outras seguem em JPG', async () => {
+  const { tipoDoEnvio } = await import('../../app/src/cliente/negocio.js')
+  expect(tipoDoEnvio('image/jpeg', true)).toBe('image/png')
+  expect(tipoDoEnvio('image/jpeg', false)).toBe('image/jpeg')
+  expect(tipoDoEnvio('image/png', false)).toBe('image/png') // logo já vai em PNG
+})
