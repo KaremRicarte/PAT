@@ -9,12 +9,14 @@ export const LOOKS = Object.freeze({
   elegante: Object.freeze({ fd: '"Cormorant Garamond",Georgia,serif', fb: '"Montserrat","Segoe UI",sans-serif', dw: 600, hs: 1.15, center: true }),
   sereno: Object.freeze({ fd: '"Fraunces",Georgia,serif', fb: '"DM Sans","Segoe UI",sans-serif', dw: 500, hs: 1.02 }),
   sobrio: Object.freeze({ fd: '"Playfair Display",Georgia,serif', fb: '"Source Sans 3","Segoe UI",sans-serif', dw: 700, hs: 1 }),
+  // perfil do próprio PAT (ramo marketing): desenhado à parte, em artes/pat.js
+  pat: Object.freeze({ fd: '"Plus Jakarta Sans","Nunito Sans",sans-serif', fb: '"Plus Jakarta Sans","Nunito Sans",sans-serif', dw: 800, hs: 1, box: true }),
 })
 
-const ESTILO_DO_RAMO = { beleza: 'elegante', psicologia: 'sereno', advocacia: 'sobrio' }
+const ESTILO_DO_RAMO = { beleza: 'elegante', psicologia: 'sereno', advocacia: 'sobrio', marketing: 'pat' }
 
 // Nome do estilo do ramo (os ramos sem estilo próprio usam o varejo).
-function estiloDoRamo(ramoId) {
+export function estiloDoRamo(ramoId) {
   return ESTILO_DO_RAMO[ramoId] ?? 'varejo'
 }
 

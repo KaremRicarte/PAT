@@ -9,6 +9,7 @@ import { arteTipografica } from './tipografica.js'
 import { faixaDaData } from './temas.js'
 import { desenharModelo } from './modelos/desenhar.js'
 import { adesivoDaEnquete, perguntaDaEnquete } from './adesivo.js'
+import { desenharPat } from './pat.js'
 
 // ---------- peças básicas ----------
 
@@ -683,6 +684,12 @@ function paginaDoCarrossel(f, { pecas, foto, logo, pagina }) {
 // sem foto, sem modelo, capa de vídeo ou com preço, como antes. `nicho`: o do cliente, para os enfeites dos modelos.
 export function desenharArte(ctx, { pecas, look, cores, foto = null, logo = null, W, H, pagina = 1, paginas = 1, capaDeVideo = false, arte = null, modelos = null, nicho = null, previa = false }) {
   const modelo = modelos?.[pagina - 1] ?? null
+  // perfil do PAT: estilo exclusivo (artes/pat.js); preço, pacote e a arte tipográfica (turismo) seguem como sempre
+  if (nomeDoEstilo(look) === 'pat' && !pecas.preco && !pecas.pacote && !pecas.palavra) {
+    desenharPat(ctx, { pecas, cores, foto, logo, W, H, pagina, paginas, capaDeVideo, previa })
+    if (pecas.ocasiao && paginas === 1 && !capaDeVideo && H <= W * 1.3) faixaDaData(ctx, { W, ocasiao: pecas.ocasiao, cores })
+    return
+  }
   // Turismo sem foto: a arte tipográfica (a palavra-tema ao fundo e o título num balão), no lugar das formas abstratas
   const tipografica = !foto && pecas.palavra && !pecas.enquete && !pecas.preco && !pecas.pacote && (paginas <= 1 || pagina === 1)
   if (tipografica) {

@@ -4,6 +4,7 @@ import { pecasDaArte, fotosParaModelos } from '../cliente/situacao.js'
 import { sequenciaDoMes, sorte, hashTexto } from './familia.js'
 import { escolherModelos } from './modelos/escolha.js'
 import { nichoDoCliente } from './modelos/catalogo.js'
+import { estiloDoRamo } from './looks.js'
 
 // Fotos da montagem do vídeo da criadora (paths): a foto do dia primeiro e mais 2 do banco do nicho, de expressão
 // que combina com o tom (sorteio com semente: o mesmo post, as mesmas fotos). Sem foto do banco: só a do post.
@@ -33,6 +34,8 @@ export function lugarDoPost(post, pecas) {
 // A capa sai da sequência do mês (sem repetir o modelo no mês); as outras páginas ficam sem foto (null).
 export function modelosDoPost(post, { negocio, produtos, ramo, fotosInfo, posts }, paginas = 1) {
   const lista = Array(paginas).fill(null)
+  // perfil do PAT: estilo próprio (artes/pat.js), sem os modelos com foto dos outros ramos
+  if (estiloDoRamo(ramo?.id ?? ramo) === 'pat') return lista
   const nicho = nichoDoCliente(ramo, negocio)
   const itens = produtos ?? []
   const item = (p) => {

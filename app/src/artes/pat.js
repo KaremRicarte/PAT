@@ -1,0 +1,295 @@
+// Estilo exclusivo do perfil do PAT (ramo marketing), aprovado pela Karem em 2026-12-21 (docs/marca/previa-estilo-pat.html).
+// Só três cores (verde-limão, preto e branco), letra Plus Jakarta Sans, fotos em preto e branco e o arco verde do "P".
+// Nada aqui vale para outro ramo: desenho.js só chama desenharPat quando o estilo do ramo é 'pat' (looks.js).
+//
+// Composições (a mesma arte sai sempre igual para o mesmo título: sorteio com semente):
+// - sem foto: fundo preto, verde ou claro, com o arco;
+// - foto com fundo (lojista na loja): a foto em P&B sumindo no alto, o arco saindo de trás dela e o título no alto;
+// - foto recortada (PNG sem fundo, a fundadora): fundo claro, formas verdes atrás da pessoa à direita, texto à esquerda.
+// Destaque do título: a última linha em verde no fundo preto, numa tarja verde no fundo claro (verde sobre branco
+// não se lê) e numa tarja branca no fundo verde.
+import { quebrarLinhas, encaixarTexto, conviteSemPedidos } from './texto.js'
+import { hashTexto, sorte } from './familia.js'
+import { logoNaCor } from './logoBranca.js'
+import { pretoBranco, tela } from './modelos/filtros.js'
+import { fechoEmLinhas } from './desenho.js'
+import { adesivoDaEnquete, perguntaDaEnquete } from './adesivo.js'
+import { t } from '../textos.js'
+
+export const PAT = Object.freeze({ verde: '#87F106', preto: '#0A0A0A', claro: '#FAFAF7', cinza: '#3A3A3A' })
+export const FONTE_PAT = '"Plus Jakarta Sans","Nunito Sans","Segoe UI",sans-serif'
+const FUNDOS = ['escuro', 'claro', 'verde']
+
+const dimensoes = (img) => [img?.videoWidth || img?.naturalWidth || img?.width || 0, img?.videoHeight || img?.naturalHeight || img?.height || 0]
+const fonte = (peso) => (s) => `${peso} ${s}px ${FONTE_PAT}`
+
+// Cores de cada fundo: o fundo, a tinta do texto, a do texto de apoio, o destaque e a cor do arco.
+export function paletaDoFundo(fundo, verde = PAT.verde) {
+  if (fundo === 'escuro') return { fundo: PAT.preto, tinta: '#FFFFFF', apoio: '#D9D9D9', destaque: 'cor', corDestaque: verde, tarja: null, arco: verde, logo: '#FFFFFF' }
+  if (fundo === 'verde') return { fundo: verde, tinta: PAT.preto, apoio: PAT.preto, destaque: 'tarja', corDestaque: PAT.preto, tarja: '#FFFFFF', arco: '#FFFFFF', logo: PAT.preto }
+  return { fundo: PAT.claro, tinta: PAT.preto, apoio: PAT.cinza, destaque: 'tarja', corDestaque: PAT.preto, tarja: verde, arco: verde, logo: null }
+}
+
+// Qual composição e qual fundo: pela foto (recortada ou não) e, entre os fundos, por sorteio com o título.
+export function escolhaDoPat({ titulo, foto, recortada, pagina = 1 }) {
+  const rnd = sorte(hashTexto(`pat:${titulo ?? ''}`))
+  const fundo = FUNDOS[Math.floor(rnd() * FUNDOS.length)]
+  if (pagina > 1) return { composicao: 'interna', fundo }
+  if (foto && recortada) return { composicao: 'recorte', fundo: 'claro' }
+  if (foto) return { composicao: 'cena', fundo }
+  return { composicao: 'semFoto', fundo }
+}
+
+// PNG sem fundo: algum canto da foto é transparente. Sem canvas (testes), a foto pode dizer por `recortada`.
+const recortes = new WeakMap()
+export function fotoRecortada(img) {
+  if (!img) return false
+  if (typeof img.recortada === 'boolean') return img.recortada
+  if (recortes.has(img)) return recortes.get(img)
+  let sim = false
+  try {
+    const c = tela(16, 16), cx = c.getContext('2d')
+    cx.drawImage(img, 0, 0, 16, 16)
+    const p = cx.getImageData(0, 0, 16, 16).data
+    sim = [0, 15, 240, 255].some((i) => p[i * 4 + 3] < 200)
+  } catch { sim = false }
+  recortes.set(img, sim)
+  return sim
+}
+
+// A foto em preto e branco (um pouco mais de contraste), guardada para não refazer a cada página.
+const emPB = new WeakMap()
+function fotoPB(img) {
+  if (emPB.has(img)) return emPB.get(img)
+  let pb = img
+  try {
+    const [w, h] = dimensoes(img)
+    const k = Math.min(1, 1600 / Math.max(w, h))
+    const c = tela(Math.round(w * k), Math.round(h * k)), cx = c.getContext('2d')
+    cx.drawImage(img, 0, 0, c.width, c.height)
+    const d = cx.getImageData(0, 0, c.width, c.height)
+    cx.putImageData(pretoBranco(d, 1.08), 0, 0)
+    pb = c
+  } catch { pb = img }
+  emPB.set(img, pb)
+  return pb
+}
+
+// ---------- peças ----------
+
+// Pedaço de anel grosso (o arco do "P"), em unidades u; ângulos em graus.
+function arco(ctx, u, cx, cy, r, largura, de, ate, cor) {
+  ctx.save()
+  ctx.strokeStyle = cor
+  ctx.lineWidth = largura * u
+  ctx.lineCap = 'butt'
+  ctx.beginPath()
+  ctx.arc(cx * u, cy * u, r * u, (de * Math.PI) / 180, (ate * Math.PI) / 180)
+  ctx.stroke()
+  ctx.restore()
+}
+
+// Logo no alto à esquerda (na cor que lê no fundo) ou, sem logo, o nome do negócio. O @ fica no alto à direita.
+function cabecalho(ctx, { u, W }, pecas, logo, pal) {
+  const y = 7 * u, alt = 7.5 * u
+  if (pecas.assinatura?.logo && logo) {
+    const marca = pal.logo ? logoNaCor(logo, pal.logo) : logo
+    const [iw, ih] = dimensoes(marca)
+    if (iw && ih) {
+      const k = Math.min(alt / ih, (34 * u) / iw)
+      ctx.drawImage(marca, 7 * u, y, iw * k, ih * k)
+    }
+  } else if (pecas.rotulo) {
+    ctx.save(); ctx.font = fonte(800)(5.4 * u); ctx.fillStyle = pal.tinta; ctx.textBaseline = 'top'
+    ctx.fillText(pecas.rotulo, 7 * u, y + u, 56 * u); ctx.restore()
+  }
+  if (pecas.assinatura?.texto) {
+    ctx.save(); ctx.font = fonte(600)(3.4 * u); ctx.fillStyle = pal.apoio; ctx.textAlign = 'right'; ctx.textBaseline = 'top'
+    ctx.fillText(pecas.assinatura.texto, W - 7 * u, y + 2 * u, 40 * u); ctx.restore()
+  }
+}
+
+const medidor = (ctx, f) => (s) => { ctx.font = f; return ctx.measureText(s).width }
+
+// Título em 800, quebrado na largura e encolhido até caber na altura. Devolve { tamanho, linhas, h }.
+export function montarTituloPat(ctx, texto, { tam, largura, altura, lh = 1.12 }) {
+  const quebra = (txt, s) => quebrarLinhas(txt, largura - s * 0.5, medidor(ctx, fonte(800)(s)))
+  const r = encaixarTexto(String(texto ?? ''), {
+    tamanho: tam, minimo: tam * 0.5, alturaMax: altura, quebra, altura: (n, s) => n * s * lh,
+    larguraMax: largura, largura: (l, s) => medidor(ctx, fonte(800)(s))(l) + s * 0.5,
+  })
+  return { ...r, lh, h: r.linhas.length * r.tamanho * lh }
+}
+
+// Pinta o título; a última linha (com 2 linhas ou mais) leva o destaque do fundo.
+function pintarTituloPat(ctx, tit, x, y, pal) {
+  const s = tit.tamanho, lh = s * tit.lh
+  ctx.save(); ctx.font = fonte(800)(s); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${-s * 0.02}px`
+  tit.linhas.forEach((l, i) => {
+    const meio = y + i * lh + lh / 2, ultima = i === tit.linhas.length - 1 && tit.linhas.length > 1
+    if (ultima && pal.destaque === 'tarja') {
+      const w = ctx.measureText(l).width, pad = s * 0.22
+      ctx.fillStyle = pal.tarja
+      ctx.beginPath()
+      const bx = x - pad, by = meio - s * 0.6, bw = w + pad * 2, bh = s * 1.18
+      if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, bh / 2); else ctx.rect(bx, by, bw, bh)
+      ctx.fill()
+      ctx.fillStyle = pal.corDestaque
+    } else ctx.fillStyle = ultima ? pal.corDestaque : pal.tinta
+    ctx.fillText(l, x, meio)
+  })
+  ctx.restore()
+}
+
+// Texto de apoio (400), até `altura`. Devolve a altura usada.
+function textoPat(ctx, texto, { x, y, largura, altura, tam, cor, peso = 400, lh = 1.32, pintar = true }) {
+  if (!texto) return 0
+  const quebra = (txt, s) => quebrarLinhas(txt, largura, medidor(ctx, fonte(peso)(s)))
+  const r = encaixarTexto(String(texto), {
+    tamanho: tam, minimo: tam * 0.6, alturaMax: altura, quebra, altura: (n, s) => n * s * lh,
+    larguraMax: largura, largura: (l, s) => medidor(ctx, fonte(peso)(s))(l),
+  })
+  if (pintar) {
+    ctx.save(); ctx.font = fonte(peso)(r.tamanho); ctx.fillStyle = cor; ctx.textBaseline = 'top'; ctx.textAlign = 'left'
+    r.linhas.forEach((l, i) => ctx.fillText(l, x, y + i * r.tamanho * lh, largura))
+    ctx.restore()
+  }
+  return r.linhas.length * r.tamanho * lh
+}
+
+// Título + apoio a partir de `y`, na largura dada. Devolve o fim do bloco.
+function blocoDeTexto(ctx, { u }, { titulo, apoio, x, y, largura, alturaTitulo, tam, pal, tamApoio = 4.4, pintar = true }) {
+  const tit = montarTituloPat(ctx, titulo, { tam: tam * u, largura, altura: alturaTitulo })
+  if (pintar) pintarTituloPat(ctx, tit, x, y, pal)
+  let fim = y + tit.h
+  if (apoio) fim += 3 * u + textoPat(ctx, apoio, { x, y: fim + 3 * u, largura, altura: 16 * u, tam: tamApoio * u, cor: pal.apoio, pintar })
+  return fim
+}
+
+// ---------- composições ----------
+
+function fundoLiso(ctx, W, H, cor) { ctx.fillStyle = cor; ctx.fillRect(0, 0, W, H) }
+
+// Arcos de cada fundo (sem foto e nas páginas de dentro), presos ao canto de baixo à direita. `alto` = H em u.
+// Os arcos ficam no canto de baixo à direita, abaixo do texto; `k` encolhe (páginas de dentro).
+function arcosDoFundo(ctx, u, alto, fundo, pal, k = 1) {
+  const cx = 104, cy = alto + 6 * k
+  if (fundo === 'escuro') {
+    arco(ctx, u, cx, cy, 56 * k, 17.5 * k, 200, 270, pal.arco)
+    arco(ctx, u, cx, cy, 31 * k, 15.5 * k, 200, 270, pal.arco)
+  } else arco(ctx, u, cx, cy, 50 * k, 19 * k, 195, 272, pal.arco)
+}
+
+function semFoto(ctx, f, { pecas, logo, fundo, apoio }) {
+  const { W, H, u } = f, pal = paletaDoFundo(fundo, f.verde), alto = H / u
+  fundoLiso(ctx, W, H, pal.fundo)
+  const texto = { titulo: pecas.titulo, apoio, x: 7 * u, y: (alto > 150 ? 34 : 25) * u, largura: 84 * u, alturaTitulo: H * 0.42, tam: 11.5, pal }
+  // título comprido: os arcos encolhem para não encostar no texto
+  const fim = blocoDeTexto(ctx, f, { ...texto, pintar: false }) / u
+  arcosDoFundo(ctx, u, alto, fundo, pal, Math.max(0.55, Math.min(1, (alto - fim - 6) / 52)))
+  cabecalho(ctx, f, pecas, logo, pal)
+  blocoDeTexto(ctx, f, texto)
+}
+
+// Lojista na loja: a foto em P&B cobre a arte presa embaixo e some no alto; o arco aparece no alto, saindo de trás.
+function cena(ctx, f, { pecas, logo, foto, fundo, apoio }) {
+  const { W, H, u } = f, pal = paletaDoFundo(fundo, f.verde), alto = H / u
+  fundoLiso(ctx, W, H, pal.fundo)
+  const texto = { titulo: pecas.titulo, apoio, x: 7 * u, y: (alto > 150 ? 30 : 19) * u, largura: 86 * u, alturaTitulo: H * 0.2, tam: 9, pal, tamApoio: 3.9 }
+  const fimTexto = blocoDeTexto(ctx, f, { ...texto, pintar: false })
+  // o arco nasce logo abaixo do texto e some atrás da foto (cortado antes do rosto, para não tingir a pessoa)
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, fimTexto + 11 * u); ctx.clip()
+  arco(ctx, u, 106, fimTexto / u + 60, 54, 17, 200, 290, pal.arco)
+  ctx.restore()
+  const pb = fotoPB(foto), [iw, ih] = dimensoes(pb)
+  if (iw && ih) {
+    const s = Math.max(W / iw, H / ih), w = iw * s, h = ih * s
+    const c = tela(W, H), cx = c.getContext('2d')
+    cx.drawImage(pb, (W - w) / 2, H - h, w, h) // presa embaixo: o alto vazio da foto vira o espaço do título
+    cx.globalCompositeOperation = 'destination-in'
+    const g = cx.createLinearGradient(0, 0, 0, H)
+    // a foto começa a aparecer logo abaixo do texto e fica inteira 16u depois
+    const ini = Math.min(0.6, (fimTexto + 2 * u) / H), fim = Math.min(0.75, ini + (16 * u) / H)
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(ini, 'rgba(0,0,0,0)'); g.addColorStop(fim, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,1)')
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H)
+    ctx.drawImage(c, 0, 0)
+  }
+  cabecalho(ctx, f, pecas, logo, pal)
+  blocoDeTexto(ctx, f, texto)
+}
+
+// Fundadora recortada: formas verdes atrás, a pessoa à direita (presa embaixo) e o texto numa coluna à esquerda.
+function recorte(ctx, f, { pecas, logo, foto, apoio }) {
+  const { W, H, u } = f, pal = paletaDoFundo('claro', f.verde), alto = H / u
+  fundoLiso(ctx, W, H, pal.fundo)
+  const meio = alto / 2
+  arco(ctx, u, 96, meio - 1, 35, 22, 180, 300, pal.arco)
+  arco(ctx, u, 96, meio + 29, 28, 20.5, 140, 260, pal.arco)
+  const pb = fotoPB(foto), [iw, ih] = dimensoes(pb)
+  if (iw && ih) {
+    const h = Math.min(H * 0.8, (W * 0.78 * ih) / iw), w = (iw * h) / ih
+    ctx.drawImage(pb, W - w + Math.min(13 * u, w * 0.15), H - h, w, h) // sai um pouco pela borda direita
+  }
+  cabecalho(ctx, f, pecas, logo, pal)
+  blocoDeTexto(ctx, f, { titulo: pecas.titulo, apoio, x: 7 * u, y: (meio - 36) * u, largura: 42 * u, alturaTitulo: 36 * u, tam: 8, pal, tamApoio: 3.8 })
+}
+
+// Página de dentro do carrossel: o texto grande no meio; fundos alternando; o convite no verde; o fecho no preto.
+function interna(ctx, f, { pecas, logo, pagina, paginas }) {
+  const { W, H, u } = f, alto = H / u
+  const b = pecas.blocos ?? { gancho: pecas.gancho ?? '', meios: pecas.meio ? [pecas.meio] : [], convite: pecas.convite ?? '' }
+  const tipos = ['gancho', ...b.meios.map(() => 'meio'), ...(b.convite ? ['convite'] : []), 'fecho']
+  const tipo = tipos[pagina - 2] ?? 'fecho'
+  const texto = tipo === 'gancho' ? (b.gancho || pecas.titulo) : tipo === 'meio' ? b.meios[pagina - 3] : tipo === 'convite' ? conviteSemPedidos(b.convite) : ''
+  const fundo = tipo === 'convite' ? 'verde' : tipo === 'fecho' ? 'escuro' : pagina % 2 === 0 ? 'escuro' : 'claro'
+  const pal = paletaDoFundo(fundo, f.verde)
+  fundoLiso(ctx, W, H, pal.fundo)
+  arcosDoFundo(ctx, u, alto, fundo, pal, 0.7)
+  cabecalho(ctx, f, pecas, logo, pal)
+  // numeração da página no alto à direita (quando não há @ ali)
+  if (!pecas.assinatura?.texto) {
+    ctx.save(); ctx.font = fonte(700)(3.6 * u); ctx.fillStyle = pal.apoio; ctx.textAlign = 'right'; ctx.textBaseline = 'top'
+    ctx.fillText(`${pagina}/${paginas}`, W - 7 * u, 9 * u); ctx.restore()
+  }
+  if (tipo === 'fecho') {
+    const bloco = fechoEmLinhas(ctx, pecas.fecho ?? {}, { cx: W / 2, largura: W - 20 * u, altura: H - 60 * u, tam: 7 * u, fonte: fonte(600) })
+    bloco.desenhar(Math.max(26 * u, (H * 0.8 - bloco.h) / 2), f.verde, '#FFFFFF')
+    return
+  }
+  const largura = 84 * u, x = 7 * u
+  if (tipo === 'convite' || tipo === 'gancho') {
+    const tit = montarTituloPat(ctx, texto, { tam: 9 * u, largura, altura: H * 0.5 })
+    pintarTituloPat(ctx, tit, x, 26 * u, { ...pal, destaque: 'nenhum' })
+    return
+  }
+  // meio: texto corrido grande, em 600, centrado na altura
+  textoPat(ctx, texto, { x, y: 26 * u, largura, altura: H * 0.5, tam: 6.6 * u, cor: pal.tinta, peso: 600, lh: 1.3 })
+}
+
+// Story de enquete: fundo preto com o arco, a pergunta no alto e o espaço do adesivo do Instagram.
+function enquete(ctx, f, { pecas, logo }) {
+  const { W, H, u } = f, pal = paletaDoFundo('escuro', f.verde)
+  fundoLiso(ctx, W, H, pal.fundo)
+  arco(ctx, u, 104, 4, 22, 9, 90, 180, pal.arco) // arco pequeno no alto: embaixo fica o adesivo
+  cabecalho(ctx, f, pecas, logo, pal)
+  perguntaDaEnquete(f, pecas.titulo, fonte(700))
+  adesivoDaEnquete(f, f.verde, fonte(600), '#FFFFFF')
+}
+
+// Desenha uma página no estilo do PAT. Mesmos dados de desenharArte (desenho.js).
+export function desenharPat(ctx, { pecas, cores, foto = null, logo = null, W, H, pagina = 1, paginas = 1, capaDeVideo = false, previa = false }) {
+  const f = { ctx, W, H, u: W / 100, verde: cores?.cor1 || PAT.verde, previa }
+  const recortada = fotoRecortada(foto)
+  const escolha = escolhaDoPat({ titulo: pecas.titulo, foto, recortada, pagina: paginas > 1 ? pagina : 1 })
+  // apoio: no carrossel, o "Arraste"; na arte única, o começo da legenda; na capa de vídeo, nada
+  const apoio = capaDeVideo ? '' : paginas > 1 ? t('arte.arraste') : pecas.gancho
+  ctx.save()
+  ctx.clearRect(0, 0, W, H)
+  if (pecas.enquete && H > W && paginas <= 1 && !capaDeVideo) enquete(ctx, f, { pecas, logo })
+  else if (escolha.composicao === 'interna') interna(ctx, f, { pecas, logo, pagina, paginas })
+  else if (escolha.composicao === 'recorte') recorte(ctx, f, { pecas, logo, foto, apoio })
+  else if (escolha.composicao === 'cena') cena(ctx, f, { pecas, logo, foto, fundo: escolha.fundo, apoio })
+  else semFoto(ctx, f, { pecas, logo, fundo: escolha.fundo, apoio })
+  ctx.restore()
+}
