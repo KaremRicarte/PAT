@@ -495,4 +495,7 @@ button.botao-sino .ic { width: 20px; height: 20px; }
 .enquete-copiar { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 14px; margin-bottom: 12px; }
 .enquete-copiar h2 { font-size: 16px; margin: 14px 0 0; }
 .enquete-copiar .enquete-opcoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
-.enquete-copiar .etiqueta-opcao { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-weight: 600; }
+.enquete-copiar .etiqueta-opcao { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-weight: 600; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.enquete-copiar .passos { margin: 8px 0 4px; padding-left: 22px; display: grid; gap: 6px; line-height: 1.4; }
+.roteiro-video .cena { font-weight: 700; margin: 14px 0 2px; }
+.roteiro-video .fala { margin: 0 0 4px; padding: 8px 12px; background: var(--surface); border-left: 3px solid var(--pri); border-radius: 8px; }

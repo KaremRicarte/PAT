@@ -1,7 +1,9 @@
 import { instalarFalsoDom } from './falsoDom.js'
 instalarFalsoDom()
+// o "✓ Postei" do passo a passo vira o ícone (svg)
+globalThis.document.createElementNS ??= (_ns, tag) => globalThis.document.createElement(tag)
 import { ehStoryDeEnquete } from '../../app/src/cliente/situacao.js'
-import { enqueteDoPost, textoDoEnvio, dicaDoEnvio, quadroDaEnquete, avisoDoEnvio } from '../../app/src/cliente/enquete.js'
+import { enqueteDoPost, textoDoEnvio, dicaDoEnvio, quadroDaEnquete, avisoDoEnvio, passosDaEnquete, cenasDoRoteiro, quadroDoRoteiro } from '../../app/src/cliente/enquete.js'
 
 const story = {
   rede: 'instagram', tipo: 'stories', titulo: ' Você já pensou em viajar de trem? ',
@@ -29,13 +31,33 @@ test('dicaDoEnvio: traz as opções; sem enquete usa a dica normal', () => {
   expect(dicaDoEnvio({ ...story, legenda: 'x' })).toBe('Na lista que abrir, toque em Instagram e escolha Stories.')
 })
 
-test('quadroDaEnquete: título, passos e as duas opções como etiquetas; sem botão de copiar', () => {
-  const q = quadroDaEnquete(enqueteDoPost(story))
-  expect(q.querySelector('h2').textContent).toBe('Enquete para o Instagram')
-  expect(q.textContent).toContain('A pergunta já está na imagem. No Instagram, toque no ícone de adesivos ☺, escolha Enquete, deixe a pergunta em branco e digite as opções:')
+test('quadroDaEnquete: o passo a passo com as opções escritas e as opções como botões de copiar', () => {
+  const q = quadroDaEnquete(enqueteDoPost(story), story)
+  expect(q.querySelector('h2').textContent).toBe('Bora montar a enquete? Leva 30 segundos.')
+  expect(q.textContent).toContain('Toque na primeira caixa e escreva Faz sentido.')
+  expect(q.textContent).toContain('Toque na segunda caixa e escreva Quero saber mais.')
+  expect(q.textContent).toContain('arraste para o espaço vazio logo abaixo da pergunta')
   expect(q.todos().filter((n) => n.className === 'etiqueta-opcao' || n.attrs.class === 'etiqueta-opcao').map((n) => n.textContent)).toEqual(['Faz sentido', 'Quero saber mais'])
+  expect(passosDaEnquete(enqueteDoPost(story))).toHaveLength(7)
+})
+
+test('caixa de perguntas: passos da figurinha Perguntas, sem opções para copiar', () => {
+  const q = quadroDaEnquete(enqueteDoPost(story), { ...story, roteiro: 'Como montar: x A pergunta na arte e a caixa de perguntas.' })
+  expect(q.querySelector('h2').textContent).toBe('Bora abrir a caixinha? Leva 30 segundos.')
+  expect(q.textContent).toContain('escolha Perguntas')
   expect(q.querySelector('button')).toBeNull()
-  expect(q.textContent).not.toContain('Copiar')
+})
+
+test('roteiro do vídeo para gravar: as 3 cenas com o texto exato; fora do formato, o roteiro inteiro', () => {
+  const r = '1. Abertura: Esse é o rosto por trás deste perfil.\n2. Conteúdo: Pessoas confiam em pessoas.\n3. Fechamento: Manda para alguém que precisa ver isso.'
+  expect(cenasDoRoteiro(r)).toEqual({ abertura: 'Esse é o rosto por trás deste perfil.', conteudo: 'Pessoas confiam em pessoas.', fechamento: 'Manda para alguém que precisa ver isso.' })
+  const q = quadroDoRoteiro(r)
+  expect(q.textContent).toContain('Hora de gravar!')
+  expect(q.textContent).toContain('Cena 1 · até 3 s.')
+  expect(q.textContent).toContain('\u201CEsse é o rosto por trás deste perfil.\u201D')
+  expect(q.textContent).toContain('Enviar meu vídeo')
+  expect(cenasDoRoteiro('texto solto')).toBeNull()
+  expect(quadroDoRoteiro('texto solto').textContent).toContain('texto solto')
 })
 
 test('avisoDoEnvio: enquete lembra o adesivo e as opções (com ou sem cópia); os outros mantêm o aviso da legenda', () => {

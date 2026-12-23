@@ -5,7 +5,7 @@ import { situacaoDoPost, diaPorExtenso, chaveFormato, rotuloOcasiao } from './si
 import { aplicarAcao, gravarMudanca, arquivosParaSalvar, trocasRestantes, LIMITE_TROCAS, rotuloDoBaixar } from './acoesPost.js'
 import { entregar, baixarArquivos, modoDoAparelho, aparelhoEnvia, enviarParaRede } from './salvarArquivo.js'
 import { textoParaCopiar, linhaDoWhatsApp } from './mes.js'
-import { enqueteDoPost, textoDoEnvio, dicaDoEnvio, quadroDaEnquete, avisoDoEnvio } from './enquete.js'
+import { enqueteDoPost, textoDoEnvio, dicaDoEnvio, quadroDaEnquete, quadroDoRoteiro, avisoDoEnvio } from './enquete.js'
 import { medidaDaArte } from '../artes/texto.js'
 import { desenharPaginas, gerarImagens, gerarVideoDeFotos, previaDaMontagem, paraPng, blobsDosArquivos } from '../artes/imagens.js'
 import { codigoDoErro } from '../artes/video.js'
@@ -165,15 +165,14 @@ export function telaPost(ctx, post, aoVoltar) {
   function desenharTextos() {
     const enquete = enqueteDoPost(post)
     if (sobreEnviar) sobreEnviar.textContent = dicaDoEnvio(post) // a dica traz a pergunta e as opções: acompanha o texto
-    textos.replaceChildren(...filhosValidos([escrevendo, enquete ? quadroDaEnquete(enquete) : null, el('div', { class: 'texto-post' },
+    textos.replaceChildren(...filhosValidos([escrevendo, enquete ? quadroDaEnquete(enquete, post) : null, el('div', { class: 'texto-post' },
       el('p', { class: 'legenda', texto: post.legenda }),
       // pacote de viagem: a chamada para o WhatsApp da empresa (vai junto ao copiar e ao enviar)
       ...[linhaDoWhatsApp(post, ctx)].filter(Boolean).map((linha) => el('p', { class: 'legenda', texto: linha })),
       post.hashtags?.length ? el('p', { class: 'muted hashtags', texto: post.hashtags.join(' ') }) : null,
-      post.roteiro
-        ? el('div', { class: 'roteiro' }, el('h2', { texto: t('mes.roteiro') }),
-          el('p', { class: 'legenda', texto: post.roteiro.replace(/^Como montar: /, '') }))
-        : null), copiar]))
+      // roteiro só no vídeo para gravar (o PAT edita o que a pessoa grava); as artes o app monta sozinho, então o
+      // "como montar" do mês não aparece (pedido da Karem em 2026-12-23)
+      post.formato === 'gravar' && post.roteiro ? quadroDoRoteiro(post.roteiro) : null), copiar]))
   }
 
   // ---------- botões que guardam estado (ficam os mesmos entre um desenho e outro) ----------
