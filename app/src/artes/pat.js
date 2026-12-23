@@ -43,10 +43,12 @@ export function escolhaDoPat({ titulo, foto, recortada, pagina = 1, variacao = n
 
 // ---------- variação do feed ----------
 // As formas vêm da logo (o arco e a bolinha do "P"): meio arco, bola cheia, anel, anéis um dentro do outro, pontos e
-// o sinal de wi-fi (a bolinha com os arcos saindo dela: o PAT sempre conectado).
+// o sinal de wi-fi (a bolinha com os arcos saindo dela: o PAT sempre conectado). Pedidas pela Karem (2026-12-23):
+// meia-lua, arco de pontas arredondadas, cápsula, círculos sobrepostos, quadrado arredondado (o ícone do app) e onda.
 // Cada post do mês leva uma forma, um lado e um fundo; um post nunca repete a forma dos 3 anteriores nem o fundo
 // do vizinho (nem o do post de cima na grade, se der), para a grade do feed ficar dinâmica. Mesma sequência = mesma escolha (sorteio com semente).
-export const FORMAS = Object.freeze(['arco', 'bola', 'anel', 'aneis', 'pontos', 'wifi'])
+export const FORMAS = Object.freeze(['arco', 'bola', 'anel', 'aneis', 'pontos', 'wifi',
+  'meiaLua', 'arcoRedondo', 'capsula', 'sobrepostos', 'quadrado', 'onda'])
 // `vertical`: stories e status, vistos um depois do outro (não em grade): o fundo evita os 2 anteriores.
 export function variacoesDoPat(sequencia, { vertical = false } = {}) {
   const usadas = []
@@ -114,6 +116,38 @@ function bola(ctx, u, cx, cy, r, cor) {
   ctx.save(); ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(cx * u, cy * u, r * u, 0, Math.PI * 2); ctx.fill(); ctx.restore()
 }
 function anel(ctx, u, cx, cy, r, largura, cor) { arco(ctx, u, cx, cy, r, largura, 0, 360, cor) }
+// Meia-lua: o semicírculo de cima (base reta embaixo, em cy).
+function meiaLua(ctx, u, cx, cy, r, cor) {
+  ctx.save(); ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(cx * u, cy * u, r * u, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.restore()
+}
+// Arco grosso de pontas arredondadas.
+function arcoRedondo(ctx, u, cx, cy, r, largura, de, ate, cor) {
+  ctx.save(); ctx.strokeStyle = cor; ctx.lineWidth = largura * u; ctx.lineCap = 'round'; ctx.beginPath()
+  ctx.arc(cx * u, cy * u, r * u, (de * Math.PI) / 180, (ate * Math.PI) / 180); ctx.stroke(); ctx.restore()
+}
+// Retângulo de cantos arredondados (cápsula com raio = metade do lado menor), girado `giro` graus em volta do centro.
+function caixa(ctx, u, cx, cy, w, h, raio, giro, cor, { contorno = 0 } = {}) {
+  ctx.save(); ctx.translate(cx * u, cy * u); ctx.rotate((giro * Math.PI) / 180); ctx.beginPath()
+  const x = (-w / 2) * u, y = (-h / 2) * u, r = Math.min(raio, w / 2, h / 2) * u
+  if (ctx.roundRect) ctx.roundRect(x, y, w * u, h * u, r)
+  else { ctx.moveTo(x + r, y); ctx.arcTo(x + w * u, y, x + w * u, y + h * u, r); ctx.arcTo(x + w * u, y + h * u, x, y + h * u, r); ctx.arcTo(x, y + h * u, x, y, r); ctx.arcTo(x, y, x + w * u, y, r); ctx.closePath() }
+  if (contorno) { ctx.strokeStyle = cor; ctx.lineWidth = contorno * u; ctx.stroke() } else { ctx.fillStyle = cor; ctx.fill() }
+  ctx.restore()
+}
+const capsula = (ctx, u, cx, cy, w, h, giro, cor) => caixa(ctx, u, cx, cy, w, h, Math.min(w, h) / 2, giro, cor)
+// Onda suave: de x0 a x1 em y, com `ondas` voltas de altura `amp`, traço de pontas redondas.
+function onda(ctx, u, x0, x1, y, amp, ondas, largura, cor) {
+  ctx.save(); ctx.strokeStyle = cor; ctx.lineWidth = largura * u; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath()
+  const passos = 48
+  for (let i = 0; i <= passos; i++) {
+    const k = i / passos, x = x0 + (x1 - x0) * k, yy = y + Math.sin(k * ondas * Math.PI * 2) * amp
+    if (i) ctx.lineTo(x * u, yy * u); else ctx.moveTo(x * u, yy * u)
+  }
+  ctx.stroke(); ctx.restore()
+}
+// Círculos sobrepostos: um cheio e um anel cruzando por cima.
+function sobrepostos(ctx, u, x1, y1, x2, y2, r, largura, cor) { bola(ctx, u, x1, y1, r, cor); anel(ctx, u, x2, y2, r, largura, cor) }
+
 // Sinal de wi-fi: a bolinha e 3 arcos saindo dela, na direção `dir` (graus; 270 = para cima). `t` = tamanho.
 function wifi(ctx, u, cx, cy, t, dir, cor) {
   bola(ctx, u, cx, cy, t * 0.14, cor)
@@ -291,6 +325,24 @@ function formasDoCanto(ctx, u, alto, fundo, pal, { forma = 'arco', lado = 'd' } 
     for (const [r, l] of [[50, 7], [35, 7], [20, 7]]) anel(ctx, u, x(-2 * k), alto + 2 * k, r * k, l * k, c)
   } else if (forma === 'wifi') {
     wifi(ctx, u, x(12 * k), alto - 12 * k, 44 * k, lado === 'd' ? 225 : 315, c)
+  } else if (forma === 'meiaLua') {
+    meiaLua(ctx, u, x(30 * k), alto, 28 * k, c)
+  } else if (forma === 'arcoRedondo') {
+    arcoRedondo(ctx, u, x(-2), alto + 2 * k, 50 * k, 16 * k, ...ang(196, 266), c)
+    bola(ctx, u, x(-2), alto + 2 * k, 14 * k, c) // a bolinha do "P" no centro do arco
+  } else if (forma === 'capsula') {
+    // duas cápsulas inclinadas nascendo da borda de baixo
+    const g = lado === 'd' ? 30 : -30
+    capsula(ctx, u, x(24 * k), alto - 22 * k, 20 * k, 58 * k, g, c)
+    capsula(ctx, u, x(46 * k), alto - 8 * k, 13 * k, 36 * k, g, c)
+  } else if (forma === 'sobrepostos') {
+    sobrepostos(ctx, u, x(20 * k), alto - 14 * k, x(38 * k), alto - 30 * k, 20 * k, 5 * k, c)
+  } else if (forma === 'quadrado') {
+    caixa(ctx, u, x(14 * k), alto - 12 * k, 40 * k, 40 * k, 10 * k, lado === 'd' ? 14 : -14, c)
+    caixa(ctx, u, x(42 * k), alto - 38 * k, 13 * k, 13 * k, 3.5 * k, lado === 'd' ? 14 : -14, c, { contorno: 2.6 * k })
+  } else if (forma === 'onda') {
+    onda(ctx, u, x(74 * k), x(-4), alto - 24 * k, 4 * k, 2.5, 5.5 * k, c)
+    onda(ctx, u, x(56 * k), x(-4), alto - 10 * k, 4 * k, 2, 5.5 * k, c)
   } else if (forma === 'pontos') {
     bola(ctx, u, x(16 * k), alto - 15 * k, 15 * k, c)
     bola(ctx, u, x(38 * k), alto - 37 * k, 8 * k, c)
@@ -332,6 +384,12 @@ function cena(ctx, f, { pecas, logo, foto, fundo, apoio, variacao }) {
   else if (forma === 'anel') anel(ctx, u, 86, t + 6, 15, 6, pal.arco)
   else if (forma === 'aneis') for (const r of [20, 12.5, 5]) anel(ctx, u, 92, t + 8, r, 4, pal.arco)
   else if (forma === 'wifi') wifi(ctx, u, 84, t + 5, 24, 270, pal.arco)
+  else if (forma === 'meiaLua') meiaLua(ctx, u, 82, t + 3, 17, pal.arco)
+  else if (forma === 'arcoRedondo') arcoRedondo(ctx, u, 100, t + 40, 44, 12, 218, 282, pal.arco)
+  else if (forma === 'capsula') { capsula(ctx, u, 84, t + 4, 11, 30, 0, pal.arco); capsula(ctx, u, 70, t + 6, 8, 18, 0, pal.arco) }
+  else if (forma === 'sobrepostos') sobrepostos(ctx, u, 80, t + 4, 92, t - 1, 11, 3.5, pal.arco)
+  else if (forma === 'quadrado') caixa(ctx, u, 84, t + 5, 22, 22, 6, 18, pal.arco)
+  else if (forma === 'onda') onda(ctx, u, 64, 104, t - 2.5, 2.2, 2, 3.4, pal.arco)
   else if (forma === 'pontos') { bola(ctx, u, 90, t + 3, 8, pal.arco); bola(ctx, u, 77, t + 1, 4.5, pal.arco); bola(ctx, u, 68, t, 2.5, pal.arco) }
   else arco(ctx, u, 106, t + 46, 54, 17, 200, 290, pal.arco)
   const pb = fotoPB(foto), [iw, ih] = dimensoes(pb)
@@ -370,6 +428,13 @@ function recorte(ctx, f, { pecas, logo, foto, apoio, variacao }) {
   else if (forma === 'anel') anel(ctx, u, cx, cy, 25, 9, pal.arco)
   else if (forma === 'aneis') for (const r of [31, 21, 11]) anel(ctx, u, cx + 2, cy, r, 5, pal.arco)
   else if (forma === 'wifi') wifi(ctx, u, cx, cy + 14, 44, 270, pal.arco)
+  else if (forma === 'meiaLua') meiaLua(ctx, u, cx, cy + 14, 28, pal.arco)
+  else if (forma === 'arcoRedondo') arcoRedondo(ctx, u, cx, cy + 2, 27, 8, 165, 375, pal.arco)
+  else if (forma === 'capsula') capsula(ctx, u, cx, cy + 22, 26, 90, 0, pal.arco)
+  else if (forma === 'sobrepostos') sobrepostos(ctx, u, cx - 6, cy, cx + 12, cy - 10, 22, 4, pal.arco)
+  else if (forma === 'quadrado') caixa(ctx, u, cx, cy + 4, 46, 46, 11, 12, pal.arco)
+  // as ondas passam atrás da cabeça e saem pela direita (nunca para o lado do texto)
+  else if (forma === 'onda') { onda(ctx, u, cx - 12, cx + 40, cy - 16, 3.4, 1.5, 4.4, pal.arco); onda(ctx, u, cx - 8, cx + 44, cy - 4, 3.4, 1.5, 4.4, pal.arco) }
   else if (forma === 'pontos') { bola(ctx, u, cx, cy, 22, pal.arco); bola(ctx, u, cx + 23, cy - 24, 5, pal.arco); bola(ctx, u, cx + 31, cy - 12, 2.8, pal.arco) }
   else {
     arco(ctx, u, 96, topo + 34, 35, 22, 180, 300, pal.arco)
