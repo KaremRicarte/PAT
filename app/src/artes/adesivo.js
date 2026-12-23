@@ -92,9 +92,9 @@ export function perguntaDaEnquete(f, pergunta, fonte, { topo = 17 * f.u, tam = 6
   return { y: topo, h }
 }
 
-// O conjunto: rabisco + (na prévia) contorno. `fonte(tam)` devolve a fonte CSS do texto pequeno.
-// `corContorno`: a cor do contorno e do texto (precisa ler no fundo; o rabisco pode ser da cor da marca).
+// O espaço do adesivo: só o contorno (na prévia). Sem seta: a mesma seta rabiscada em todo story deixava os stories
+// repetidos (pedido da Karem, 2026-12-23). `fonte(tam)` devolve a fonte CSS do texto pequeno.
+// `corContorno`: a cor do contorno e do texto (precisa ler no fundo). `cor` fica por compatibilidade.
 export function adesivoDaEnquete(f, cor, fonte, corContorno = cor) {
-  rabiscoDoAdesivo(f, cor)
   contornoDoAdesivo(f, corContorno, fonte)
 }

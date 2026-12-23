@@ -47,7 +47,8 @@ export function escolhaDoPat({ titulo, foto, recortada, pagina = 1, variacao = n
 // Cada post do mês leva uma forma, um lado e um fundo; um post nunca repete a forma dos 3 anteriores nem o fundo
 // do vizinho (nem o do post de cima na grade, se der), para a grade do feed ficar dinâmica. Mesma sequência = mesma escolha (sorteio com semente).
 export const FORMAS = Object.freeze(['arco', 'bola', 'anel', 'aneis', 'pontos', 'wifi'])
-export function variacoesDoPat(sequencia) {
+// `vertical`: stories e status, vistos um depois do outro (não em grade): o fundo evita os 2 anteriores.
+export function variacoesDoPat(sequencia, { vertical = false } = {}) {
   const usadas = []
   return sequencia.map((p) => {
     const rnd = sorte(hashTexto(`pat-forma:${p.id ?? p.titulo ?? ''}`))
@@ -55,7 +56,7 @@ export function variacoesDoPat(sequencia) {
     const ult = usadas.slice(-3)
     const formas = FORMAS.filter((x) => !ult.some((v) => v.forma === x))
     // fundo diferente do vizinho e, se der, do post de cima
-    const evitar = [usadas.at(-1)?.fundo, usadas.at(-3)?.fundo]
+    const evitar = [usadas.at(-1)?.fundo, usadas.at(vertical ? -2 : -3)?.fundo]
     let fundos = FUNDOS.filter((x) => !evitar.includes(x))
     if (!fundos.length) fundos = FUNDOS.filter((x) => x !== usadas.at(-1)?.fundo)
     const v = { forma: formas[Math.floor(rnd() * formas.length)], lado: rnd() < 0.5 ? 'd' : 'e', fundo: fundos[Math.floor(rnd() * fundos.length)] }
@@ -67,7 +68,7 @@ export function variacoesDoPat(sequencia) {
 export function variacaoDoPost(post, posts = []) {
   const seq = sequenciaDoMes(post, posts)
   const i = seq.findIndex((p) => p.id === post.id)
-  return variacoesDoPat(seq)[i] ?? variacaoSolta(post.titulo)
+  return variacoesDoPat(seq, { vertical: post.tipo === 'stories' || post.tipo === 'status' })[i] ?? variacaoSolta(post.titulo)
 }
 // Sem a sequência do mês (prévias, testes): pela semente do título.
 export const variacaoSolta = (titulo) => variacoesDoPat([{ titulo }])[0]
@@ -181,8 +182,11 @@ export function simboloDoLogo(logo) {
 
 // Logo no alto à esquerda como na prévia aprovada: o "P" e o nome PAT grande ao lado (sem a linha miúda de baixo).
 // Logo sem símbolo separável: o logo inteiro. Sem logo, o nome do negócio. O @ fica no alto à direita.
-function cabecalho(ctx, { u, W }, pecas, logo, pal) {
-  const y = 7 * u, alt = 7.5 * u
+// Em pé (story, status, capa de vídeo), o Instagram e o TikTok cobrem o alto da tela (barra e nome do perfil):
+// o logo desce para fora dessa faixa.
+const emPe = ({ W, H }) => H > W * 1.3
+function cabecalho(ctx, { u, W, H }, pecas, logo, pal) {
+  const y = (emPe({ W, H }) ? 22 : 7) * u, alt = 7.5 * u
   const simbolo = pecas.assinatura?.logo && logo ? simboloDoLogo(logo) : null
   if (simbolo) {
     // ícone com fundo próprio (quadrado verde): nas cores dele; só o "P" solto: na cor que lê no fundo
@@ -297,13 +301,13 @@ function formasDoCanto(ctx, u, alto, fundo, pal, { forma = 'arco', lado = 'd' } 
   } else arco(ctx, u, x(-4), alto + 6 * k, 50 * k, 19 * k, ...ang(195, 272), c)
 }
 
-// Story de enquete: o texto termina acima do rabisco que aponta para o espaço do adesivo (adesivo.js).
-const limiteDaEnquete = (f) => espacoDoAdesivo(f).y - 32 * f.u
+// Story de enquete: o texto termina acima do espaço do adesivo (adesivo.js).
+const limiteDaEnquete = (f) => espacoDoAdesivo(f).y - 8 * f.u // sem seta: o texto pode descer até perto do adesivo
 
 function semFoto(ctx, f, { pecas, logo, fundo, apoio, variacao }) {
   const { W, H, u } = f, pal = paletaDoFundo(fundo, f.verde), alto = H / u
   fundoLiso(ctx, W, H, pal.fundo)
-  const y = (alto > 150 ? 34 : 25) * u
+  const y = (alto > 150 ? 44 : 25) * u
   const alturaTitulo = f.enquete ? Math.min(H * 0.42, limiteDaEnquete(f) - y) : H * 0.42
   const texto = { titulo: pecas.titulo, apoio, x: 7 * u, y, largura: 84 * u, alturaTitulo, tam: 11.5, pal }
   // título comprido: os arcos encolhem para não encostar no texto
@@ -317,7 +321,7 @@ function semFoto(ctx, f, { pecas, logo, fundo, apoio, variacao }) {
 function cena(ctx, f, { pecas, logo, foto, fundo, apoio, variacao }) {
   const { W, H, u } = f, pal = paletaDoFundo(fundo, f.verde), alto = H / u
   fundoLiso(ctx, W, H, pal.fundo)
-  const texto = { titulo: pecas.titulo, apoio, x: 7 * u, y: (alto > 150 ? 30 : 19) * u, largura: 86 * u, alturaTitulo: H * 0.2, tam: 9, pal, tamApoio: 3.9 }
+  const texto = { titulo: pecas.titulo, apoio, x: 7 * u, y: (alto > 150 ? 40 : 19) * u, largura: 86 * u, alturaTitulo: H * 0.2, tam: 9, pal, tamApoio: 3.9 }
   const fimTexto = blocoDeTexto(ctx, f, { ...texto, pintar: false })
   // a foto ocupa só o espaço abaixo do texto (cortada para cobrir, puxando o corte para o alto, onde ficam os rostos):
   // assim a cabeça nunca cai na faixa que some nem fica sob o arco
@@ -385,9 +389,11 @@ function recorte(ctx, f, { pecas, logo, foto, apoio, variacao }) {
   }
   cabecalho(ctx, f, pecas, logo, pal)
   // como na prévia: título de ~6,3u numa coluna de ~43u (no story de enquete, no alto, longe do adesivo)
-  const y = f.enquete ? 30 * u : Math.max(24 * u, (meio - 36) * u)
-  const tit = montarTituloPat(ctx, pecas.titulo, { tam: 6.6 * u, largura: 43 * u, altura: 40 * u })
-  blocoDeTexto(ctx, f, { titulo: pecas.titulo, apoio: tit.linhas.length <= 3 ? apoio : '', x: 7 * u, y, largura: 43 * u, alturaTitulo: 40 * u, tam: 6.6, pal, tamApoio: 3.6 })
+  const y = f.enquete ? 40 * u : Math.max(alto > 150 ? 40 * u : 24 * u, (meio - 36) * u)
+  // em pé sobra altura: o título cresce (a coluna continua ao lado da pessoa)
+  const tam = alto > 150 ? 7.4 : 6.6, altT = alto > 150 ? 48 * u : 40 * u, colText = alto > 150 ? 38 * u : 43 * u
+  const tit = montarTituloPat(ctx, pecas.titulo, { tam: tam * u, largura: colText, altura: altT })
+  blocoDeTexto(ctx, f, { titulo: pecas.titulo, apoio: tit.linhas.length <= 3 ? apoio : '', x: 7 * u, y, largura: colText, alturaTitulo: altT, tam, pal, tamApoio: alto > 150 ? 4 : 3.6 })
 }
 
 // Página de dentro do carrossel: o texto grande no meio; fundos alternando; o convite no verde; o fecho no preto.
