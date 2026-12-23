@@ -1,4 +1,4 @@
-import { escolherArtes, escolherArte, FAMILIA, ehPergunta, fontesDaFamilia, montar } from '../../app/src/artes/familia.js'
+import { escolherArtes, escolherArte, postDoDia, postDaFotoDoDia, sequenciaDosDias, FAMILIA, ehPergunta, fontesDaFamilia, montar } from '../../app/src/artes/familia.js'
 import { blocosDoCarrossel, paginasDoCarrossel } from '../../app/src/artes/texto.js'
 
 const tom = (id) => FAMILIA.find((f) => f.id === id).tom
@@ -38,9 +38,24 @@ describe('escolherArte (um post entre os do mês)', () => {
     const esperadas = escolherArtes(grade).map((f) => f.id)
     grade.forEach((p, i) => expect(escolherArte(p, [...mes].reverse()).id).toBe(esperadas[i]))
   })
-  test('stories formam uma sequência separada do feed', () => {
-    const st = mes.filter((p) => p.tipo === 'stories')
-    expect(escolherArte(st[2], mes).id).toBe(escolherArtes(st)[2].id)
+  test('a arte do dia: stories e Facebook do dia têm a mesma arte do feed do Instagram do dia', () => {
+    for (const p of mes.filter((x) => x.tipo === 'stories' || x.rede === 'facebook')) {
+      const feed = mes.find((x) => x.rede === 'instagram' && x.tipo === 'feed' && x.data === p.data)
+      expect(escolherArte(p, mes).id).toBe(escolherArte(feed, mes).id)
+    }
+  })
+  test('arte principal do dia: feed do Instagram; sem ele, Facebook, TikTok, stories e status, nessa ordem', () => {
+    const dia = [{ id: 'w', rede: 'whatsapp', tipo: 'status', data: '2026-12-20', ordem: 1 }, { id: 's', rede: 'instagram', tipo: 'stories', data: '2026-12-20', ordem: 2 },
+      { id: 't', rede: 'tiktok', tipo: 'video', data: '2026-12-20', ordem: 3 }, { id: 'l', rede: 'whatsapp', tipo: 'lista', data: '2026-12-20', ordem: 0 }]
+    expect(postDoDia(dia[0], dia).id).toBe('t')
+    expect(postDoDia(dia[0], [...dia, { id: 'i', rede: 'instagram', tipo: 'feed', data: '2026-12-20', ordem: 9 }]).id).toBe('i')
+    expect(sequenciaDosDias(dia[0], [...mes, ...dia]).map((p) => p.data)).toEqual([...new Set([...mes, ...dia].map((p) => p.data))].sort())
+  })
+  test('a foto do dia: sem foto escolhida, a mídia usa a ordem e a foto da arte principal do dia', () => {
+    const feed = { id: 'i', rede: 'instagram', tipo: 'feed', data: '2026-12-20', ordem: 4, foto_path: 'a.jpg' }
+    const st = { id: 's', rede: 'instagram', tipo: 'stories', data: '2026-12-20', ordem: 5 }
+    expect(postDaFotoDoDia(st, [feed, st])).toMatchObject({ id: 's', ordem: 4, foto_path: 'a.jpg' })
+    expect(postDaFotoDoDia({ ...st, foto_path: 'b.jpg' }, [feed, st]).foto_path).toBe('b.jpg')
   })
   test('sem os posts do mês, escolhe só pelo próprio post', () => {
     expect(FAMILIA.map((f) => f.id)).toContain(escolherArte(mes[0]).id)

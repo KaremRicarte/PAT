@@ -1,7 +1,7 @@
 // Qual modelo com foto (artes/modelos) cada página da arte de um post usa, escolhido entre os posts do mês.
 // Puro (sem canvas): imagens.js carrega as fotos dos caminhos devolvidos e desenho.js desenha.
 import { pecasDaArte, fotosParaModelos } from '../cliente/situacao.js'
-import { sequenciaDoMes, sorte, hashTexto } from './familia.js'
+import { postDoDia, sequenciaDosDias, sorte, hashTexto } from './familia.js'
 import { escolherModelos } from './modelos/escolha.js'
 import { nichoDoCliente } from './modelos/catalogo.js'
 import { estiloDoRamo } from './looks.js'
@@ -46,9 +46,13 @@ export function modelosDoPost(post, { negocio, produtos, ramo, fotosInfo, posts 
   // vídeo, preço, data especial no feed ou sem foto: nem passa pelo mês
   const meu = item(post)
   if (!meu.lugar || !meu.fotos.length) return lista
-  const seq = sequenciaDoMes(post, posts ?? []).map((p) => (p.id === post.id ? meu : item(p)))
-  const i = seq.findIndex((x) => x.id === post.id)
-  lista[0] = escolherModelos(seq, { nicho })[i]
+  // a arte do dia: o modelo sai da sequência dos dias (a grade do feed) pela arte principal do dia; as outras mídias
+  // do dia usam o mesmo modelo, se ele servir para a mídia (senão, outro com a mesma foto)
+  const dia = postDoDia(post, posts ?? [])
+  const seq = sequenciaDosDias(post, posts ?? []).map((p) => (p.id === post.id ? meu : item(p)))
+  const i = seq.findIndex((x) => x.id === dia.id)
+  const doDia = escolherModelos(seq, { nicho })[i] ?? null
+  lista[0] = dia.id === post.id || !doDia ? doDia : escolherModelos([meu], { nicho, preferir: doDia.id })[0]
   // carrossel: foto só na capa; as páginas de dentro e o fecho ficam sem foto (pedido da Karem em 2026-12-09:
   // foto em todas as páginas deixa a arte poluída)
   return lista

@@ -113,3 +113,15 @@ test('variacoesDoPat: nenhum post repete a forma dos 3 anteriores nem o fundo do
   expect(new Set(v.map((x) => x.forma)).size).toBe(FORMAS.length)
   expect(variacoesDoPat(seq)).toEqual(v) // mesma sequência, mesma escolha
 })
+
+test('variacaoDoPost: todas as mídias do dia com a mesma forma, lado e fundo', async () => {
+  const { variacaoDoPost } = await import('../../app/src/artes/pat.js')
+  const midias = [['instagram', 'feed'], ['facebook', 'feed'], ['instagram', 'stories'], ['tiktok', 'video'], ['whatsapp', 'status']]
+  const mes = Array.from({ length: 10 }, (_, d) => midias.map(([rede, tipo], k) => ({
+    id: `${d}-${k}`, rede, tipo, titulo: `Post ${d} ${tipo}`, data: `2026-12-${String(d + 1).padStart(2, '0')}`, ordem: d * 5 + k,
+  }))).flat()
+  for (let d = 0; d < 10; d++) {
+    const doDia = mes.filter((p) => p.data === `2026-12-${String(d + 1).padStart(2, '0')}`).map((p) => variacaoDoPost(p, mes))
+    doDia.forEach((v) => expect(v).toEqual(doDia[0]))
+  }
+})

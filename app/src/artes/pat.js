@@ -9,7 +9,7 @@
 // Destaque do título: a última linha em verde no fundo preto, numa tarja verde no fundo claro (verde sobre branco
 // não se lê) e numa tarja branca no fundo verde.
 import { quebrarLinhas, encaixarTexto, conviteSemPedidos } from './texto.js'
-import { hashTexto, sorte, sequenciaDoMes } from './familia.js'
+import { hashTexto, sorte, postDoDia, sequenciaDosDias } from './familia.js'
 import { logoNaCor } from './logoBranca.js'
 import { pretoBranco, tela } from './modelos/filtros.js'
 import { fechoEmLinhas } from './desenho.js'
@@ -66,11 +66,13 @@ export function variacoesDoPat(sequencia, { vertical = false } = {}) {
     return v
   })
 }
-// A variação de um post entre os posts do mês (mesma rede, feed separado dos stories, na ordem do perfil).
+// A variação de um post: a da arte principal do dia (todas as mídias do dia iguais), escolhida na sequência dos dias
+// do mês (a grade do feed).
 export function variacaoDoPost(post, posts = []) {
-  const seq = sequenciaDoMes(post, posts)
-  const i = seq.findIndex((p) => p.id === post.id)
-  return variacoesDoPat(seq, { vertical: post.tipo === 'stories' || post.tipo === 'status' })[i] ?? variacaoSolta(post.titulo)
+  const dia = postDoDia(post, posts)
+  const seq = sequenciaDosDias(post, posts)
+  const i = seq.findIndex((p) => p.id === dia.id)
+  return variacoesDoPat(seq)[i] ?? variacaoSolta(post.titulo)
 }
 // Sem a sequência do mês (prévias, testes): pela semente do título.
 export const variacaoSolta = (titulo) => variacoesDoPat([{ titulo }])[0]
@@ -504,6 +506,8 @@ export function desenharPat(ctx, { pecas, cores, foto = null, logo = null, W, H,
   // story de enquete: sem foto (o adesivo do Instagram ficaria em cima da pessoa)
   const v = variacao ?? variacaoSolta(pecas.titulo)
   const escolha = escolhaDoPat({ titulo: pecas.titulo, foto: ehEnquete ? null : foto, recortada, pagina: paginas > 1 ? pagina : 1, variacao: v })
+  // enquete sem a foto, mas com o fundo da arte do dia: no dia da foto recortada (fundo claro), o stories também claro
+  if (ehEnquete && foto && recortada) escolha.fundo = 'claro'
   // apoio: no carrossel, o "Arraste"; na arte única, o começo da legenda; na capa de vídeo, nada
   const apoio = capaDeVideo || ehEnquete ? '' : paginas > 1 ? t('arte.arraste') : pecas.gancho
   ctx.save()

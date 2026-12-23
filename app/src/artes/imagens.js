@@ -4,7 +4,7 @@ import { lookDoRamo, fontesDoLook, estiloDoRamo } from './looks.js'
 import { variacaoDoPost } from './pat.js'
 import { medidaDaArte, assinaturaDaArte, nomeNoAlto } from './texto.js'
 import { desenharArte } from './desenho.js'
-import { escolherArte } from './familia.js'
+import { escolherArte, postDaFotoDoDia } from './familia.js'
 import { coresDaData } from './temas.js'
 import { modelosDoPost, fotosDaMontagem } from './comFoto.js'
 import { nichoDoCliente } from './modelos/catalogo.js'
@@ -109,7 +109,9 @@ async function prepararArte(supabase, post, { negocio, produtos, ramo, fotosInfo
   if (!medida) return null
   const look = lookDoRamo(ramo?.id)
   const pecas = pecasDaArte(post, negocio, ramo, produtos)
-  const fotoPath = fotoDoPost(post, produtos ?? [], ramo, fotosInfo)
+  // a foto do dia: todas as mídias do dia com a mesma foto (familia.js postDaFotoDoDia)
+  const daFoto = postDaFotoDoDia(post, posts ?? [])
+  const fotoPath = fotoDoPost(daFoto, produtos ?? [], ramo, fotosInfo)
   const logoPath = pecas.assinatura.logo ? negocio.logo_path : null
   // post com foto: o modelo de cada página (escolhido entre os posts do mês) e as fotos extras que ele pede
   const escolhidos = (fotoPath ? modelosDoPost(post, { negocio, produtos, ramo, fotosInfo, posts }, medida.paginas) : [])
@@ -123,7 +125,7 @@ async function prepararArte(supabase, post, { negocio, produtos, ramo, fotosInfo
     ...extras.map((p) => carregarImagem(supabase, p)),
   ])
   // foto que voltou em outro dia do mês: espelhada, com outro corte e tom (variacao.js)
-  const foto = variarFoto(original, vezDaFoto(post, posts))
+  const foto = variarFoto(original, vezDaFoto(daFoto, posts))
   const soltar = () => { prendidas(); if (foto !== original) soltarTela(foto) }
   const imagem = new Map([[fotoPath, foto], ...extras.map((p, i) => [p, imgExtras[i]])])
   // a página cujo modelo perdeu alguma foto (falha ao baixar) fica na família de hoje
@@ -233,7 +235,7 @@ async function prepararVideo(supabase, post, { negocio, produtos, ramo, fotosInf
   if (!pecas.meio) pecas.meio = meioDoDia(post, { negocio, produtos, ramo, posts }, pecas.gancho)
   // criadora: a foto do dia e mais 2 do banco do nicho (a montagem não fica numa foto só)
   const daCriadora = !fotoPaths && ramo?.id === 'criadora' ? fotosDaMontagem(post, { negocio, produtos, ramo, fotosInfo }) : []
-  const paths = (fotoPaths ?? (daCriadora.length ? daCriadora : fotosDoPost(post, produtos ?? [], ramo, 4, fotosInfo))).filter(Boolean)
+  const paths = (fotoPaths ?? (daCriadora.length ? daCriadora : fotosDoPost(postDaFotoDoDia(post, posts ?? []), produtos ?? [], ramo, 4, fotosInfo))).filter(Boolean)
   const logoPath = pecas.assinatura.logo ? negocio.logo_path : null
   const soltar = prenderImagens([...paths, logoPath])
   const [logo, , ...fotos] = await Promise.all([

@@ -93,8 +93,8 @@ function lugaresDoPost(post, v) {
 
 // Um modelo (ou null) para cada post da sequência. post: { id, lugar: 'capa'|'story'|'status', tom, pecas, fotos? }.
 // post.fotos (opcional): as fotos deste post ({ path, expressao }), a primeira é a foto do post e entra sempre na arte;
-// sem elas, as `fotos` gerais.
-export function escolherModelos(sequencia, { nicho, fotos } = {}) {
+// sem elas, as `fotos` gerais. preferir: id do modelo que vence se servir (a arte do dia nas outras mídias do dia).
+export function escolherModelos(sequencia, { nicho, fotos, preferir = null } = {}) {
   const gerais = fotosUnicas(fotos)
   const usados = []
   return sequencia.map((post) => {
@@ -125,7 +125,8 @@ export function escolherModelos(sequencia, { nicho, fotos } = {}) {
     const semMes = lista.filter((c) => !usados.includes(c.m.id))
     const sem3 = lista.filter((c) => !ultimos.includes(c.m.id))
     lista = semMes.length ? semMes : sem3.length ? sem3 : lista
-    const c = lista[Math.floor(rnd() * lista.length)]
+    const pedido = preferir ? cand.find((x) => x.m.id === preferir) : null
+    const c = pedido ?? lista[Math.floor(rnd() * lista.length)]
     usados.push(c.m.id)
     return { id: c.m.id, fotos: c.fotos }
   })

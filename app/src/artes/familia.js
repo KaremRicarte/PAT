@@ -70,11 +70,42 @@ export function sequenciaDoMes(post, posts = []) {
     .sort(ordem)
 }
 
-// A arte do post entre os posts do mês (`posts`; sem eles, só o próprio post).
+// ---------- a arte do dia ----------
+// Pedido da Karem (2026-12-23): cada dia tem UMA arte, e as mídias do dia (feed, Facebook, stories, status, capa do
+// TikTok) usam a mesma (foto, forma, fundo, layout); só muda a medida de cada mídia. A arte principal do dia é a do
+// feed do Instagram; sem ele, a do primeiro post do dia nesta ordem. A lista do WhatsApp (só texto) não entra.
+const PRIORIDADE = ['instagram:feed', 'facebook:feed', 'tiktok:video', 'instagram:stories', 'whatsapp:status', 'facebook:stories', 'instagram:video', 'facebook:video']
+const peso = (p) => { const i = PRIORIDADE.indexOf(`${p.rede}:${p.tipo}`); return i < 0 ? PRIORIDADE.length : i }
+const comPost = (post, posts) => (posts.some((p) => p.id === post.id) ? posts.map((p) => (p.id === post.id ? post : p)) : [...posts, post])
+// O post que define a arte do dia do post (pode ser ele mesmo).
+export function postDoDia(post, posts = []) {
+  if (!post?.data || post.tipo === 'lista') return post
+  const doDia = comPost(post, posts).filter((p) => p.data === post.data && p.tipo !== 'lista')
+  return doDia.sort((a, b) => peso(a) - peso(b) || ordem(a, b))[0] ?? post
+}
+// O post a usar para escolher a foto: a foto que a pessoa escolheu para este post vence; senão, a foto da arte
+// principal do dia (a escolhida para ela, a do item dela ou a da vez no revezamento, pela ordem dela).
+export function postDaFotoDoDia(post, posts = []) {
+  if (post?.foto_path) return post
+  const dia = postDoDia(post, posts)
+  return dia.id === post.id ? post : { ...post, ordem: dia.ordem, foto_path: dia.foto_path ?? null, produto_id: dia.produto_id ?? post.produto_id ?? null }
+}
+// A arte principal de cada dia do mês, na ordem dos dias: é a sequência que forma a grade do feed.
+export function sequenciaDosDias(post, posts = []) {
+  const dias = new Map()
+  for (const p of comPost(post, posts)) if (p.data && p.tipo !== 'lista' && !dias.has(p.data)) dias.set(p.data, postDoDia(p, posts))
+  return [...dias.values()].sort(ordem)
+}
+
+// A arte do post entre os posts do mês (`posts`; sem eles, só o próprio post): a mesma da arte principal do dia.
+// (Uma arte de pergunta só vai para título com "?"; se o post do dia não for pergunta, fica a irmã do mesmo tom.)
 export function escolherArte(post, posts = []) {
-  const seq = sequenciaDoMes(post, posts)
-  const i = seq.findIndex((p) => p.id === post.id)
-  return escolherArtes(seq)[i] ?? FAMILIA[0]
+  const dia = postDoDia(post, posts)
+  const seq = sequenciaDosDias(post, posts)
+  const i = seq.findIndex((p) => p.id === dia.id)
+  const f = escolherArtes(seq)[i] ?? FAMILIA[0]
+  if (!f.soPergunta || ehPergunta(post.titulo)) return f
+  return FAMILIA.find((x) => !x.soPergunta && x.tom === f.tom) ?? FAMILIA.find((x) => !x.soPergunta) ?? FAMILIA[0]
 }
 
 // ---------- cor ----------
