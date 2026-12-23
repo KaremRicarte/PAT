@@ -44,6 +44,9 @@ function carrossel(telas, titulo) {
 // ctx: o do calendário ({ supabase, negocio, produtos, ramo, posts, miniaturas, aoMudarPost… }).
 // aoVoltar: volta ao calendário, no dia do post.
 // Só a criadora escolhe como sai o vídeo (montagem automática ou gravado por ela).
+// O "Copiar legenda" só onde há onde colar: o stories não tem legenda (a pergunta e o texto já estão na arte; na
+// enquete, as opções têm os próprios botões de copiar). Pedido da Karem em 2026-12-23.
+export const temCopiar = (post) => post?.tipo !== 'stories'
 export const temEscolhaDoVideo = (post, ramo) => ramo?.id === 'criadora' && post.tipo === 'video' && ['montagem', 'gravar'].includes(post.formato)
 
 export function telaPost(ctx, post, aoVoltar) {
@@ -172,7 +175,7 @@ export function telaPost(ctx, post, aoVoltar) {
       post.hashtags?.length ? el('p', { class: 'muted hashtags', texto: post.hashtags.join(' ') }) : null,
       // roteiro só no vídeo para gravar (o PAT edita o que a pessoa grava); as artes o app monta sozinho, então o
       // "como montar" do mês não aparece (pedido da Karem em 2026-12-23)
-      post.formato === 'gravar' && post.roteiro ? quadroDoRoteiro(post.roteiro) : null), copiar]))
+      post.formato === 'gravar' && post.roteiro ? quadroDoRoteiro(post.roteiro) : null), temCopiar(post) ? copiar : null]))
   }
 
   // ---------- botões que guardam estado (ficam os mesmos entre um desenho e outro) ----------
