@@ -2,6 +2,7 @@
 import { pecasDaArte, fotoDoPost, fotosDoPost, ehStoryDeEnquete } from '../cliente/situacao.js'
 import { lookDoRamo, fontesDoLook, estiloDoRamo } from './looks.js'
 import { variacaoDoPost } from './pat.js'
+import { variacaoRobusta } from './robusto.js'
 import { medidaDaArte, assinaturaDaArte, nomeNoAlto } from './texto.js'
 import { desenharArte } from './desenho.js'
 import { escolherArte, postDaFotoDoDia } from './familia.js'
@@ -145,7 +146,9 @@ async function prepararArte(supabase, post, { negocio, produtos, ramo, fotosInfo
       W: medida.W, H: medida.H, paginas: medida.paginas, capaDeVideo: post.tipo === 'video', arte,
       modelos, nicho: nichoDoCliente(ramo, negocio),
       // estilo do PAT: a forma, o lado e o fundo do post, sem repetir os vizinhos do feed
-      variacao: estiloDoRamo(ramo?.id) === 'pat' ? variacaoDoPost(post, posts ?? []) : null,
+      // ferragens: a composição, o fundo e o lado do dia, revezando na grade (artes/robusto.js)
+      variacao: estiloDoRamo(ramo?.id) === 'pat' ? variacaoDoPost(post, posts ?? [])
+        : estiloDoRamo(ramo?.id) === 'robusto' ? variacaoRobusta(post, posts ?? []) : null,
     },
   }
 }

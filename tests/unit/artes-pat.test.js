@@ -27,7 +27,7 @@ function desenhar(opcoes) {
 test('só o ramo marketing usa o estilo do PAT; os outros ramos ficam como estavam', () => {
   expect(estiloDoRamo('marketing')).toBe('pat')
   expect(lookDoRamo('marketing')).toBe(LOOKS.pat)
-  expect(lookDoRamo('ferramentas')).toBe(LOOKS.varejo)
+  expect(lookDoRamo('ferramentas')).toBe(LOOKS.robusto)
   expect(lookDoRamo('criadora')).toBe(LOOKS.varejo)
   expect(lookDoRamo('beleza')).toBe(LOOKS.elegante)
 })

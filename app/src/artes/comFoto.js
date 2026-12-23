@@ -1,7 +1,7 @@
 // Qual modelo com foto (artes/modelos) cada página da arte de um post usa, escolhido entre os posts do mês.
 // Puro (sem canvas): imagens.js carrega as fotos dos caminhos devolvidos e desenho.js desenha.
 import { pecasDaArte, fotosParaModelos } from '../cliente/situacao.js'
-import { postDoDia, sequenciaDosDias, sorte, hashTexto } from './familia.js'
+import { postDoDia, postDaFotoDoDia, sequenciaDosDias, sorte, hashTexto } from './familia.js'
 import { escolherModelos } from './modelos/escolha.js'
 import { nichoDoCliente } from './modelos/catalogo.js'
 import { estiloDoRamo } from './looks.js'
@@ -35,13 +35,13 @@ export function lugarDoPost(post, pecas) {
 export function modelosDoPost(post, { negocio, produtos, ramo, fotosInfo, posts }, paginas = 1) {
   const lista = Array(paginas).fill(null)
   // perfil do PAT: estilo próprio (artes/pat.js), sem os modelos com foto dos outros ramos
-  if (estiloDoRamo(ramo?.id ?? ramo) === 'pat') return lista
+  if (['pat', 'robusto'].includes(estiloDoRamo(ramo?.id ?? ramo))) return lista
   const nicho = nichoDoCliente(ramo, negocio)
   const itens = produtos ?? []
   const item = (p) => {
     const pecas = pecasDaArte(p, negocio, ramo, itens)
     const lugar = lugarDoPost(p, pecas)
-    return { id: p.id, titulo: p.titulo, tom: p.tom, formato: p.formato, lugar, pecas, fotos: lugar ? fotosParaModelos(p, itens, ramo, fotosInfo, nicho) : [] }
+    return { id: p.id, titulo: p.titulo, tom: p.tom, formato: p.formato, lugar, pecas, fotos: lugar ? fotosParaModelos(postDaFotoDoDia(p, posts ?? []), itens, ramo, fotosInfo, nicho) : [] }
   }
   // vídeo, preço, data especial no feed ou sem foto: nem passa pelo mês
   const meu = item(post)

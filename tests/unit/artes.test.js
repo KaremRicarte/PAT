@@ -18,7 +18,7 @@ test('lookDoRamo: fontes de cada estilo; ramos sem estilo próprio usam varejo',
   expect(lookDoRamo('beleza')).toBe(LOOKS.elegante)
   expect(lookDoRamo('psicologia')).toBe(LOOKS.sereno)
   expect(lookDoRamo('turismo')).toEqual(LOOKS.varejo)
-  expect(lookDoRamo('ferramentas')).toEqual(LOOKS.varejo)
+  expect(lookDoRamo('ferramentas')).toBe(LOOKS.robusto)
   expect(lookDoRamo(undefined)).toEqual(LOOKS.varejo)
   expect(LOOKS.elegante.center).toBe(true)
   expect(LOOKS.varejo.box).toBe(true)
@@ -107,7 +107,8 @@ test('desenharArte: nenhum texto sai da arte, em todos os estilos e formas, com 
   const formas = [
     { W: 1080, H: 1350, paginas: 1 }, { W: 1080, H: 1350, paginas: 5 }, { W: 1080, H: 1920, paginas: 1 }, { W: 720, H: 1280, paginas: 1, capaDeVideo: true },
   ]
-  for (const look of Object.values(LOOKS)) {
+  // (o estilo das ferragens tem o próprio teste, com todas as composições: artes-robusto.test.js)
+  for (const look of Object.values(LOOKS).filter((l) => l !== LOOKS.robusto)) {
     for (const forma of formas) {
       for (let pagina = 1; pagina <= forma.paginas; pagina++) {
         const { ctx, textos, caixas } = canvasFalso()

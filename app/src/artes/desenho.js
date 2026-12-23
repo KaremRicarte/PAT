@@ -10,6 +10,7 @@ import { faixaDaData } from './temas.js'
 import { desenharModelo } from './modelos/desenhar.js'
 import { adesivoDaEnquete, perguntaDaEnquete } from './adesivo.js'
 import { desenharPat } from './pat.js'
+import { desenharRobusto } from './robusto.js'
 
 // ---------- peças básicas ----------
 
@@ -687,6 +688,12 @@ export function desenharArte(ctx, { pecas, look, cores, foto = null, logo = null
   // perfil do PAT: estilo exclusivo (artes/pat.js); preço, pacote e a arte tipográfica (turismo) seguem como sempre
   if (nomeDoEstilo(look) === 'pat' && !pecas.preco && !pecas.pacote && !pecas.palavra) {
     desenharPat(ctx, { pecas, cores, foto, logo, W, H, pagina, paginas, capaDeVideo, previa, variacao })
+    if (pecas.ocasiao && paginas === 1 && !capaDeVideo && H <= W * 1.3) faixaDaData(ctx, { W, ocasiao: pecas.ocasiao, cores })
+    return
+  }
+  // lojas de ferragens: estilo estilo próprio (artes/robusto.js); preço e pacote seguem como sempre
+  if (nomeDoEstilo(look) === 'robusto' && !pecas.preco && !pecas.pacote && !pecas.palavra) {
+    desenharRobusto(ctx, { pecas, cores, foto, logo, W, H, pagina, paginas, capaDeVideo, previa, variacao })
     if (pecas.ocasiao && paginas === 1 && !capaDeVideo && H <= W * 1.3) faixaDaData(ctx, { W, ocasiao: pecas.ocasiao, cores })
     return
   }
