@@ -216,6 +216,38 @@ export function simboloDoLogo(logo) {
   return simbolo
 }
 
+// Só a letra do ícone (o "P" preto de dentro do quadrado verde), recortada, para pintar na cor que lê em cada fundo:
+// o quadrado verde some no fundo verde. Os pixels escuros do ícone viram a letra. Sem letra (ícone claro): null.
+const letras = new WeakMap()
+export function letraDoIcone(icone) {
+  if (!icone) return null
+  if (letras.has(icone)) return letras.get(icone)
+  let letra = null
+  try {
+    const [w, h] = dimensoes(icone)
+    const c = tela(w, h), cx = c.getContext('2d')
+    cx.drawImage(icone, 0, 0)
+    const img = cx.getImageData(0, 0, w, h), d = img.data
+    let x0 = w, y0 = h, x1 = -1, y1 = -1
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4
+      const lum = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255
+      // escuro e opaco = letra (a borda suave vira transparência)
+      const a = d[i + 3] > 128 ? Math.max(0, Math.min(1, (0.45 - lum) / 0.25)) : 0
+      d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = Math.round(a * 255)
+      if (a > 0.5) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) }
+    }
+    if (x1 >= x0 && (x1 - x0) * (y1 - y0) > w * h * 0.04) {
+      cx.putImageData(img, 0, 0)
+      const s = tela(x1 - x0 + 1, y1 - y0 + 1)
+      s.getContext('2d').drawImage(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0, x1 - x0 + 1, y1 - y0 + 1)
+      letra = s
+    }
+  } catch { letra = null }
+  letras.set(icone, letra)
+  return letra
+}
+
 // Logo no alto à esquerda como na prévia aprovada: o "P" e o nome PAT grande ao lado (sem a linha miúda de baixo).
 // Logo sem símbolo separável: o logo inteiro. Sem logo, o nome do negócio. O @ fica no alto à direita.
 // Em pé (story, status, capa de vídeo), o Instagram e o TikTok cobrem o alto da tela (barra e nome do perfil):
@@ -224,7 +256,14 @@ const emPe = ({ W, H }) => H > W * 1.3
 function cabecalho(ctx, { u, W, H }, pecas, logo, pal) {
   const y = (emPe({ W, H }) ? 22 : 7) * u, alt = 7.5 * u
   const simbolo = pecas.assinatura?.logo && logo ? simboloDoLogo(logo) : null
-  if (simbolo) {
+  // só o "P" (sem o quadrado e sem o nome ao lado), na cor que lê no fundo: verde no escuro, preto no claro e no verde
+  const letra = simbolo?.icone && pecas.logoSoP !== false ? letraDoIcone(simbolo) : null
+  if (letra) {
+    const marca = logoNaCor(letra, pal.fundo === PAT.preto ? pal.arco : PAT.preto)
+    const [iw, ih] = dimensoes(marca)
+    const lh = 8 * u, k = lh / ih
+    ctx.drawImage(marca, 7 * u, y, iw * k, lh)
+  } else if (simbolo) {
     // ícone com fundo próprio (quadrado verde): nas cores dele; só o "P" solto: na cor que lê no fundo
     const marca = simbolo.icone || !pal.logo || pal.logo === '#FFFFFF' ? simbolo : logoNaCor(simbolo, pal.logo)
     const [iw, ih] = dimensoes(marca)
