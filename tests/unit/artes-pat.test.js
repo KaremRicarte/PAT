@@ -101,3 +101,15 @@ test('story de enquete do PAT: a pergunta é o título (sem apoio) e termina aci
   const limite = H - 20 * u - H * 0.22 - 32 * u // espacoDoAdesivo().y - 32u
   expect(Math.max(...textos.filter((t) => t.s !== 'PAT – PRESENÇA ATIVA').map((t) => t.base))).toBeLessThan(limite)
 })
+
+test('variacoesDoPat: nenhum post repete a forma dos 3 anteriores nem o fundo do vizinho; as 5 formas aparecem', async () => {
+  const { variacoesDoPat, FORMAS } = await import('../../app/src/artes/pat.js')
+  const seq = Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, titulo: `Post ${i}` }))
+  const v = variacoesDoPat(seq)
+  v.forEach((x, i) => {
+    for (let j = Math.max(0, i - 3); j < i; j++) expect(x.forma).not.toBe(v[j].forma)
+    if (i) expect(x.fundo).not.toBe(v[i - 1].fundo)
+  })
+  expect(new Set(v.map((x) => x.forma)).size).toBe(FORMAS.length)
+  expect(variacoesDoPat(seq)).toEqual(v) // mesma sequência, mesma escolha
+})

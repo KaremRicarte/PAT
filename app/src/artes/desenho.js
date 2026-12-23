@@ -682,11 +682,11 @@ function paginaDoCarrossel(f, { pecas, foto, logo, pagina }) {
 // `previa`: só nos desenhos de tela; o espaço do adesivo da enquete ganha um contorno (o arquivo sai sem).
 // `modelos`: um por página (comFoto.js; { id, fotos: imagens } ou null): post com foto sai no modelo da página;
 // sem foto, sem modelo, capa de vídeo ou com preço, como antes. `nicho`: o do cliente, para os enfeites dos modelos.
-export function desenharArte(ctx, { pecas, look, cores, foto = null, logo = null, W, H, pagina = 1, paginas = 1, capaDeVideo = false, arte = null, modelos = null, nicho = null, previa = false }) {
+export function desenharArte(ctx, { pecas, look, cores, foto = null, logo = null, W, H, pagina = 1, paginas = 1, capaDeVideo = false, arte = null, modelos = null, nicho = null, previa = false, variacao = null }) {
   const modelo = modelos?.[pagina - 1] ?? null
   // perfil do PAT: estilo exclusivo (artes/pat.js); preço, pacote e a arte tipográfica (turismo) seguem como sempre
   if (nomeDoEstilo(look) === 'pat' && !pecas.preco && !pecas.pacote && !pecas.palavra) {
-    desenharPat(ctx, { pecas, cores, foto, logo, W, H, pagina, paginas, capaDeVideo, previa })
+    desenharPat(ctx, { pecas, cores, foto, logo, W, H, pagina, paginas, capaDeVideo, previa, variacao })
     if (pecas.ocasiao && paginas === 1 && !capaDeVideo && H <= W * 1.3) faixaDaData(ctx, { W, ocasiao: pecas.ocasiao, cores })
     return
   }

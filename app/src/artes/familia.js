@@ -46,6 +46,10 @@ export function escolherArtes(sequencia) {
     const tons = usadas.slice(-2).map((x) => x.tom)
     const mesmoTom = tons.length === 2 && tons[0] === tons[1] ? tons[0] : null
     let cand = FAMILIA.filter((f) => (!f.soPergunta || pergunta) && !usadas.slice(-3).includes(f) && f.tom !== mesmoTom)
+    // pensando na grade do feed (3 colunas): se der, o tom (claro/escuro/cor) também não repete o do vizinho nem o do
+    // post de cima (3 posições antes)
+    const tomGrade = cand.filter((f) => !f.tom.startsWith('misto') && f.tom !== usadas.at(-1)?.tom && f.tom !== usadas.at(-3)?.tom)
+    if (tomGrade.length) cand = tomGrade
     if (pergunta && cand.some((f) => f.soPergunta) && rnd() < 0.6) cand = cand.filter((f) => f.soPergunta)
     const f = cand[Math.floor(rnd() * cand.length)] ?? FAMILIA[0]
     usadas.push(f)

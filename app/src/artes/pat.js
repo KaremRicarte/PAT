@@ -9,7 +9,7 @@
 // Destaque do título: a última linha em verde no fundo preto, numa tarja verde no fundo claro (verde sobre branco
 // não se lê) e numa tarja branca no fundo verde.
 import { quebrarLinhas, encaixarTexto, conviteSemPedidos } from './texto.js'
-import { hashTexto, sorte } from './familia.js'
+import { hashTexto, sorte, sequenciaDoMes } from './familia.js'
 import { logoNaCor } from './logoBranca.js'
 import { pretoBranco, tela } from './modelos/filtros.js'
 import { fechoEmLinhas } from './desenho.js'
@@ -31,14 +31,46 @@ export function paletaDoFundo(fundo, verde = PAT.verde) {
 }
 
 // Qual composição e qual fundo: pela foto (recortada ou não) e, entre os fundos, por sorteio com o título.
-export function escolhaDoPat({ titulo, foto, recortada, pagina = 1 }) {
+export function escolhaDoPat({ titulo, foto, recortada, pagina = 1, variacao = null }) {
   const rnd = sorte(hashTexto(`pat:${titulo ?? ''}`))
-  const fundo = FUNDOS[Math.floor(rnd() * FUNDOS.length)]
+  const sorteado = FUNDOS[Math.floor(rnd() * FUNDOS.length)]
+  const fundo = variacao?.fundo ?? sorteado
   if (pagina > 1) return { composicao: 'interna', fundo }
   if (foto && recortada) return { composicao: 'recorte', fundo: 'claro' }
   if (foto) return { composicao: 'cena', fundo }
   return { composicao: 'semFoto', fundo }
 }
+
+// ---------- variação do feed ----------
+// As formas vêm da logo (o arco e a bolinha do "P"): meio arco, bola cheia, anel, anéis um dentro do outro, pontos e
+// o sinal de wi-fi (a bolinha com os arcos saindo dela: o PAT sempre conectado).
+// Cada post do mês leva uma forma, um lado e um fundo; um post nunca repete a forma dos 3 anteriores nem o fundo
+// do vizinho (nem o do post de cima na grade, se der), para a grade do feed ficar dinâmica. Mesma sequência = mesma escolha (sorteio com semente).
+export const FORMAS = Object.freeze(['arco', 'bola', 'anel', 'aneis', 'pontos', 'wifi'])
+export function variacoesDoPat(sequencia) {
+  const usadas = []
+  return sequencia.map((p) => {
+    const rnd = sorte(hashTexto(`pat-forma:${p.id ?? p.titulo ?? ''}`))
+    // na grade de 3 colunas, o post de cima é o de 3 posições antes: nenhuma das 3 últimas formas se repete
+    const ult = usadas.slice(-3)
+    const formas = FORMAS.filter((x) => !ult.some((v) => v.forma === x))
+    // fundo diferente do vizinho e, se der, do post de cima
+    const evitar = [usadas.at(-1)?.fundo, usadas.at(-3)?.fundo]
+    let fundos = FUNDOS.filter((x) => !evitar.includes(x))
+    if (!fundos.length) fundos = FUNDOS.filter((x) => x !== usadas.at(-1)?.fundo)
+    const v = { forma: formas[Math.floor(rnd() * formas.length)], lado: rnd() < 0.5 ? 'd' : 'e', fundo: fundos[Math.floor(rnd() * fundos.length)] }
+    usadas.push(v)
+    return v
+  })
+}
+// A variação de um post entre os posts do mês (mesma rede, feed separado dos stories, na ordem do perfil).
+export function variacaoDoPost(post, posts = []) {
+  const seq = sequenciaDoMes(post, posts)
+  const i = seq.findIndex((p) => p.id === post.id)
+  return variacoesDoPat(seq)[i] ?? variacaoSolta(post.titulo)
+}
+// Sem a sequência do mês (prévias, testes): pela semente do título.
+export const variacaoSolta = (titulo) => variacoesDoPat([{ titulo }])[0]
 
 // PNG sem fundo: algum canto da foto é transparente. Sem canvas (testes), a foto pode dizer por `recortada`.
 const recortes = new WeakMap()
@@ -76,6 +108,20 @@ function fotoPB(img) {
 }
 
 // ---------- peças ----------
+
+function bola(ctx, u, cx, cy, r, cor) {
+  ctx.save(); ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(cx * u, cy * u, r * u, 0, Math.PI * 2); ctx.fill(); ctx.restore()
+}
+function anel(ctx, u, cx, cy, r, largura, cor) { arco(ctx, u, cx, cy, r, largura, 0, 360, cor) }
+// Sinal de wi-fi: a bolinha e 3 arcos saindo dela, na direção `dir` (graus; 270 = para cima). `t` = tamanho.
+function wifi(ctx, u, cx, cy, t, dir, cor) {
+  bola(ctx, u, cx, cy, t * 0.14, cor)
+  for (const k of [0.42, 0.7, 0.98]) {
+    ctx.save(); ctx.lineCap = 'round'
+    ctx.strokeStyle = cor; ctx.lineWidth = t * 0.15 * u; ctx.beginPath()
+    ctx.arc(cx * u, cy * u, t * k * u, ((dir - 45) * Math.PI) / 180, ((dir + 45) * Math.PI) / 180); ctx.stroke(); ctx.restore()
+  }
+}
 
 // Pedaço de anel grosso (o arco do "P"), em unidades u; ângulos em graus.
 function arco(ctx, u, cx, cy, r, largura, de, ate, cor) {
@@ -226,20 +272,35 @@ function blocoDeTexto(ctx, { u }, { titulo, apoio, x, y, largura, alturaTitulo, 
 
 function fundoLiso(ctx, W, H, cor) { ctx.fillStyle = cor; ctx.fillRect(0, 0, W, H) }
 
-// Arcos de cada fundo (sem foto e nas páginas de dentro), presos ao canto de baixo à direita. `alto` = H em u.
-// Os arcos ficam no canto de baixo à direita, abaixo do texto; `k` encolhe (páginas de dentro).
-function arcosDoFundo(ctx, u, alto, fundo, pal, k = 1) {
-  const cx = 104, cy = alto + 6 * k
-  if (fundo === 'escuro') {
-    arco(ctx, u, cx, cy, 56 * k, 17.5 * k, 200, 270, pal.arco)
-    arco(ctx, u, cx, cy, 31 * k, 15.5 * k, 200, 270, pal.arco)
-  } else arco(ctx, u, cx, cy, 50 * k, 19 * k, 195, 272, pal.arco)
+// Formas sem foto (e nas páginas de dentro), presas ao canto de baixo (à direita ou à esquerda), cortadas pela borda:
+// nunca soltas no meio da arte. `k` encolhe (título comprido, páginas de dentro). `alto` = H em u.
+function formasDoCanto(ctx, u, alto, fundo, pal, { forma = 'arco', lado = 'd' } = {}, k = 1) {
+  const x = (d) => (lado === 'd' ? 100 - d : d) // d = distância da borda do lado escolhido
+  const ang = (a, b) => (lado === 'd' ? [a, b] : [540 - b, 540 - a]) // espelha o arco
+  const c = pal.arco
+  if (forma === 'bola') {
+    bola(ctx, u, x(14 * k), alto - 6 * k, 30 * k, c)
+    bola(ctx, u, x(50 * k), alto - 32 * k, 6 * k, c)
+  } else if (forma === 'anel') {
+    anel(ctx, u, x(8 * k), alto - 12 * k, 30 * k, 10 * k, c)
+  } else if (forma === 'aneis') {
+    for (const [r, l] of [[50, 7], [35, 7], [20, 7]]) anel(ctx, u, x(-2 * k), alto + 2 * k, r * k, l * k, c)
+  } else if (forma === 'wifi') {
+    wifi(ctx, u, x(12 * k), alto - 12 * k, 44 * k, lado === 'd' ? 225 : 315, c)
+  } else if (forma === 'pontos') {
+    bola(ctx, u, x(16 * k), alto - 15 * k, 15 * k, c)
+    bola(ctx, u, x(38 * k), alto - 37 * k, 8 * k, c)
+    bola(ctx, u, x(52 * k), alto - 50 * k, 4 * k, c)
+  } else if (fundo === 'escuro') {
+    arco(ctx, u, x(-4), alto + 6 * k, 56 * k, 17.5 * k, ...ang(200, 270), c)
+    arco(ctx, u, x(-4), alto + 6 * k, 31 * k, 15.5 * k, ...ang(200, 270), c)
+  } else arco(ctx, u, x(-4), alto + 6 * k, 50 * k, 19 * k, ...ang(195, 272), c)
 }
 
 // Story de enquete: o texto termina acima do rabisco que aponta para o espaço do adesivo (adesivo.js).
 const limiteDaEnquete = (f) => espacoDoAdesivo(f).y - 32 * f.u
 
-function semFoto(ctx, f, { pecas, logo, fundo, apoio }) {
+function semFoto(ctx, f, { pecas, logo, fundo, apoio, variacao }) {
   const { W, H, u } = f, pal = paletaDoFundo(fundo, f.verde), alto = H / u
   fundoLiso(ctx, W, H, pal.fundo)
   const y = (alto > 150 ? 34 : 25) * u
@@ -247,22 +308,28 @@ function semFoto(ctx, f, { pecas, logo, fundo, apoio }) {
   const texto = { titulo: pecas.titulo, apoio, x: 7 * u, y, largura: 84 * u, alturaTitulo, tam: 11.5, pal }
   // título comprido: os arcos encolhem para não encostar no texto
   const fim = blocoDeTexto(ctx, f, { ...texto, pintar: false }) / u
-  arcosDoFundo(ctx, u, alto, fundo, pal, Math.max(0.55, Math.min(1, (alto - fim - 6) / 52)))
+  formasDoCanto(ctx, u, alto, fundo, pal, variacao, Math.max(0.55, Math.min(1, (alto - fim - 6) / 52)))
   cabecalho(ctx, f, pecas, logo, pal)
   blocoDeTexto(ctx, f, texto)
 }
 
 // Lojista na loja: a foto em P&B cobre a arte presa embaixo e some no alto; o arco aparece no alto, saindo de trás.
-function cena(ctx, f, { pecas, logo, foto, fundo, apoio }) {
+function cena(ctx, f, { pecas, logo, foto, fundo, apoio, variacao }) {
   const { W, H, u } = f, pal = paletaDoFundo(fundo, f.verde), alto = H / u
   fundoLiso(ctx, W, H, pal.fundo)
   const texto = { titulo: pecas.titulo, apoio, x: 7 * u, y: (alto > 150 ? 30 : 19) * u, largura: 86 * u, alturaTitulo: H * 0.2, tam: 9, pal, tamApoio: 3.9 }
   const fimTexto = blocoDeTexto(ctx, f, { ...texto, pintar: false })
   // a foto ocupa só o espaço abaixo do texto (cortada para cobrir, puxando o corte para o alto, onde ficam os rostos):
   // assim a cabeça nunca cai na faixa que some nem fica sob o arco
-  const topo = Math.min(H * 0.5, fimTexto + 6 * u), faixa = 10 * u
-  // o arco nasce no fundo, à direita, e entra atrás da foto
-  arco(ctx, u, 106, topo / u + 46, 54, 17, 200, 290, pal.arco)
+  const topo = Math.min(H * 0.5, fimTexto + 6 * u), faixa = 10 * u, t = topo / u
+  // a forma nasce no fundo, à direita (o texto fica à esquerda), e entra atrás da foto: metade fica escondida
+  const forma = variacao?.forma ?? 'arco'
+  if (forma === 'bola') { bola(ctx, u, 84, t + 6, 15, pal.arco); bola(ctx, u, 66, t + 1, 3.5, pal.arco) }
+  else if (forma === 'anel') anel(ctx, u, 86, t + 6, 15, 6, pal.arco)
+  else if (forma === 'aneis') for (const r of [20, 12.5, 5]) anel(ctx, u, 92, t + 8, r, 4, pal.arco)
+  else if (forma === 'wifi') wifi(ctx, u, 84, t + 5, 24, 270, pal.arco)
+  else if (forma === 'pontos') { bola(ctx, u, 90, t + 3, 8, pal.arco); bola(ctx, u, 77, t + 1, 4.5, pal.arco); bola(ctx, u, 68, t, 2.5, pal.arco) }
+  else arco(ctx, u, 106, t + 46, 54, 17, 200, 290, pal.arco)
   const pb = fotoPB(foto), [iw, ih] = dimensoes(pb)
   if (iw && ih) {
     const alt = H - topo, s = Math.max(W / iw, alt / ih), w = iw * s, h = ih * s
@@ -282,7 +349,7 @@ function cena(ctx, f, { pecas, logo, foto, fundo, apoio }) {
 }
 
 // Fundadora recortada: formas verdes atrás, a pessoa à direita (presa embaixo) e o texto numa coluna à esquerda.
-function recorte(ctx, f, { pecas, logo, foto, apoio }) {
+function recorte(ctx, f, { pecas, logo, foto, apoio, variacao }) {
   const { W, H, u } = f, pal = paletaDoFundo('claro', f.verde), alto = H / u
   fundoLiso(ctx, W, H, pal.fundo)
   const meio = alto / 2
@@ -291,8 +358,19 @@ function recorte(ctx, f, { pecas, logo, foto, apoio }) {
   const h = iw && ih ? Math.min(H * 0.8, (W * (alto > 150 ? 1 : 0.78) * ih) / iw) : H * 0.8
   // as formas verdes acompanham o alto da foto (como na prévia), atrás da cabeça
   const topo = alto - h / u
-  arco(ctx, u, 96, topo + 34, 35, 22, 180, 300, pal.arco)
-  arco(ctx, u, 96, topo + 64, 28, 20.5, 140, 260, pal.arco)
+  // a cabeça fica no alto da foto, um pouco à direita do meio da largura que aparece
+  const larg = iw && ih ? (iw * h) / ih / u : 60, xFoto = 100 - larg + Math.min(13, larg * 0.15)
+  const cx = Math.min(80, xFoto + larg * 0.55), cy = topo + (h / u) * 0.27
+  const forma = variacao?.forma ?? 'arco'
+  if (forma === 'bola') bola(ctx, u, cx, cy, 25, pal.arco)
+  else if (forma === 'anel') anel(ctx, u, cx, cy, 25, 9, pal.arco)
+  else if (forma === 'aneis') for (const r of [31, 21, 11]) anel(ctx, u, cx + 2, cy, r, 5, pal.arco)
+  else if (forma === 'wifi') wifi(ctx, u, cx, cy + 14, 44, 270, pal.arco)
+  else if (forma === 'pontos') { bola(ctx, u, cx, cy, 22, pal.arco); bola(ctx, u, cx + 23, cy - 24, 5, pal.arco); bola(ctx, u, cx + 31, cy - 12, 2.8, pal.arco) }
+  else {
+    arco(ctx, u, 96, topo + 34, 35, 22, 180, 300, pal.arco)
+    arco(ctx, u, 96, topo + 64, 28, 20.5, 140, 260, pal.arco)
+  }
   if (iw && ih) {
     const w = (iw * h) / ih, x = W - w + Math.min(13 * u, w * 0.15) // sai um pouco pela borda direita
     // a borda esquerda e a de baixo da foto somem aos poucos: o que o recorte deixou (mesa, notebook) não termina
@@ -313,7 +391,7 @@ function recorte(ctx, f, { pecas, logo, foto, apoio }) {
 }
 
 // Página de dentro do carrossel: o texto grande no meio; fundos alternando; o convite no verde; o fecho no preto.
-function interna(ctx, f, { pecas, logo, pagina, paginas }) {
+function interna(ctx, f, { pecas, logo, pagina, paginas, variacao }) {
   const { W, H, u } = f, alto = H / u
   const b = pecas.blocos ?? { gancho: pecas.gancho ?? '', meios: pecas.meio ? [pecas.meio] : [], convite: pecas.convite ?? '' }
   const tipos = ['gancho', ...b.meios.map(() => 'meio'), ...(b.convite ? ['convite'] : []), 'fecho']
@@ -322,7 +400,9 @@ function interna(ctx, f, { pecas, logo, pagina, paginas }) {
   const fundo = tipo === 'convite' ? 'verde' : tipo === 'fecho' ? 'escuro' : pagina % 2 === 0 ? 'escuro' : 'claro'
   const pal = paletaDoFundo(fundo, f.verde)
   fundoLiso(ctx, W, H, pal.fundo)
-  arcosDoFundo(ctx, u, alto, fundo, pal, 0.7)
+  // a forma do post, trocando de lado a cada página
+  const lado = (pagina % 2 === 0) === (variacao?.lado !== 'e') ? 'd' : 'e'
+  formasDoCanto(ctx, u, alto, fundo, pal, { forma: variacao?.forma ?? 'arco', lado }, 0.7)
   cabecalho(ctx, f, pecas, logo, pal)
   // numeração da página no alto à direita (quando não há @ ali)
   if (!pecas.assinatura?.texto) {
@@ -346,20 +426,21 @@ function interna(ctx, f, { pecas, logo, pagina, paginas }) {
 
 
 // Desenha uma página no estilo do PAT. Mesmos dados de desenharArte (desenho.js).
-export function desenharPat(ctx, { pecas, cores, foto = null, logo = null, W, H, pagina = 1, paginas = 1, capaDeVideo = false, previa = false }) {
+export function desenharPat(ctx, { pecas, cores, foto = null, logo = null, W, H, pagina = 1, paginas = 1, capaDeVideo = false, previa = false, variacao = null }) {
   const ehEnquete = Boolean(pecas.enquete && H > W && paginas <= 1 && !capaDeVideo)
   const f = { ctx, W, H, u: W / 100, verde: cores?.cor1 || PAT.verde, previa, enquete: ehEnquete }
   const recortada = fotoRecortada(foto)
   // story de enquete: sem foto (o adesivo do Instagram ficaria em cima da pessoa)
-  const escolha = escolhaDoPat({ titulo: pecas.titulo, foto: ehEnquete ? null : foto, recortada, pagina: paginas > 1 ? pagina : 1 })
+  const v = variacao ?? variacaoSolta(pecas.titulo)
+  const escolha = escolhaDoPat({ titulo: pecas.titulo, foto: ehEnquete ? null : foto, recortada, pagina: paginas > 1 ? pagina : 1, variacao: v })
   // apoio: no carrossel, o "Arraste"; na arte única, o começo da legenda; na capa de vídeo, nada
   const apoio = capaDeVideo || ehEnquete ? '' : paginas > 1 ? t('arte.arraste') : pecas.gancho
   ctx.save()
   ctx.clearRect(0, 0, W, H)
-  if (escolha.composicao === 'interna') interna(ctx, f, { pecas, logo, pagina, paginas })
-  else if (escolha.composicao === 'recorte') recorte(ctx, f, { pecas, logo, foto, apoio })
-  else if (escolha.composicao === 'cena') cena(ctx, f, { pecas, logo, foto, fundo: escolha.fundo, apoio })
-  else semFoto(ctx, f, { pecas, logo, fundo: escolha.fundo, apoio })
+  if (escolha.composicao === 'interna') interna(ctx, f, { pecas, logo, pagina, paginas, variacao: v })
+  else if (escolha.composicao === 'recorte') recorte(ctx, f, { pecas, logo, foto, apoio, variacao: v })
+  else if (escolha.composicao === 'cena') cena(ctx, f, { pecas, logo, foto, fundo: escolha.fundo, apoio, variacao: v })
+  else semFoto(ctx, f, { pecas, logo, fundo: escolha.fundo, apoio, variacao: v })
   if (ehEnquete) contornoDoAdesivo(f, escolha.fundo === 'escuro' ? '#FFFFFF' : PAT.preto, fonte(600))
   ctx.restore()
 }
