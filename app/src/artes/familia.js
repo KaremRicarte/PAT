@@ -88,7 +88,8 @@ export function postDoDia(post, posts = []) {
 export function postDaFotoDoDia(post, posts = []) {
   if (post?.foto_path) return post
   const dia = postDoDia(post, posts)
-  return dia.id === post.id ? post : { ...post, ordem: dia.ordem, foto_path: dia.foto_path ?? null, produto_id: dia.produto_id ?? post.produto_id ?? null }
+  // o item (produto) também é o da arte principal: feed sem item = foto geral do dia em todas as mídias
+  return dia.id === post.id ? post : { ...post, ordem: dia.ordem, foto_path: dia.foto_path ?? null, produto_id: dia.produto_id ?? null }
 }
 // A arte principal de cada dia do mês, na ordem dos dias: é a sequência que forma a grade do feed.
 export function sequenciaDosDias(post, posts = []) {

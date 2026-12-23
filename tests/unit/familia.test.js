@@ -56,6 +56,8 @@ describe('escolherArte (um post entre os do mês)', () => {
     const st = { id: 's', rede: 'instagram', tipo: 'stories', data: '2026-12-20', ordem: 5 }
     expect(postDaFotoDoDia(st, [feed, st])).toMatchObject({ id: 's', ordem: 4, foto_path: 'a.jpg' })
     expect(postDaFotoDoDia({ ...st, foto_path: 'b.jpg' }, [feed, st]).foto_path).toBe('b.jpg')
+    // stories de um produto num dia de feed sem produto: a foto é a do feed, não a do produto
+    expect(postDaFotoDoDia({ ...st, produto_id: 'x' }, [{ ...feed, foto_path: null }, st]).produto_id).toBeNull()
   })
   test('sem os posts do mês, escolhe só pelo próprio post', () => {
     expect(FAMILIA.map((f) => f.id)).toContain(escolherArte(mes[0]).id)
