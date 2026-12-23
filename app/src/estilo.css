@@ -496,6 +496,9 @@ button.botao-sino .ic { width: 20px; height: 20px; }
 .enquete-copiar h2 { font-size: 16px; margin: 14px 0 0; }
 .enquete-copiar .enquete-opcoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
 .enquete-copiar .etiqueta-opcao { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-weight: 600; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
-.enquete-copiar .passos { margin: 8px 0 4px; padding-left: 22px; display: grid; gap: 6px; line-height: 1.4; }
+.enquete-copiar ol.passos { margin: 8px 0 4px; padding: 0; display: grid; gap: 2px; line-height: 1.4; }
+.enquete-copiar ol.passos li { padding: 6px 0 6px 24px; color: var(--ink); }
+/* bolinha preta em cada passo (pedido da Karem em 2026-12-23) */
+.enquete-copiar ol.passos li::before { top: 12px; width: 10px; height: 10px; border: 0; background: var(--escuro); }
 .roteiro-video .cena { font-weight: 700; margin: 14px 0 2px; }
 .roteiro-video .fala { margin: 0 0 4px; padding: 8px 12px; background: var(--surface); border-left: 3px solid var(--pri); border-radius: 8px; }
