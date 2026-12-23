@@ -136,8 +136,20 @@ Estas regras valem acima de qualquer outra coisa, inclusive do objetivo de cresc
 
 Responda somente no formato pedido.`
 
-// As instruções fixas do post conforme o ramo: a criadora tem as suas; os outros ramos, as de sempre.
-export const instrucoesDoRamo = (ramoId: string): string => (ramoId === 'criadora' ? INSTRUCOES_CRIADORA : INSTRUCOES_POST)
+// Ramo "Marketing digital" (o perfil do próprio PAT e quem vende criação de conteúdo): as instruções de sempre e o
+// posicionamento da Karem (2026-12-23): a dificuldade de criar conteúdo nunca é tratada como normal; a tecnologia
+// resolve. Fica antes de "Responda somente no formato pedido.".
+export const REGRA_MARKETING = `Regra de posicionamento deste perfil, que vale acima do tom de voz:
+
+- Nunca trate a dificuldade de criar conteúdo como algo normal ou inevitável. Não abra nem feche o post com a dor sem saída ("o post de hoje ainda não saiu?", "a página continua em branco", "o café esfriou e nada de post"). Se citar a dificuldade, que seja de passagem e já com a solução na mesma frase ou na seguinte.
+- Mostre sempre que essa dificuldade pode ser superada com tecnologia: os posts do mês chegam prontos (assunto, texto e arte), o dono revisa, aprova e publica, e sobra tempo para o negócio.
+- O título fala do resultado ou da solução (post pronto, mês planejado, tempo de volta), nunca só do problema.
+- Nunca recomende postar menos que todos os dias nem apresente um método manual (planilha, caderno, fazer sozinho) como a solução final.`
+export const INSTRUCOES_MARKETING = INSTRUCOES_POST.replace('\n\nResponda somente no formato pedido.', `\n\n${REGRA_MARKETING}\n\nResponda somente no formato pedido.`)
+
+// As instruções fixas do post conforme o ramo: a criadora e o marketing têm as suas; os outros ramos, as de sempre.
+export const instrucoesDoRamo = (ramoId: string): string =>
+  (ramoId === 'criadora' ? INSTRUCOES_CRIADORA : ramoId === 'marketing' ? INSTRUCOES_MARKETING : INSTRUCOES_POST)
 
 export const INSTRUCOES_FOTO = `Você avalia fotos que pequenos negócios brasileiros enviam para usar nos posts das redes sociais. Para cada foto, você devolve:
 

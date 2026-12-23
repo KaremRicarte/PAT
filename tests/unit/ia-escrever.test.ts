@@ -1,6 +1,6 @@
 import { montarEntradaPost } from '../../supabase/functions/_shared/ia/entrada.ts'
 import { dataPorExtenso, escreverPost, falhaDaConta, manterQuadro, manterQuadroNaLegenda, motivoDoErroHttp, type ChamarIA, type EntradaPost } from '../../supabase/functions/_shared/ia/escrever.ts'
-import { INSTRUCOES_CRIADORA, INSTRUCOES_POST, instrucoesDoRamo } from '../../supabase/functions/_shared/ia/instrucoes.ts'
+import { INSTRUCOES_CRIADORA, INSTRUCOES_MARKETING, INSTRUCOES_POST, REGRA_MARKETING, instrucoesDoRamo } from '../../supabase/functions/_shared/ia/instrucoes.ts'
 import { custoUsd } from '../../supabase/functions/_shared/ia/custo.ts'
 
 type Pedido = Parameters<ChamarIA>[0]
@@ -419,6 +419,15 @@ describe('criadora de conteúdo: instruções próprias e o nicho digitado', () 
     for (const id of ['beleza', 'turismo', 'psicologia', 'advocacia', 'ferramentas', 'xyz']) {
       expect(instrucoesDoRamo(id)).toBe(INSTRUCOES_POST)
     }
+  })
+
+  test('marketing (perfil do PAT): as instruções de sempre + a regra de posicionamento, antes do formato', () => {
+    expect(instrucoesDoRamo('marketing')).toBe(INSTRUCOES_MARKETING)
+    expect(INSTRUCOES_MARKETING).toContain(REGRA_MARKETING)
+    expect(INSTRUCOES_MARKETING.startsWith(INSTRUCOES_POST.replace('\n\nResponda somente no formato pedido.', ''))).toBe(true)
+    expect(INSTRUCOES_MARKETING.trimEnd().endsWith('Responda somente no formato pedido.')).toBe(true)
+    expect(REGRA_MARKETING).toMatch(/tecnologia/)
+    expect(REGRA_MARKETING).toMatch(/todos os dias/)
   })
 
   test('as instruções da criadora falam com quem segue, sem venda e sem nicho fixo', () => {
